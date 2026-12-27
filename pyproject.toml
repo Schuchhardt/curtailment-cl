@@ -1,0 +1,18 @@
+[project]
+name = "curtailment-cl"
+version = "0.0.0"
+description = "Independent, physics-based estimate of available solar energy in northern Chile"
+requires-python = ">=3.12"
+dependencies = [
+  "matplotlib",
+  "nbconvert",
+  "ipykernel",
+  "numpy",
+  "openpyxl",
+  "pandas<3",
+  "pvlib",
+  "statsmodels",
+]
+
+[tool.uv]
+package = false

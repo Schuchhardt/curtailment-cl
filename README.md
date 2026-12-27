@@ -2,9 +2,41 @@
 
 Estimación independiente, basada en física, de la energía solar disponible por central y por hora en el norte de Chile, para contrastarla con el registro oficial de reducciones del Coordinador Eléctrico Nacional (CEN).
 
-*An independent, physics-based estimate of hourly available solar energy per plant in northern Chile, to be compared with the grid operator's official curtailment registry. Status: Phase 0 (feasibility). No results yet.*
+*An independent, physics-based estimate of hourly available solar energy per plant in northern Chile, to be compared with the grid operator's official curtailment registry. Status: Phase 1 (one plant). No curtailment finding is claimed yet.*
 
-**Estado: fase 0, viabilidad.** Todavía no hay modelo ni estimación propia de vertimiento.
+**Estado: fase 1, una central.** Hay un modelo físico para Campos del Sol. Todavía no se afirma ningún hallazgo de vertimiento.
+
+## Fase 1: Campos del Sol, marzo de 2026
+
+[Notebook con todo el cálculo](phase1/campos_del_sol.ipynb). Los parámetros se fijaron antes de mirar el error y ninguno se ajustó a la generación de la planta.
+
+**Compuerta 1, cadena física.** Horas de sol sin registro y con costo marginal sobre 10 USD/MWh. Error como porcentaje de la potencia neta (363,8 MW).
+
+| Mes | Horas | RMSE (≤ 11) | MAE (≤ 7) | Sesgo (≤ 4) | |
+|---|---|---|---|---|---|
+| Enero | 5 | 4,7 | 4,2 | −0,9 | muestra insuficiente |
+| Febrero | 10 | 11,9 | 9,2 | 0,3 | muestra insuficiente |
+| Marzo | 20 | 7,3 | 5,4 | −2,1 | una sola hora de mediodía |
+| Abril | 45 | 5,9 | 4,7 | 0,5 | pasa |
+| Mayo | 127 | 6,2 | 3,9 | 0,0 | pasa |
+| Junio | 188 | 10,3 | 6,5 | 2,1 | pasa, justo |
+| Julio | 155 | 9,9 | 6,8 | 2,9 | pasa, justo |
+
+Los umbrales son los de la [Norma Técnica, art. 2-93](https://www.cne.cl/wp-content/uploads/2025/04/2025.03-PROGRAMACION-DE-LA-OPERACION.pdf).
+
+**Compuerta 2: no pasa.** Los dos estimadores solo convergen dentro de la banda en abril. En marzo el MAE es 7,1 % contra un límite de 7 %.
+
+**Marzo contra el registro**, en las 297 horas con registro positivo:
+
+| Energía disponible | GWh |
+|---|---|
+| Oficial (generación + registro) | 85,1 |
+| A, cadena física | 86,1 (81,1–84,9 al corregir por el error de mayo–julio) |
+| B, envolvente empírica | 85,5 |
+
+El total calza, pero la forma horaria no. A la hora 10 el disponible oficial promedia 337 MW y la planta nunca superó 296 MW a esa hora en marzo. A la hora 16 promedia 277 MW y la planta alcanzó 327 MW. Es coherente con un pronóstico alto en la mañana y bajo en la tarde, pero **no está demostrado**: la cadena física también queda entre 3 % y 5 % sobre los mejores mediodías observados en verano.
+
+**Límites:** una sola central; marzo no tiene horas limpias con que validarse; la potencia DC (382 MWp) viene del proveedor de seguidores, y mover los parámetros no públicos lleva el recorte estimado de marzo de 26,6 a 33,1 GWh, contra 29,4 GWh del registro.
 
 ## Nota de viabilidad (27-12-2026)
 
@@ -70,11 +102,11 @@ Deben reportarse por separado. Sumarlas mezcla dos fenómenos.
 | Irradiancia y meteorología, respaldo | [NASA POWER](https://power.larc.nasa.gov/) | Febrero y marzo de 2026 |
 | Irradiancia, serie larga | [NSRDB GOES](https://developer.nlr.gov/docs/solar/nsrdb/) | No probado; requiere key |
 
-### Pendiente antes de la fase 1
+### Pendiente
 
-- [ ] Conseguir el pronóstico ERV histórico completo. Sin él no se puede auditar la parte con prorrata.
+- [ ] Conseguir el pronóstico ERV histórico completo. Donde el registro es positivo se reconstruye como generación + registro; falta para el resto de las horas.
 - [ ] Conseguir los períodos de prorrata por central (Movimiento de Centrales).
-- [ ] Solicitar la API key del SIP.
+- [ ] Solicitar la API key del SIP en <https://portal.api.coordinador.cl> ([manual](https://www.coordinador.cl/wp-content/uploads/2024/03/Manual_Uso_Portal_Desarrollador-v1.1.pdf)).
 - [ ] Completar la revisión de literatura. Una búsqueda rápida no encontró un trabajo equivalente, pero no es concluyente.
 
 ## Reproducir las comprobaciones
@@ -83,5 +115,9 @@ Deben reportarse por separado. Sumarlas mezcla dos fenómenos.
 
     phase0/fetch.sh
     uv run phase0/check_registry.py
+    phase1/fetch.sh
+    cd phase1 && uv run jupyter nbconvert --to notebook --execute --inplace campos_del_sol.ipynb
+
+El portal del CEN preselecciona el año más reciente. Cuando deje de ser 2026, `phase1/fetch.sh` se detiene con un error y habrá que agregar la selección de año.
 
 Los datos originales pertenecen al Coordinador Eléctrico Nacional y no se redistribuyen aquí.

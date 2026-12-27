@@ -1,4 +1,5 @@
 phase0/data/
+phase1/data/
 .venv/
 __pycache__/
 .env
