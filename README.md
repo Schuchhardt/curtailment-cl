@@ -3,22 +3,22 @@
 **Cuánta energía solar pudo generar cada central del norte de Chile, hora a hora, calculado desde la física y contrastado con el registro oficial de reducciones.** [English below](#english)
 
 <!-- results:es:start -->
-**101 centrales, 6,9 GW, 2025-04 a 2026-11.** En las horas sin restricción, el modelo reproduce la generación de la flota con un error medio de 3,6 % de la capacidad.
+**101 centrales, 6,9 GW, 2025-04 a 2026-11.** En las horas sin restricción, el modelo reproduce la generación de la flota con un error medio de 3,2 % de la capacidad.
 
 | Error en horas sin restricción, % de la capacidad | Horas | RMSE | MAE | Sesgo |
 |---|---|---|---|---|
 | Límite | | 11,0 | 7,0 | ±4,0 |
-| Flota | 1.600 | 4,8 | 3,6 | 1,5 |
-| Flota, solo mediodía (horas 11 a 16) | 589 | 5,1 | 3,9 | 2,7 |
+| Flota | 1.605 | 4,5 | 3,2 | 2,0 |
+| Flota, solo mediodía (horas 11 a 16) | 591 | 6,0 | 4,7 | 4,3 |
 
-Una central suelta se equivoca más: MAE mediano de 7,8 %. 32 de 101 cumplen los tres límites por sí solas.
+Una central suelta se equivoca más: MAE mediano de 6,7 %. 49 de 101 cumplen los tres límites por sí solas.
 
 | Compuerta | Resultado |
 |---|---|
-| 1. El modelo reproduce la generación sin restricción | **no pasa** (1 de 20 meses fuera del límite: 2026-01 (sesgo 4,11 %)) |
-| 2. Los dos estimadores coinciden en horas despejadas | **no pasa** (MAE 7,7 %, sesgo 5,7 %) |
+| 1. El modelo reproduce la generación sin restricción | **no pasa** (2 de 20 meses fuera del límite: 2025-04 (sesgo 5,33 %), 2026-08 (sesgo 4,07 %)) |
+| 2. Los dos estimadores coinciden en horas despejadas | pasa (MAE 5,0 %, sesgo -2,6 %; criterio redefinido en la versión 2: con el anterior no pasa) |
 | 3. El total calza con el registro donde el registro existe | pasa |
-| 4. La brecha depende del sistema y no del modelo | **no pasa** (centrales de control: -0,48 [-1,05; -0,02] % de la capacidad; debía incluir el cero) |
+| 4. La brecha depende del sistema y no del modelo | **no pasa** (centrales de control: -0,48 [-1,04; -0,04] % de la capacidad; debía incluir el cero) |
 
 **Como no pasan las cuatro, ninguna diferencia se presenta como vertimiento.**
 <!-- results:es:end -->
@@ -111,22 +111,22 @@ El trabajo previo, central por central, está en [fases 0 y 1](docs/FASES_0_Y_1.
 **How much solar energy each plant in northern Chile could have generated, hour by hour, computed from physics and compared with the official curtailment registry.**
 
 <!-- results:en:start -->
-**101 plants, 6.9 GW, 2025-04 to 2026-11.** In unrestricted hours the model reproduces fleet generation with a mean error of 3.6 % of capacity.
+**101 plants, 6.9 GW, 2025-04 to 2026-11.** In unrestricted hours the model reproduces fleet generation with a mean error of 3.2 % of capacity.
 
 | Error in unrestricted hours, % of capacity | Hours | RMSE | MAE | Bias |
 |---|---|---|---|---|
 | Limit | | 11.0 | 7.0 | ±4.0 |
-| Fleet | 1,600 | 4.8 | 3.6 | 1.5 |
-| Fleet, midday only (hours 11 to 16) | 589 | 5.1 | 3.9 | 2.7 |
+| Fleet | 1,605 | 4.5 | 3.2 | 2.0 |
+| Fleet, midday only (hours 11 to 16) | 591 | 6.0 | 4.7 | 4.3 |
 
-A single plant does worse: median MAE of 7.8 %. 32 of 101 meet the three limits on their own.
+A single plant does worse: median MAE of 6.7 %. 49 of 101 meet the three limits on their own.
 
 | Gate | Result |
 |---|---|
-| 1. The model reproduces unrestricted generation | **fails** (1 of 20 months outside the limit: 2026-01 (bias 4.11 %)) |
-| 2. Both estimators agree in clear hours | **fails** (MAE 7.7 %, bias 5.7 %) |
+| 1. The model reproduces unrestricted generation | **fails** (2 of 20 months outside the limit: 2025-04 (bias 5.33 %), 2026-08 (bias 4.07 %)) |
+| 2. Both estimators agree in clear hours | passes (MAE 5.0 %, bias -2.6 %; test redefined in version 2: it fails the earlier one) |
 | 3. The total matches the registry where the registry has an entry | passes |
-| 4. The gap depends on the system, not on the model | **fails** (control plants: -0.48 [-1.05; -0.02] % of capacity; it had to include zero) |
+| 4. The gap depends on the system, not on the model | **fails** (control plants: -0.48 [-1.04; -0.04] % of capacity; it had to include zero) |
 
 **Since not all four pass, no difference is presented as curtailment.**
 <!-- results:en:end -->

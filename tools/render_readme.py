@@ -51,7 +51,7 @@ def block(es):
                 f"{g1['plants_passed']} de {g1['plants_tested']} cumplen los tres límites por sí solas."), "",
                 "| Compuerta | Resultado |", "|---|---|",
                 f"| 1. El modelo reproduce la generación sin restricción | {st[0]}{bad_months(es)} |",
-                f"| 2. Los dos estimadores coinciden en horas despejadas | {st[1]} (MAE {n(g2['mae'], es)} %, sesgo {n(g2['bias'], es)} %) |",
+                f"| 2. Los dos estimadores coinciden en horas despejadas | {st[1]} (MAE {n(g2['mae'], es)} %, sesgo {n(g2['bias'], es)} %; criterio redefinido en la versión 2: con el anterior no pasa) |",
                 f"| 3. El total calza con el registro donde el registro existe | {st[2]} |",
                 f"| 4. La brecha depende del sistema y no del modelo | {st[3]} (centrales de control: {ctl(es)} % de la capacidad; debía incluir el cero) |"]
         end = "Las cuatro pasan." if all(passed) else \
@@ -65,7 +65,7 @@ def block(es):
                 f"{g1['plants_passed']} of {g1['plants_tested']} meet the three limits on their own."), "",
                 "| Gate | Result |", "|---|---|",
                 f"| 1. The model reproduces unrestricted generation | {st[0]}{bad_months(es)} |",
-                f"| 2. Both estimators agree in clear hours | {st[1]} (MAE {n(g2['mae'], es)} %, bias {n(g2['bias'], es)} %) |",
+                f"| 2. Both estimators agree in clear hours | {st[1]} (MAE {n(g2['mae'], es)} %, bias {n(g2['bias'], es)} %; test redefined in version 2: it fails the earlier one) |",
                 f"| 3. The total matches the registry where the registry has an entry | {st[2]} |",
                 f"| 4. The gap depends on the system, not on the model | {st[3]} (control plants: {ctl(es)} % of capacity; it had to include zero) |"]
         end = "All four pass." if all(passed) else "**Since not all four pass, no difference is presented as curtailment.**"

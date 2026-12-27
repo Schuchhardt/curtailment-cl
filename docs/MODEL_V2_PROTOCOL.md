@@ -55,3 +55,21 @@ Complete pipeline on the development months:
 | Gate 3: ratio | 0.894 | 0.990 |
 | Gate 4: control plants (must include zero) | −1.26 [−1.73, −0.84] | −1.11 [−1.63, −0.68] |
 | Second look: control plants at zero price, mean error and MAE | −1.58, 12.5 | 0.25, 11.0 |
+
+## Test months, April to November 2026: run once
+
+| | Version 1 | Version 2 |
+|---|---|---|
+| Gate 1: RMSE, MAE, bias | 4.80, 3.57, 2.01 | 4.58, 3.32, 2.18 |
+| Gate 1: months outside the limit | none | 1: August 2026, bias 4.07 |
+| Plants inside the limits alone | 34 of 101 | 46 of 101 |
+| Median plant MAE | 7.82 | 6.89 |
+| Gate 2 as in version 1: MAE, bias | 8.86, 7.85 | 8.27, 7.08 |
+| Gate 2 like with like: MAE, bias | | 4.55, −1.34 |
+| Gate 3: ratio | 1.112 | 1.100 |
+| Control plants at zero price: mean error and MAE | 2.41, 11.27 | 4.12, 10.08 |
+
+**Reading.** Version 2 is closer hour by hour and plant by plant, on months it was not chosen on. It is not less biased: it reads slightly
+higher, and at midday clearly higher. Over the 20 months gates 2 and 3 pass, and gates 1 and 4 do not.
+
+These months are now used. The next change to the model has to be tested on months not published yet, from December 2026 on.

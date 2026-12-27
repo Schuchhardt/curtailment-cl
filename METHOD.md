@@ -1,6 +1,9 @@
 # Method
 
-Every threshold below lives in `curtailment_cl/config.py`. Nothing is tuned per plant except one number, described in step 3.
+Every threshold below lives in `curtailment_cl/config.py`. Per plant only its design is fitted, as step 3 describes.
+
+This is version 2 of the model. How it was chosen, what was rejected and how it did on months kept apart is in
+[docs/MODEL_V2_PROTOCOL.md](docs/MODEL_V2_PROTOCOL.md).
 
 ## What is measured
 
@@ -19,11 +22,13 @@ Where it is zero, a gap between `available_mwh` and `injected_mwh` has no offici
 
 1. **Irradiance.** Hourly satellite GHI, DNI and DHI (Open-Meteo, 0.05° cells), temperature and wind (NASA POWER). Satellite data for
    this area starts in April 2025, which sets the start of the dataset.
-2. **Conversion.** Solar position at mid-hour; Hay-Davies transposition on a horizontal single-axis tracker (±55°, GCR 0.35,
-   backtracking) or a fixed 20° north-facing plane; incidence losses; Faiman cell temperature; −0.36 %/°C. Same values for all plants.
-3. **Scale.** One effective DC capacity and one mount type per plant, chosen by least absolute error on *unrestricted hours of the
-   other months*. It absorbs module capacity, bifacial gain, soiling and wiring losses. Output is clipped at the plant's observed
-   capacity (99.9th percentile of generation).
+2. **Conversion.** Ten-minute steps: each hourly irradiance value is spread along the clear-sky curve inside its own hour. Hay-Davies
+   transposition on a horizontal single-axis tracker with backtracking or a fixed north-facing plane; incidence losses; Faiman cell
+   temperature; −0.36 %/°C. Output is clipped in every step at the plant's observed capacity (99.9th percentile of generation).
+3. **Design.** For each plant, by least absolute error on *unrestricted hours of the other months*: the effective DC capacity (it absorbs
+   module capacity, bifacial gain, soiling and wiring losses); tracker (ground cover ratio 0.25, 0.35 or 0.5; limit 50°, 55° or 60°) or
+   fixed (tilt 10°, 20° or 30°); and a time shift of −20 to 20 minutes, which stands for slope, horizon and clock offsets. Near months
+   weigh more: a month two months away weighs 1/e, because soiling, repairs and new modules change a plant.
 4. **Band.** 5th to 95th percentile of the plant's own error in unrestricted hours, added to the estimate.
 
 The month being estimated never takes part in its own scale or its own observed capacity. The band does use every month.
@@ -58,8 +63,10 @@ final comparison.
 
 Gate 1 also reports how many plants pass on their own. Most do not: use the fleet, or a plant with its own error next to it.
 
-Gate 2 compares unlike things: B is a 95th-percentile envelope and is expected to sit above output, while A aims at the centre. Its failure
-is mostly that offset. `gates.json` gives the error of each against real output in the same clear hours. The limit was not moved.
+Gate 2 was redefined in version 2. B is a 95th-percentile envelope and sits above output, while A aims at the centre, so version 1 compared
+unlike things. Now the same envelope is fitted to A, on the same hours, and the two envelopes are compared with the same limits. This was
+decided after seeing version 1 fail, and written down before running it. The version 1 comparison still fails and is in `gates.json` as
+`against_central_estimate`.
 
 Gate 3 is weak by construction. The registry inherits the day-ahead forecast, so agreement rules out errors of units or clock. It does not
 prove accuracy.
@@ -95,8 +102,10 @@ is reported by the plants and reads high when they run freely; an order can also
 
 - **What gate 1 cannot see.** An error of 8 % in energy is only 3 to 4 % of capacity in the hours tested, so it passes. Gate 3 would also
   let it pass.
-- **Gate 1.** It fails in one month of twenty, January 2026, by a tenth of a point of bias. It passed in an earlier build that calibrated
-  with partial-outage hours by mistake. The limit was not moved.
+- **Gate 1.** It fails in two months of twenty: April 2025 (bias 5.33) and August 2026 (4.07). Version 1 failed in January 2026 (4.11). The
+  limit was not moved.
+- **The estimate reads high at midday.** In unrestricted hours 11 to 16 the fleet bias is 4.3 % of capacity (2.7 % in version 1, with a larger
+  spread per plant). The median error is near zero: the bias comes from hours in which plants give far less than the sun allows.
 - **Gate 4.** The control plants show a small negative gap whose interval excludes zero. The likely cause is cloud: the model reads high under
   cloud and slightly low under a clear sky, and zero-price hours are clearer. Two checks added afterwards, which do not decide the gate, are
   in `gates.json`: the same gap within the same cloudiness, and intervals from resampling seven days in a row, because errors last
