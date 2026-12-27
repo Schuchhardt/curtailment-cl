@@ -6,30 +6,37 @@ export interface Contrast { gap_pct_capacity: number; interval_90: [number, numb
 export interface Errors { hours: number; reference_mae?: number; reference_bias?: number; physical_mae?: number; physical_bias?: number }
 export interface Overview {
   period: [string, string]; months: string[]; plants: number; injected: number; registry: number;
+  orders: null | { days_with_orders: number; plants_with_orders: number;
+    zero_price_without_registry: { gap_gwh: number; gap_under_limiting_order_gwh: number; share_of_gap_under_limiting_order: number;
+      share_interval_90: [number, number]; share_of_hours_under_limiting_order: number; injected_within_10pct_of_capacity_of_order: number;
+      ordered_gwh: number; injected_gwh: number; stated_available_gwh: number; physical_gwh: number;
+      hours_with_day_ahead_sample: number; share_where_day_ahead_was_not_above_output: number | null };
+    registry_hours_under_limiting_order: { hours: number; physical_over_stated_available: number } };
   reference: null | { days: string[]; plants: number;
     peak_check: { plant_months: number; output_above_reference_by_5pct: number };
     unrestricted: Errors & { midday: Errors } };
   same_hours: Band & { registry: number; plants: number; months: Record<string, Band & { registry: number }> };
   zero_price: Record<"curtailable" | "placebo", Band & { plants: number; hours: number; months: Record<string, Band> }>;
-  storage_plants: number; excluded_hours: { outage?: number; reduced?: number };
+  storage_plants: number; understated_plants: number; excluded_hours: { outage?: number; reduced?: number };
   gates: {
     gate1: { fleet: Score; months: Record<string, Score>; plants_tested: number; plants_passed: number; median_plant_mae: number; pass: boolean };
-    gate2: { plant_hours: Score; fleet: Score; pass: boolean };
-    gate3: { registry_gwh: number; physical_gwh: number; ratio: number; plants: number; pass: boolean };
+    gate2: { plant_hours: Score; fleet: Score; against_output: { model: Score; envelope: Score }; pass: boolean };
+    gate3: { registry_gwh: number; physical_gwh: number; ratio: number; plants: number; months: Record<string, unknown>; months_outside_tolerance: number; pass: boolean };
     gate4: { curtailable: Contrast; placebo: Contrast; r2_added_by_system: number; r2_added_by_model: number; pass: boolean };
   };
   limits: { rmse: number; mae: number; bias: number; gate3: number; fleet_share: number; price_free: number; price_zero: number;
             reduced_days: number; reduced_ratio: number };
 }
 export interface Plant {
-  id: number; name: string; region: string; commune: string; owner: string; mw: number; peak: number; mount: string; busbar: string;
-  hours: number; rmse: number; mae: number; bias: number; pass: boolean; storage: boolean; in_registry: boolean; registry: number;
+  id: number; name: string; region: string; commune: string; owner: string; mw: number; peak: number; mount: string; busbar: string | null;
+  hours: number; rmse: number; mae: number; bias: number; pass: boolean; storage: boolean; understated: boolean; in_registry: boolean; registry: number;
 }
 export interface PlantMonth {
   injected: number; registry: number; registry_hours: number; with: Band; zero_hours: number; without: Band; excluded_hours: number;
 }
 type Column = (number | null)[];
-export interface Hourly { status: Column; inj: Column; av: Column; lo: Column; hi: Column; env: Column; reg: Column; price: Column }
+export interface Hourly { status: Column; inj: Column; av: Column; lo: Column; hi: Column; env: Column; reg: Column; price: Column;
+  /** Dispatch order in force and the available power it states, mean MW of the hour. */ ord: Column; say: Column }
 export interface Busbar {
   id: string; plants: number; days: number; from: string; to: string; whole_years: boolean; mean: number; free: number; cost: Record<string, number>;
   cost_8h_yesterday: number | null; stretch: number; days4: number; heat?: Record<string, Column>;
@@ -51,8 +58,9 @@ function load<T>(path: string): Promise<T> {
 export const overview = () => load<Overview>("overview.json");
 export const plants = () => load<Plant[]>("plants.json");
 export const siting = () => load<Busbar[]>("siting.json");
-export const plantMonths = (id: number) => load<Record<string, PlantMonth>>(`p/${id}/months.json`);
-export const hourly = (id: number, month: string) => load<Hourly>(`p/${id}/${month}.json`);
+const plantFile = (id: number) => load<{ months: Record<string, PlantMonth>; hours: Record<string, Hourly> }>(`p/${id}.json`);
+export const plantMonths = (id: number) => plantFile(id).then((x) => x.months);
+export const hourly = (id: number, month: string) => plantFile(id).then((x) => x.hours[month]);
 
 /** Order of STATUS in curtailment_cl/dataset.py. */
 export const STATUS: [string, string][] = [
@@ -64,4 +72,5 @@ export const STATUS: [string, string][] = [
   ["Precio bajo", "Low price"],
   ["Precio cero, sin registro", "Zero price, no registry entry"],
   ["Sin precio", "No price"],
+  ["Sin irradiancia satelital", "No satellite irradiance"],
 ];

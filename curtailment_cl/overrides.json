@@ -46,6 +46,11 @@
  "registry_key": {
   "1741": "LACRUZSOLAR",
   "455": "URIBESOLAR",
-  "2347": "NUEVOQUILLAGUA2"
+  "2347": "NUEVOQUILLAGUA2",
+  "528": null
+ },
+ "registry_alias": {
+  "ANDES4": "ANDESIV",
+  "ANDESSOLAR3": "ANDES3"
  }
 }

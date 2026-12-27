@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from curtailment_cl.gates import within
+
 ROOT = Path(__file__).resolve().parent.parent
 g = json.loads((ROOT / "data" / "gates.json").read_text())
 months = sorted(g["gate1"]["months"])
@@ -26,6 +28,16 @@ def ctl(es):
     return f"{n(c['gap_pct_capacity'], es, 2)} [{n(lo, es, 2)}; {n(hi, es, 2)}]"
 
 
+def bad_months(es):
+    """The months that break a limit, with their bias: the whole period can pass and a month fail."""
+    bad = [(k, v) for k, v in sorted(g["gate1"]["months"].items()) if not within(v)]
+    if not bad:
+        return ""
+    of = len(g["gate1"]["months"])
+    text = ", ".join(f"{k} ({'sesgo' if es else 'bias'} {n(v['bias'], es, 2)} %)" for k, v in bad)
+    return f" ({len(bad)} de {of} meses fuera del límite: {text})" if es else f" ({len(bad)} of {of} months outside the limit: {text})"
+
+
 def block(es):
     word = {True: ("pasa", "**no pasa**"), False: ("passes", "**fails**")}[es]
     st = [word[0] if p else word[1] for p in passed]
@@ -38,7 +50,7 @@ def block(es):
         tail = [(f"Una central suelta se equivoca más: MAE mediano de {n(g1['median_plant_mae'], es)} %. "
                 f"{g1['plants_passed']} de {g1['plants_tested']} cumplen los tres límites por sí solas."), "",
                 "| Compuerta | Resultado |", "|---|---|",
-                f"| 1. El modelo reproduce la generación sin restricción | {st[0]} |",
+                f"| 1. El modelo reproduce la generación sin restricción | {st[0]}{bad_months(es)} |",
                 f"| 2. Los dos estimadores coinciden en horas despejadas | {st[1]} (MAE {n(g2['mae'], es)} %, sesgo {n(g2['bias'], es)} %) |",
                 f"| 3. El total calza con el registro donde el registro existe | {st[2]} |",
                 f"| 4. La brecha depende del sistema y no del modelo | {st[3]} (centrales de control: {ctl(es)} % de la capacidad; debía incluir el cero) |"]
@@ -52,7 +64,7 @@ def block(es):
         tail = [(f"A single plant does worse: median MAE of {n(g1['median_plant_mae'], es)} %. "
                 f"{g1['plants_passed']} of {g1['plants_tested']} meet the three limits on their own."), "",
                 "| Gate | Result |", "|---|---|",
-                f"| 1. The model reproduces unrestricted generation | {st[0]} |",
+                f"| 1. The model reproduces unrestricted generation | {st[0]}{bad_months(es)} |",
                 f"| 2. Both estimators agree in clear hours | {st[1]} (MAE {n(g2['mae'], es)} %, bias {n(g2['bias'], es)} %) |",
                 f"| 3. The total matches the registry where the registry has an entry | {st[2]} |",
                 f"| 4. The gap depends on the system, not on the model | {st[3]} (control plants: {ctl(es)} % of capacity; it had to include zero) |"]

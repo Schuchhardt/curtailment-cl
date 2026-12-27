@@ -53,4 +53,4 @@ export const monthShort = (m: string) => date(`${m}-01`, { month: "short" }).sli
 export const dayName = (d: string) => date(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 /** "D.ALMAGRO_____110" -> "D.ALMAGRO 110 kV" */
-export const busbar = (id: string) => id.replace(/_+(\d+)$/, " $1 kV").replace(/_+/g, " ");
+export const busbar = (id: string | null) => (id ?? t("barra no informada", "busbar not stated")).replace(/_+(\d+)$/, " $1 kV").replace(/_+/g, " ");

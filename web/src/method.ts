@@ -38,6 +38,8 @@ export async function methodView(): Promise<Child[]> {
           `${g.gate1.plants_passed} of ${g.gate1.plants_tested} plants meet the error limits on their own; the median error is ${num(g.gate1.median_plant_mae, 1)} % of capacity.`)),
         item(t("Baterías.", "Storage."), t(`${o.storage_plants} plantas con almacenamiento se muestran, pero no entran en las brechas: su inyección no coincide con el sol.`,
           `${o.storage_plants} plants with storage are shown but left out of the gaps: their injection does not follow the sun.`)),
+        o.understated_plants ? item(t("Plantas casi siempre limitadas.", "Plants limited almost always."), t(`${o.understated_plants} plantas del registro nunca mostraron el 75 % de su capacidad. Su estimación es un mínimo y no entran en los totales.`,
+          `${o.understated_plants} plants in the registry never showed 75 % of their capacity. Their estimate is a lower bound and they are left out of the totals.`)) : null,
         item(t("Alcance.", "Scope."), t("Solo energía solar, solo Antofagasta y Atacama.", "Solar only, Antofagasta and Atacama only."))),
       h("h2", {}, t("Fuentes", "Sources")),
       h("ul", {},
@@ -45,6 +47,6 @@ export async function methodView(): Promise<Child[]> {
         h("li", {}, t("Irradiancia satelital: ", "Satellite irradiance: "), h("a", { href: "https://open-meteo.com/" }, "Open-Meteo"), "."),
         h("li", {}, t("Temperatura y viento: ", "Temperature and wind: "), h("a", { href: "https://power.larc.nasa.gov/" }, "NASA POWER"), "."),
         h("li", {}, t("Límites de error: Norma Técnica de Coordinación y Operación (CNE), art. 2-93.", "Error limits: Norma Técnica de Coordinación y Operación (CNE), art. 2-93."))),
-      h("p", {}, h("a", { href: "https://github.com/Schuchhardt/curtailment-cl" }, t("Código, datos y método completo", "Code, data and full method")))),
+      h("p", {}, h("a", { href: "https://github.com/Schuchhardt/curtailment-cl" }, t("Código y método completo", "Code and full method")))),
   ];
 }

@@ -3,22 +3,22 @@
 **Cuánta energía solar pudo generar cada central del norte de Chile, hora a hora, calculado desde la física y contrastado con el registro oficial de reducciones.** [English below](#english)
 
 <!-- results:es:start -->
-**101 centrales, 6,9 GW, 2025-04 a 2026-11.** En las horas sin restricción, el modelo reproduce la generación de la flota con un error medio de 3,3 % de la capacidad.
+**101 centrales, 6,9 GW, 2025-04 a 2026-11.** En las horas sin restricción, el modelo reproduce la generación de la flota con un error medio de 3,6 % de la capacidad.
 
 | Error en horas sin restricción, % de la capacidad | Horas | RMSE | MAE | Sesgo |
 |---|---|---|---|---|
 | Límite | | 11,0 | 7,0 | ±4,0 |
-| Flota | 1.601 | 4,5 | 3,3 | 0,6 |
-| Flota, solo mediodía (horas 11 a 16) | 589 | 4,6 | 3,5 | 1,3 |
+| Flota | 1.600 | 4,8 | 3,6 | 1,5 |
+| Flota, solo mediodía (horas 11 a 16) | 589 | 5,1 | 3,9 | 2,7 |
 
-Una central suelta se equivoca más: MAE mediano de 8,0 %. 30 de 101 cumplen los tres límites por sí solas.
+Una central suelta se equivoca más: MAE mediano de 7,8 %. 32 de 101 cumplen los tres límites por sí solas.
 
 | Compuerta | Resultado |
 |---|---|
-| 1. El modelo reproduce la generación sin restricción | pasa |
-| 2. Los dos estimadores coinciden en horas despejadas | **no pasa** (MAE 8,6 %, sesgo 7,3 %) |
+| 1. El modelo reproduce la generación sin restricción | **no pasa** (1 de 20 meses fuera del límite: 2026-01 (sesgo 4,11 %)) |
+| 2. Los dos estimadores coinciden en horas despejadas | **no pasa** (MAE 7,7 %, sesgo 5,7 %) |
 | 3. El total calza con el registro donde el registro existe | pasa |
-| 4. La brecha depende del sistema y no del modelo | **no pasa** (centrales de control: -0,53 [-1,14; -0,07] % de la capacidad; debía incluir el cero) |
+| 4. La brecha depende del sistema y no del modelo | **no pasa** (centrales de control: -0,48 [-1,05; -0,02] % de la capacidad; debía incluir el cero) |
 
 **Como no pasan las cuatro, ninguna diferencia se presenta como vertimiento.**
 <!-- results:es:end -->
@@ -43,6 +43,19 @@ El detalle está en [METHOD.md](METHOD.md) (en inglés).
 | Bajar cualquier recurso de las API del Coordinador | [Catálogo de API](docs/API_CATALOGUE.md) y `python -m curtailment_cl.ingest.explore --list` |
 | Reconstruir todo desde cero | Los pasos de abajo |
 
+## Probar sin key, con la muestra
+
+El repositorio trae una docena de centrales de prueba. El sol y los precios son reales; la energía y el registro son inventados, así que sus resultados no dicen nada del sistema chileno.
+
+```sh
+uv sync && mkdir -p data
+cp -r fixtures/hourly fixtures/plants.parquet fixtures/plants.csv data/
+uv run curtailment gates && uv run curtailment findings
+uv run python -m curtailment_cl.export      # datos para el visor
+```
+
+Con eso funcionan el visor y el servidor MCP. `data/siting.json` sí trae precios reales.
+
 ## Reconstruir el dataset
 
 Necesitas [uv](https://docs.astral.sh/uv/), Node con Playwright y una key gratuita del [portal del Coordinador](https://portal.api.coordinador.cl).
@@ -56,14 +69,14 @@ uv run curtailment all --from 2025-04 --to 2026-11
 
 La descarga se guarda en `data/raw/` y se retoma si se corta. Lo más lento es el pronóstico diario, unas 200 consultas por mes: `--no-forecast` lo omite.
 
-`uv run pytest` corre las compuertas sobre una muestra congelada, sin red ni key.
+`uv run pytest` corre las compuertas sobre la muestra, sin red ni key.
 
 ## Limitaciones
 
 - **Por central el modelo es bastante menos preciso que por flota.** Mira el error de la central antes de usar su cifra.
 - **Las centrales con batería** se publican marcadas y quedan fuera de las compuertas 3 y 4.
 - **En verano a mediodía casi no hay horas sin restricción** con que comprobar la estimación.
-- **Una brecha con precio cero puede tener otras causas:** decisión de la central, límite local de red, pruebas o una falla corta. Los datos no permiten separarlas.
+- **Una brecha con precio cero puede tener otras causas:** decisión de la central, límite local de red, pruebas o una falla corta. Las instrucciones de despacho que publica el Coordinador muestran cuándo había una orden de limitar, no siempre por qué.
 - **El registro oficial no es una anotación de órdenes.** Es el pronóstico del día anterior menos la generación, así que hereda el error de ese pronóstico.
 
 Los hallazgos se le ofrecen al Coordinador antes de publicarse. Hasta entonces el repositorio trae el código, el método y la validación, no el dataset completo.
@@ -93,25 +106,27 @@ El trabajo previo, central por central, está en [fases 0 y 1](docs/FASES_0_Y_1.
 
 ## English
 
+**Try it without a key:** run the commands under "Probar sin key, con la muestra". They load a dozen test plants whose sun and prices are real and whose energy and registry are made up.
+
 **How much solar energy each plant in northern Chile could have generated, hour by hour, computed from physics and compared with the official curtailment registry.**
 
 <!-- results:en:start -->
-**101 plants, 6.9 GW, 2025-04 to 2026-11.** In unrestricted hours the model reproduces fleet generation with a mean error of 3.3 % of capacity.
+**101 plants, 6.9 GW, 2025-04 to 2026-11.** In unrestricted hours the model reproduces fleet generation with a mean error of 3.6 % of capacity.
 
 | Error in unrestricted hours, % of capacity | Hours | RMSE | MAE | Bias |
 |---|---|---|---|---|
 | Limit | | 11.0 | 7.0 | ±4.0 |
-| Fleet | 1,601 | 4.5 | 3.3 | 0.6 |
-| Fleet, midday only (hours 11 to 16) | 589 | 4.6 | 3.5 | 1.3 |
+| Fleet | 1,600 | 4.8 | 3.6 | 1.5 |
+| Fleet, midday only (hours 11 to 16) | 589 | 5.1 | 3.9 | 2.7 |
 
-A single plant does worse: median MAE of 8.0 %. 30 of 101 meet the three limits on their own.
+A single plant does worse: median MAE of 7.8 %. 32 of 101 meet the three limits on their own.
 
 | Gate | Result |
 |---|---|
-| 1. The model reproduces unrestricted generation | passes |
-| 2. Both estimators agree in clear hours | **fails** (MAE 8.6 %, bias 7.3 %) |
+| 1. The model reproduces unrestricted generation | **fails** (1 of 20 months outside the limit: 2026-01 (bias 4.11 %)) |
+| 2. Both estimators agree in clear hours | **fails** (MAE 7.7 %, bias 5.7 %) |
 | 3. The total matches the registry where the registry has an entry | passes |
-| 4. The gap depends on the system, not on the model | **fails** (control plants: -0.53 [-1.14; -0.07] % of capacity; it had to include zero) |
+| 4. The gap depends on the system, not on the model | **fails** (control plants: -0.48 [-1.05; -0.02] % of capacity; it had to include zero) |
 
 **Since not all four pass, no difference is presented as curtailment.**
 <!-- results:en:end -->

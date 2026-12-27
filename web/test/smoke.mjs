@@ -23,7 +23,7 @@ from curtailment_cl import dataset, findings
 from curtailment_cl.gates import join
 h, p = dataset.read()
 x = h[(h.status == "registry") & h.available_mwh.notna()].sort_values("registry_mwh").iloc[-1]
-d = join(h, p); r = d[(d.status == "registry") & ~d.storage_coupled]
+d = join(h, p); r = d[(d.status == "registry") & d.comparable]
 print(json.dumps({**{k: round(float(x[k]), 3) for k in ("injected_mwh","available_mwh","available_low_mwh","available_high_mwh","registry_mwh","price_usd_mwh")},
   "id": int(x.plant_id), "date": x.date, "hour": int(x.hour), "registry": r.registry_mwh.sum()/1e3, "gap": findings.registry_hours(d)["physical_gap_bias_corrected_gwh"],
   "zero": findings.unregistered(d)["curtailable"]["gap_gwh"], "by_plant": {v["plant_id"]: [v["registry_gwh"], v["physical_gap_registry_gwh"], v["unregistered_gap_gwh"]] for v in findings.by_plant(d)}}))
@@ -73,7 +73,7 @@ await page.goto(`${url}#/planta/${ref.id}/${ref.date}`);
 await page.locator(".slot summary").click();
 const cells = await page.locator(".slot tbody tr").nth(ref.hour - 1).locator("td").allTextContents();
 const band = `${fmt(ref.available_mwh, 2)} (${fmt(ref.available_low_mwh, 2)} – ${fmt(ref.available_high_mwh, 2)})`;
-assert.deepEqual([cells[1], cells[3], cells[4], cells[5]], [band, fmt(ref.injected_mwh, 2), fmt(ref.registry_mwh, 2), fmt(ref.price_usd_mwh, 1)]);
+assert.deepEqual([cells[1], cells[3], cells[4], cells[7]], [band, fmt(ref.injected_mwh, 2), fmt(ref.registry_mwh, 2), fmt(ref.price_usd_mwh, 1)]);
 await page.locator(".slot svg.plot").focus();
 await page.keyboard.press("ArrowRight");
 const steps = ref.hour - 1 - 12;
@@ -104,7 +104,7 @@ await page.getByText("24 h a day", { exact: false }).first().waitFor();
 
 // Monthly files add up to findings.by_plant for every plant (kWh rounding only)
 for (const [id, [reg, gap, zero]] of Object.entries(ref.by_plant)) {
-  const months = Object.values(await (await fetch(`${url}data/p/${id}/months.json`)).json());
+  const months = Object.values((await (await fetch(`${url}data/p/${id}.json`)).json()).months);
   const sum = (f) => months.reduce((a, m) => a + f(m), 0) / 1e3;
   for (const [a, b] of [[sum((m) => m.registry), reg], [sum((m) => m.with.gap), gap], [sum((m) => m.without.gap), zero]])
     assert(Math.abs(a - b) < 0.011, `plant ${id}: ${a} vs ${b}`);

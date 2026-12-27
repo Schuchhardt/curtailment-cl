@@ -2,8 +2,8 @@
 
 overview.json   headline figures, monthly series, gates and the thresholds they use     (first load)
 plants.json     one row per plant, for the search box and the scores                    (first load)
-siting.json     busbar metrics; month x hour shape when data/raw/marginal_cost exists   (siting view)
-p/<plant_id>/months.json, p/<plant_id>/<YYYY-MM>.json                                    (one plant, on demand)
+siting.json     busbar metrics with the month x hour shape                              (siting view)
+p/<plant_id>.json   months and hourly series of one plant                               (on demand)
 """
 import json
 import shutil
@@ -29,7 +29,8 @@ from .ingest.fetch import BUSBARS
 
 DEST = ROOT / "web" / "public" / "data"
 SERIES = {"inj": "injected_mwh", "av": "available_mwh", "lo": "available_low_mwh", "hi": "available_high_mwh",
-          "env": "envelope_mwh", "reg": "registry_mwh", "price": "price_usd_mwh"}
+          "env": "envelope_mwh", "reg": "registry_mwh", "price": "price_usd_mwh",
+          "ord": "ordered_mw", "say": "stated_available_mw"}
 
 
 def clean(v):
@@ -64,7 +65,7 @@ def by_month(x, fn):
 
 
 def overview(d, plants, gates, findings):
-    comparable = d[~d.storage_coupled]
+    comparable = d[d.comparable]
     r = comparable[comparable.status == "registry"]
 
     f = comparable[(comparable.status == "unrestricted") & comparable.in_registry]
@@ -86,7 +87,7 @@ def overview(d, plants, gates, findings):
     return {"period": findings["period"], "months": sorted(d.month.unique()), "plants": len(plants),
             "injected": d.injected_mwh.sum(), "registry": d.registry_mwh.sum(),
             "same_hours": {**same_hours(r), **interval(findings["registry_hours"]), "plants": r.plant_id.nunique(), "months": by_month(r, same_hours)},
-            "reference": findings["reference"], "zero_price": zero, "storage_plants": plants.storage_coupled.sum(), "excluded_hours": findings["excluded_hours"],
+            "reference": findings["reference"], "orders": findings["orders"], "zero_price": zero, "storage_plants": plants.storage_coupled.sum(), "understated_plants": plants.capacity_understated.sum(), "excluded_hours": findings["excluded_hours"],
             "gates": gates, "limits": {**LIMITS, "gate3": GATE3_TOLERANCE, "fleet_share": FLEET_SHARE,
                                        "price_free": PRICE_FREE, "price_zero": PRICE_ZERO, "reduced_days": REDUCED_DAYS,
                                        "reduced_ratio": REDUCED_RATIO}}
@@ -98,7 +99,7 @@ def plant_rows(d, plants, gates):
     return [{"id": p.plant_id, "name": p.name, "region": p.region, "commune": p.commune, "owner": p.owner,
              "mw": p.net_capacity_mw, "peak": p.observed_capacity_mw, "mount": p.mount, "busbar": BUSBARS.get(p.busbar, p.busbar),
              "hours": p.unrestricted_hours, "rmse": p.rmse, "mae": p.mae, "bias": p.bias, "pass": p.plant_id in passed,
-             "storage": p.storage_coupled, "in_registry": p.in_registry, "registry": registry.get(p.plant_id, 0.0)}
+             "storage": p.storage_coupled, "understated": p.capacity_understated, "in_registry": p.in_registry, "registry": registry.get(p.plant_id, 0.0)}
             for p in plants.sort_values("name").itertuples(index=False)]
 
 
@@ -139,10 +140,13 @@ def siting_rows(metrics, plants):
 
 
 def build(src=OUT, dest=DEST):
+    lacking = [n for n in ("hourly", "plants.parquet", "gates.json", "findings.json", "siting.json") if not (src / n).exists()]
+    if lacking:
+        raise SystemExit(f"{src} lacks {lacking}. See 'Try it with the sample' in README.md")
     h, plants = dataset.read(src)
     gates, findings, metrics = (json.loads((src / f"{n}.json").read_text()) for n in ("gates", "findings", "siting"))
     d = join(h, plants)
-    r = d[(d.status == "registry") & ~d.storage_coupled].registry_mwh.sum() / 1e3
+    r = d[(d.status == "registry") & d.comparable].registry_mwh.sum() / 1e3
     if findings["period"] != [d.date.min(), d.date.max()] or abs(r - gates["gate3"]["registry_gwh"]) > 0.1:
         raise SystemExit("gates.json or findings.json do not match data/hourly: run `curtailment gates` and `curtailment findings`")
     h["month"], d["month"] = h.date.str[:7], d.date.str[:7]
@@ -150,10 +154,10 @@ def build(src=OUT, dest=DEST):
     write(dest / "overview.json", overview(d, plants, gates, findings))
     write(dest / "plants.json", plant_rows(d, plants, gates))
     write(dest / "siting.json", siting_rows(metrics, plants))
+    series = dict(list(h.groupby("plant_id")))
     for i, x in d.groupby("plant_id"):
-        write(dest / "p" / str(i) / "months.json", by_month(x, plant_month))
-    for (i, m), x in h.groupby(["plant_id", "month"]):
-        write(dest / "p" / str(i) / f"{m}.json", hourly(x, m))
+        write(dest / "p" / f"{i}.json", {"months": by_month(x, plant_month),
+                                         "hours": {m: hourly(v, m) for m, v in series[i].groupby("month")}})
     files = [f for f in dest.rglob("*.json")]
     print(f"web data: {len(files)} files, {sum(f.stat().st_size for f in files) / 1e6:.1f} MB in {dest}")
 

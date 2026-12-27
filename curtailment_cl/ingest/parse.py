@@ -40,13 +40,14 @@ def number(s):
 
 
 @lru_cache
-def northern_plants(regions=REGIONS):
+def northern_plants(regions=REGIONS, located=True):
+    """Solar plants in operation. Those without coordinates in the catalogue cannot be estimated: located=False lists them."""
     d = json.loads((RAW / "plants.json").read_text())
     rows = [{"plant_id": c["id"], "name": c["nombre"], "region": c["region_nombre"], "commune": c["comuna_nombre"],
              "lat": c["latitud"], "lon": c["longitud"], "net_capacity_mw": c["potencia_maxima"],
              "owner": c["propietario_nombre"]}
             for c in d if c["tipo_central_nombre"] == "Solares" and c.get("region_nombre") in regions
-            and c["latitud"] and c["estado"] == "EN_OPERACION" and str(c["id"]) not in OVERRIDES["excluded"]]
+            and bool(c["latitud"]) == located and c["estado"] == "EN_OPERACION" and str(c["id"]) not in OVERRIDES["excluded"]]
     return pd.DataFrame(rows).sort_values("plant_id").reset_index(drop=True)
 
 
@@ -58,6 +59,12 @@ def read_generation(path):
             if r["Tipo"] == "Solar":
                 out.setdefault(r["Llave"], {})[r["Fecha"][:10]] = [number(r[f"Hora {h}"]) for h in range(1, 25)]
     return out
+
+
+def registry_name(name):
+    """Registry spelling of a plant. A few plants were renamed between workbooks."""
+    k = key(name)
+    return OVERRIDES["registry_alias"].get(k, k)
 
 
 def read_registry(path):
@@ -76,8 +83,9 @@ def read_registry(path):
         if name and day and col is not None:
             v = [x if isinstance(x, (int, float)) else 0.0 for x in row[col:col + 24]]
             v += [0.0] * (24 - len(v))
-            old = out.setdefault(key(name), {}).get(day)
-            out[key(name)][day] = v if old is None else list(np.maximum(old, v))
+            k = registry_name(name)
+            old = out.setdefault(k, {}).get(day)
+            out[k][day] = v if old is None else list(np.maximum(old, v))
     return out
 
 
@@ -108,10 +116,17 @@ def link_names(plants, generation, registry_keys, programme):
         series = [fixed] if fixed else sorted({n for k in ks for n in gen.get(k, [])})
         if len(series) > 1:
             raise ValueError(f"{p.name}: ambiguous generation series {series}")
-        named = OVERRIDES["registry_key"].get(str(p.plant_id))
-        reg = named if named in registry_keys else next((k for k in ks if k in registry_keys), None)
+        fixed = OVERRIDES["registry_key"]
+        reg = fixed[str(p.plant_id)] if str(p.plant_id) in fixed else next((k for k in ks if k in registry_keys), None)
+        if reg not in registry_keys:
+            reg = None
         out.append((series[0] if series else None, reg, bar))
-    return pd.DataFrame(out, columns=["generation_name", "registry_key", "busbar"], index=plants.index)
+    out = pd.DataFrame(out, columns=["generation_name", "registry_key", "busbar"], index=plants.index)
+    for c in ("generation_name", "registry_key"):
+        twice = out[c].dropna()[out[c].dropna().duplicated(keep=False)]
+        if len(twice):
+            raise ValueError(f"two plants share one {c}: {plants.name[twice.index].tolist()} -> {twice.unique().tolist()}")
+    return out
 
 
 def interval_end_utc(days):

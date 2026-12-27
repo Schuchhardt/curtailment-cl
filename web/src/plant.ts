@@ -72,7 +72,8 @@ function score(p: Plant, L: { rmse: number; mae: number; bias: number }) {
 
 function dayChart(d: Hourly, day: string, inRegistry: boolean) {
   const at = (+day.slice(8) - 1) * 24, cut = (c: (number | null)[]) => c.slice(at, at + 24);
-  const [inj, av, lo, hi, env, reg, price, status] = [d.inj, d.av, d.lo, d.hi, d.env, d.reg, d.price, d.status].map(cut);
+  const [inj, av, lo, hi, env, reg, price, status, ord, say] = [d.inj, d.av, d.lo, d.hi, d.env, d.reg, d.price, d.status, d.ord, d.say].map(cut);
+  const ordered = ord.some((v) => v != null);
   if (inj.every((v) => v == null)) return h("p", { class: "empty" }, t("No hay datos para este día.", "No data for this day."));
   const max = (...c: (number | null)[][]) => Math.max(0, ...c.flat().map((v) => v ?? 0));
   const sum = (c: (number | null)[]) => c.reduce<number>((a, v) => a + (v ?? 0), 0);
@@ -91,11 +92,13 @@ function dayChart(d: Hourly, day: string, inRegistry: boolean) {
              { color: "var(--available)", label: t("Banda 5–95 %", "5–95 % band"), kind: "band" },
              { color: "var(--injected)", label: t("Inyectada", "Injected"), kind: "line" },
              ...(inRegistry ? [{ color: "var(--registry)", label: t("Registro de reducción", "Curtailment registry"), kind: "bar" as const }] : []),
+             ...(ordered ? [{ color: "var(--order)", label: t("Orden de despacho", "Dispatch order"), kind: "line" as const },
+                            { color: "var(--stated)", label: t("Disponible según la orden", "Available, per the order"), kind: "line" as const }] : []),
              { color: "var(--ink)", label: t("Precio", "Price"), kind: "line" }],
     height: 420, count: 24, start: 12,
     draw(w) {
       const x0 = 44, slot = (w - x0) / 24, x = (i: number) => x0 + slot * (i + 0.5);
-      const te = ticks(0, max(hi, av, inj, reg)), tp = ticks(Math.min(0, ...price.map((v) => v ?? 0)), Math.max(1, max(price)), 2);
+      const te = ticks(0, max(hi, av, inj, reg, ord, say)), tp = ticks(Math.min(0, ...price.map((v) => v ?? 0)), Math.max(1, max(price)), 2);
       const y = scale(0, te.at(-1)!, 260, 12), yp = scale(tp[0], tp.at(-1)!, 390, 305);
       const pts = (c: (number | null)[], f: (v: number) => number) => c.map((v, i) => (v == null ? null : ([x(i), f(v)] as const)));
       const known = [...av.keys()].filter((i) => av[i] != null);
@@ -108,6 +111,8 @@ function dayChart(d: Hourly, day: string, inRegistry: boolean) {
           s("path", { class: "area", d: area, fill: "var(--available)" }),
           s("path", { class: "line", d: linePath(pts(av, y)), stroke: "var(--available)" }),
           s("path", { class: "line", d: linePath(pts(inj, y)), stroke: "var(--injected)" }),
+          s("path", { class: "line dash", d: linePath(pts(say, y)), stroke: "var(--stated)" }),
+          s("path", { class: "line dash", d: linePath(pts(ord, y)), stroke: "var(--order)" }),
           s("path", { class: "line", d: linePath(pts(price, yp)), stroke: "var(--ink)" }),
           ...Array.from({ length: 24 }, (_, i) => i).filter((i) => i % every === 0).map((i) =>
             s("text", { class: "tick", x: x0 + slot * i, y: 410, "text-anchor": i ? "middle" : "start" }, `${i} h`)),
@@ -122,6 +127,8 @@ function dayChart(d: Hourly, day: string, inRegistry: boolean) {
       { color: "var(--available)", label: t("Disponible", "Available"), value: MWH(av[i]) + bandText(i) },
       { color: "var(--injected)", label: t("Inyectada", "Injected"), value: inj[i] == null ? "–" : MWH(inj[i]) },
       { color: "var(--registry)", label: t("Registro", "Registry"), value: regText(i) },
+      ...(ord[i] == null ? [] : [{ color: "var(--order)", label: t("Orden", "Order"), value: `${num(ord[i], 1)} MW` },
+                                 { color: "var(--stated)", label: t("Disponible según la orden", "Available, per the order"), value: `${num(say[i], 1)} MW` }]),
       { color: "var(--ink)", label: t("Precio", "Price"), value: usd(price[i]) }] }),
     footer: h("p", { class: "totals" }, t("Total del día: ", "Day total: "),
       h("strong", {}, `${num(sum(inj), 1)} MWh`), t(" inyectados; ", " injected; "),
@@ -130,8 +137,8 @@ function dayChart(d: Hourly, day: string, inRegistry: boolean) {
       inRegistry && ["; ", h("strong", {}, `${num(sum(reg), 1)} MWh`), t(" en el registro", " in the registry")], "."),
     table: {
       head: [t("Hora", "Hour"), t("Clase", "Class"), t("Disponible, MWh (banda)", "Available, MWh (band)"), t("Envolvente empírica, MWh", "Empirical envelope, MWh"),
-             t("Inyectada, MWh", "Injected, MWh"), t("Registro, MWh", "Registry, MWh"), t("Precio, USD/MWh", "Price, USD/MWh")],
-      rows: inj.map((_, i) => [hour(i), label(i), num(av[i], 2) + bandText(i), num(env[i], 2), num(inj[i], 2), num(reg[i], 2), num(price[i], 1)]),
+             t("Inyectada, MWh", "Injected, MWh"), t("Registro, MWh", "Registry, MWh"), t("Orden, MW", "Order, MW"), t("Disponible según la orden, MW", "Available per the order, MW"), t("Precio, USD/MWh", "Price, USD/MWh")],
+      rows: inj.map((_, i) => [hour(i), label(i), num(av[i], 2) + bandText(i), num(env[i], 2), num(inj[i], 2), num(reg[i], 2), num(ord[i], 1), num(say[i], 1), num(price[i], 1)]),
     },
   });
 }
@@ -139,10 +146,10 @@ function dayChart(d: Hourly, day: string, inRegistry: boolean) {
 function monthsTable(p: Plant, months: Record<string, PlantMonth>, go: (m: string) => void) {
   const band = (b: Band, hours: number) => (hours ? [h("b", {}, num(b.gap)), ` (${range(num(b.low), num(b.high))})`] : "–");
   return h("section", {}, h("h2", {}, t("Mes a mes", "Month by month")),
-    h("p", { class: "note" }, t("MWh. Brecha es energía disponible estimada menos inyectada, sin corregir por el sesgo de la planta, con su banda. Elija un mes para verlo día a día.",
-      "MWh. Gap is estimated available energy minus injected, not corrected for the plant's bias, with its band. Choose a month to see it day by day.")),
+    h("p", { class: "note" }, t("MWh. Brecha es energía disponible estimada menos inyectada, sin corregir por el sesgo de la planta, con su banda. El registro de días sin inyección queda fuera de esta tabla. Elija un mes para verlo día a día.",
+      "MWh. Gap is estimated available energy minus injected, not corrected for the plant's bias, with its band. Registry entries on days without output are left out of this table. Choose a month to see it day by day.")),
     table(t("Mes a mes, MWh", "Month by month, MWh"),
-      [t("Mes", "Month"), t("Inyectada", "Injected"), t("Registro oficial", "Official registry"), t("Brecha en horas con registro", "Gap in hours with registry entry"),
+      [t("Mes", "Month"), t("Inyectada", "Injected"), t("Registro en horas comparadas", "Registry in compared hours"), t("Brecha en horas con registro", "Gap in hours with registry entry"),
        t("Brecha a precio cero, sin registro", "Gap at zero price, no entry"), t("Horas excluidas", "Hours left out")],
       Object.entries(months).map(([m, x]) => [h("button", { class: "link", click: () => go(m) }, monthName(m)), num(x.injected),
         p.in_registry ? num(x.registry) : t("no figura", "not listed"), band(x.with, x.registry_hours), band(x.without, x.zero_hours), num(x.excluded_hours)])));
@@ -189,7 +196,9 @@ export async function plantView(id?: string, askedDay?: string): Promise<Child[]
       h("div", {}, h("label", { for: "day" }, t("Día", "Day")), h("div", { class: "day" }, prev, date, next))),
     h("div", { class: "plant-head" }, h("h2", {}, p.name),
       h("p", {}, `${place(p)}. ${num(p.mw, 1)} MW ${t("netos", "net")}, ${p.mount === "tracker" ? t("con seguidor solar", "with solar tracker") : t("estructura fija", "fixed mount")}. ${t("Propietario", "Owner")}: ${p.owner}. `,
-        t("Precio medido en ", "Price taken at "), h("a", { href: `#/emplazamiento/${encodeURIComponent(p.busbar)}` }, busbar(p.busbar)), "."),
+        p.busbar && [t("Precio medido en ", "Price taken at "), h("a", { href: `#/emplazamiento/${encodeURIComponent(p.busbar)}` }, busbar(p.busbar)), "."]),
+      p.understated && h("p", { class: "banner" }, t("Esta planta estuvo limitada casi siempre y nunca mostró su capacidad completa. La estimación es un mínimo y no entra en los totales.",
+        "This plant was limited almost always and never showed its full capacity. The estimate is a lower bound and is left out of the totals.")),
       p.storage && h("p", { class: "banner" }, t("Esta planta tiene baterías: parte de la energía se inyecta en otra hora, así que la brecha horaria no se puede leer directamente y no entra en los totales.",
         "This plant has storage: part of its energy is injected at another hour, so its hourly gap cannot be read directly and is left out of the totals.")),
       !p.in_registry && h("p", { class: "banner" }, t("Esta planta no figura en el registro oficial de reducciones.", "This plant does not appear in the official curtailment registry."))),

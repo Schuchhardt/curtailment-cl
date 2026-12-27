@@ -15,9 +15,11 @@ def main(argv=None):
     p = argparse.ArgumentParser(prog="curtailment", description=__doc__)
     p.add_argument("command", choices=["fetch", "build", "gates", "findings", "siting", "all"])
     p.add_argument("--from", dest="start", default=START)
-    p.add_argument("--to", dest="end", default="2026-11")
+    p.add_argument("--to", dest="end", default=str(pd.Timestamp.now().to_period("M") - 1), help="default: last month")
     p.add_argument("--no-forecast", action="store_true", help="skip the day-ahead programme (about 200 requests a month)")
     a = p.parse_args(argv)
+    if a.start > a.end:
+        p.error(f"--from {a.start} is after --to {a.end}")
     months, run = month_range(a.start, a.end), lambda c: a.command in (c, "all")
     if run("fetch"):
         from .ingest import fetch
@@ -28,7 +30,7 @@ def main(argv=None):
         from . import dataset
         h, plants, missing = dataset.build(months)
         dataset.write(h, plants)
-        print(f"{len(h):,} plant-hours, {len(plants)} plants; without series or busbar: {missing}")
+        print(f"{len(h):,} plant-hours, {len(plants)} plants; not covered: {missing}")
     if run("gates"):
         from . import dataset, gates
         g = gates.run(*dataset.read())

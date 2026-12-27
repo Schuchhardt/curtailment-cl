@@ -1,6 +1,8 @@
 """Download raw inputs into data/raw. Every file is cached: delete it to download it again."""
 import calendar
+import csv
 import gzip
+import io
 import json
 import re
 import subprocess
@@ -8,6 +10,8 @@ import time
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+
+import pandas as pd
 
 from ..config import RAW, REGIONS, ROOT
 from .cen import CenClient
@@ -65,18 +69,22 @@ def generation(month):
         tmp = f.with_suffix(".tmp")
         subprocess.run(["node", str(ROOT / "tools" / "download_generation.js"), year, MONTH_ES[int(m) - 1][:3].lower(),
                         str(tmp)], check=True, timeout=150)
-        keep_year(tmp, year)
+        keep_month(tmp, month)
         tmp.rename(f)
 
 
-def keep_year(path, year):
-    """The page can add years to the selection instead of replacing them, so other years are dropped here."""
-    lines = path.read_text(encoding="utf-8-sig").splitlines(keepends=True)
-    rows = [x for x in lines[1:] if x.startswith(year + ";")]
-    if not rows:
+def keep_month(path, month):
+    """The page can add to the selection instead of replacing it, and can answer before the month is complete. Other months are
+    dropped, and a month with missing days is refused, because the file is cached."""
+    head, *lines = path.read_text(encoding="utf-8-sig").splitlines(keepends=True)
+    column = head.rstrip("\r\n").split(";").index("Fecha")
+    rows = [x for x in lines if x.split(";")[column].startswith(month)]
+    found = {x.split(";")[column][:10] for x in rows}
+    missing = [str(d.date()) for d in pd.date_range(f"{month}-01", periods=pd.Period(month).days_in_month) if str(d.date()) not in found]
+    if missing:
         path.unlink()
-        raise RuntimeError(f"the portal returned no rows for {year}")
-    path.write_text(lines[0] + "".join(rows), encoding="utf-8")
+        raise RuntimeError(f"the portal returned {month} without {len(missing)} days, the first {missing[0]}")
+    path.write_text(head + "".join(rows), encoding="utf-8")
 
 
 def registry(month):
@@ -158,6 +166,33 @@ def forecast(month, client=None):
         _save(f, gzip.compress(json.dumps(rows).encode()))
 
 
+ORDER_FIELDS = ("id_instruccion", "fecha", "hora", "central", "configuracion", "despacho", "estado", "estado_operativo", "consigna",
+                "instruccion_cmg", "motivo", "zona_desaclope")
+
+
+def orders(month, client=None):
+    """Dispatch instructions to every plant, with their reason. One or two requests a day."""
+    y, m = map(int, month.split("-"))
+    days = [f"{month}-{d:02d}" for d in range(1, calendar.monthrange(y, m)[1] + 1)]
+    todo = [d for d in days if not (RAW / "instructions" / month / f"{d}.csv.gz").exists()]
+    if not todo:
+        return
+    client = client or CenClient()
+
+    def one(day):
+        rows = client.rows("instrucciones-operacionales-cmg/v4/findByDate", first=1, size=5000, startDate=day, endDate=day)
+        unique = {r["id_instruccion"]: [r.get(k) for k in ORDER_FIELDS] for r in rows}   # paging can repeat rows
+        if not unique:
+            raise RuntimeError(f"no dispatch instructions for {day}: not published yet?")
+        text = io.StringIO()
+        w = csv.writer(text)
+        w.writerow(ORDER_FIELDS)
+        w.writerows(unique.values())
+        _save(RAW / "instructions" / month / f"{day}.csv.gz", gzip.compress(text.getvalue().encode()))
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(one, todo))
+
+
 def everything(month, with_forecast=True):
     from .parse import irradiance_cell, northern_plants, weather_cell
     plants()
@@ -168,5 +203,6 @@ def everything(month, with_forecast=True):
     irradiance(cells, month)
     weather(sorted({weather_cell(*c) for c in cells}), month)
     marginal_cost(month, sorted(set(BUSBARS.values())))
+    orders(month)
     if with_forecast:
         forecast(month)

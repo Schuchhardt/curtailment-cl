@@ -77,6 +77,8 @@ def build(out=OUT):
             result[b] = metrics(d)
         else:
             left.append(b)
+    if not result:
+        raise SystemExit("siting needs 12 complete months in data/raw/marginal_cost; siting.json was not changed")
     (out / "siting.json").write_text(json.dumps(result) + "\n")
     print(f"siting: {len(result)} busbars over {window[0]}..{window[-1]}; incomplete and left out: {left}")
     return result

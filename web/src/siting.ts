@@ -23,7 +23,7 @@ function heatmap(b: Busbar) {
           ...[0, 4, 8, 12, 16, 20].map((k) => s("text", { class: "tick", x: x0 - 6, y: k * ch + ch / 2, dy: "0.32em", "text-anchor": "end" }, `${k} h`)),
           ...months.flatMap((m, i) => [
             i % every === 0 ? s("text", { class: "tick", x: x0 + (i + 0.5) * cw, y: H - 20, "text-anchor": "middle" }, monthShort(m)) : null,
-            i === 0 || m.endsWith("-01") ? s("text", { class: "tick", x: x0 + (i + 0.5) * cw, y: H - 5, "text-anchor": "middle" }, m.slice(0, 4)) : null,
+            m.endsWith("-01") || (i === 0 && !(cw < 36 && months[1]?.endsWith("-01"))) ? s("text", { class: "tick", x: x0 + (i + 0.5) * cw, y: H - 5, "text-anchor": "middle" }, m.slice(0, 4)) : null,
           ]).filter((e) => e !== null),
         ],
         hit: (x, y) => (x < x0 || y >= 24 * ch || y < 0 ? -1 : Math.min(months.length - 1, Math.floor((x - x0) / cw)) * 24 + Math.floor(y / ch)),

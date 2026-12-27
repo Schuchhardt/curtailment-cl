@@ -44,7 +44,7 @@ class CenClient:
         raise CenError(f"GET {path} failed: {status}")
 
     def pages(self, path, limit=5000, first=0, last=None, **params):
-        """v3/v4 resources. Pages start at ZERO: page=1 silently skips the first one."""
+        """Marginal costs, whose pages start at ZERO: page=1 silently skips the first one. For other resources use rows()."""
         page = first
         while True:
             d = self.get(path, page=page, limit=limit, **params)

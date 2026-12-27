@@ -61,7 +61,7 @@ async function coverage() {
 async function getPlant(id: number) {
   const [p] = await query(
     `SELECT plant_id::INTEGER AS plant_id, name, region, commune, owner, busbar, round(net_capacity_mw, 1) AS net_capacity_mw,
-       round(observed_capacity_mw, 1) AS observed_capacity_mw, mount, storage_coupled, in_registry,
+       round(observed_capacity_mw, 1) AS observed_capacity_mw, mount, storage_coupled, capacity_understated, in_registry,
        unrestricted_hours::INTEGER AS unrestricted_hours, round(rmse, 2) AS rmse, round(mae, 2) AS mae, round(bias, 2) AS bias
      FROM plants WHERE plant_id = $id`,
     { id },
@@ -90,33 +90,35 @@ const SUMMARY = `
 const plantCaveats = (p: Row) => [
   ...(p.in_registry ? [] : ["The plant is not in the official registry: registry_mwh is null, which does not mean zero."]),
   ...(p.storage_coupled ? ["The plant shares its connection with storage: injected energy can be shifted in time, so hourly gaps are not reliable."] : []),
+  ...(p.capacity_understated ? ["Limited so often that it never showed its full capacity in the period: the estimate is a lower bound."] : []),
 ];
 
 tool(
   "list_plants",
   "List plants",
-  "Find solar plants and their ids. Returns capacity, busbar, whether the plant is in the official registry, whether it is coupled to " +
+  "Find solar plants and their ids. Returns capacity, busbar, whether the plant is in the official registry and with how much energy, whether it is coupled to " +
     "storage, and the error of its estimate in unrestricted hours (% of capacity). Filters combine; text ignores case and accents.",
   {
     region: z.string().max(100).optional().describe("Region, or part of its name, e.g. Atacama"),
     name: z.string().max(100).optional().describe("Part of the plant name"),
     storage_coupled: z.boolean().optional().describe("Only plants with (true) or without (false) coupled storage"),
+    order_by: z.enum(["capacity", "registry"]).default("capacity").describe("registry: official registry energy over the whole period"),
     limit: z.number().int().min(1).max(MAX_PLANTS).default(50),
   },
   async (a) => {
     const rows = await query(
       `SELECT plant_id::INTEGER AS plant_id, name, region, commune, busbar, round(observed_capacity_mw, 1) AS observed_capacity_mw,
-         mount, storage_coupled, in_registry, unrestricted_hours::INTEGER AS unrestricted_hours, round(mae, 2) AS mae, round(bias, 2) AS bias
-       FROM plants
+         mount, storage_coupled, capacity_understated, in_registry, round(r.registry_mwh, 1) AS registry_mwh, unrestricted_hours::INTEGER AS unrestricted_hours, round(mae, 2) AS mae, round(bias, 2) AS bias
+       FROM plants LEFT JOIN (SELECT plant_id, sum(registry_mwh::DOUBLE) AS registry_mwh FROM hourly GROUP BY 1) r USING (plant_id)
        WHERE contains(strip_accents(lower(region)), strip_accents(lower(coalesce($region::VARCHAR, ''))))
          AND contains(strip_accents(lower(name)), strip_accents(lower(coalesce($name::VARCHAR, ''))))
          AND ($storage::BOOLEAN IS NULL OR storage_coupled = $storage::BOOLEAN)
-       ORDER BY observed_capacity_mw DESC, plant_id`,
-      { region: a.region ?? null, name: a.name ?? null, storage: a.storage_coupled ?? null },
+       ORDER BY CASE WHEN $order = 'registry' THEN r.registry_mwh ELSE plants.observed_capacity_mw END DESC NULLS LAST, plant_id`,
+      { region: a.region ?? null, name: a.name ?? null, storage: a.storage_coupled ?? null, order: a.order_by },
     );
     const passed = new Set(passedPlants());
     const shown = rows.slice(0, a.limit).map((r) => ({ ...r, passes_gate1_alone: passed.has(r.plant_id) }));
-    return { total_matches: rows.length, returned: shown.length, row_cap: a.limit, order: "capacity, largest first", ...table(shown), ...gateStatus() };
+    return { total_matches: rows.length, returned: shown.length, row_cap: a.limit, order: `${a.order_by}, largest first`, ...table(shown), ...gateStatus() };
   },
 );
 
@@ -155,8 +157,8 @@ tool(
 tool(
   "hourly",
   "Hourly series",
-  "Hourly rows of one plant: status, injected, available with band, second estimator, registry, day-ahead forecast, busbar price and " +
-    `irradiance. At most ${MAX_HOURS} rows per call; if truncated, the result says where to continue. For totals use plant_summary.`,
+  "Hourly rows of one plant: status, injected, available with band, second estimator, registry, day-ahead forecast, busbar price, dispatch " +
+    `order in force and irradiance. At most ${MAX_HOURS} rows per call; if truncated, the result says where to continue. For totals use plant_summary.`,
   {
     plant_id: plantId,
     date_from: z.iso.date().describe("First local day, YYYY-MM-DD"),
@@ -173,7 +175,7 @@ tool(
     if (!n) throw new Error(`No rows for this plant in that period. ${await coverage()}`);
     const rows = await query(
       `SELECT date, hour::INTEGER AS hour, strftime(time_utc, '%Y-%m-%dT%H:%MZ') AS end_utc, status,
-         ${["injected_mwh", "available_mwh", "available_low_mwh", "available_high_mwh", "envelope_mwh", "registry_mwh", "forecast_mwh", "price_usd_mwh"].map((c) => number(c)).join(", ")},
+         ${["injected_mwh", "available_mwh", "available_low_mwh", "available_high_mwh", "envelope_mwh", "registry_mwh", "forecast_mwh", "price_usd_mwh", "ordered_mw", "stated_available_mw", "limited_share"].map((c) => number(c)).join(", ")},
          ${number("ghi", 0)}
        ${from} ORDER BY time_utc LIMIT $limit`,
       { ...values, limit: a.limit },
@@ -186,6 +188,7 @@ tool(
       ...table(rows),
       notes: [
         "envelope_mwh is an independent empirical estimate, for comparison. forecast_mwh is null where no day-ahead programme was available.",
+        "ordered_mw and stated_available_mw come from the operator's dispatch instructions (null: no order in the last two hours). limited_share is the part of the hour with an order below the stated available power. The estimate does not use them.",
         ...plantCaveats(plant),
       ],
       ...gateStatus(),
@@ -217,14 +220,14 @@ tool(
       count(*) FILTER (WHERE ${free})::INTEGER AS control_hours`;
     const from = `
       FROM hourly JOIN plants USING (plant_id)
-      WHERE in_registry AND available_mwh IS NOT NULL AND ${IN_PERIOD} AND (plant_id = $id OR ($id IS NULL AND NOT storage_coupled))`;
+      WHERE in_registry AND available_mwh IS NOT NULL AND ${IN_PERIOD} AND (plant_id = $id OR ($id IS NULL AND comparable))`;
     const values = { id: a.plant_id ?? null, ...bounds(a) };
     const [{ first, last, plant_count, ...totals }] = await query(
       `SELECT min(date) AS first, max(date) AS last, count(DISTINCT plant_id)::INTEGER AS plant_count, ${columns} ${from}`, values);
     if (!first) throw new Error(`No data in that period. ${await coverage()}`);
     const rows = await query(`SELECT ${key} AS ${a.by}, ${columns} ${from} GROUP BY 1 HAVING count(*) FILTER (WHERE ${reg}) > 0 ORDER BY 1`, values);
     return {
-      scope: plant ? { plant_id: plant.plant_id, name: plant.name } : { fleet: "plants in the registry without coupled storage", plants: plant_count },
+      scope: plant ? { plant_id: plant.plant_id, name: plant.name } : { fleet: "comparable plants in the registry: no coupled storage, capacity not understated", plants: plant_count },
       period: { from: first, to: last },
       totals,
       by: a.by,

@@ -56,13 +56,14 @@ function gates(o: Overview) {
         "The physical model and the empirical envelope share no irradiance data. Do they agree in clear hours?"), b.pass, [
         ["MAE", p(b.fleet.mae), `≤ ${num(L.mae)} %`, b.fleet.mae <= L.mae],
         [t("Sesgo", "Bias"), p(b.fleet.bias), `± ${num(L.bias)} %`, Math.abs(b.fleet.bias) <= L.bias],
-      ]),
+      ], t(`La envolvente es un techo (percentil 95), así que se espera que quede por encima. Contra la generación real en horas normales y despejadas, el modelo tiene un sesgo de ${num(b.against_output.model.bias, 1)} % y la envolvente de ${num(b.against_output.envelope.bias, 1)} %.`,
+           `The envelope is a ceiling (95th percentile), so it is expected to sit above. Against real output in clear, normal hours the model's bias is ${num(b.against_output.model.bias, 1)} % and the envelope's is ${num(b.against_output.envelope.bias, 1)} %.`)),
     gate(3, t("Reproduce el total oficial", "Reproduces the official total"),
       t("En las horas que sí tienen registro, ¿la suma física se parece a la oficial? Detecta errores de unidades; no prueba exactitud, porque el registro hereda el error de su propio pronóstico.",
         "In hours that do have a registry entry, is the physical sum close to the official one? Catches unit errors; it does not prove accuracy, because the registry inherits the error of its own forecast."), c.pass, [
         [t("Física / registro", "Physical / registry"), num(c.ratio, 3), `${num(1 - L.gate3, 2)} – ${num(1 + L.gate3, 2)}`, Math.abs(c.ratio - 1) <= L.gate3],
-      ], t(`${num(c.physical_gwh, 1)} GWh contra ${num(c.registry_gwh, 1)} GWh en ${c.plants} plantas sin baterías.`,
-           `${num(c.physical_gwh, 1)} GWh against ${num(c.registry_gwh, 1)} GWh in ${c.plants} plants without storage.`)),
+      ], t(`${num(c.physical_gwh, 1)} GWh contra ${num(c.registry_gwh, 1)} GWh en ${c.plants} plantas comparables, sin descontar el sesgo del modelo; la cifra de arriba sí lo descuenta. Mes a mes, ${c.months_outside_tolerance} de ${Object.keys(c.months).length} quedan fuera del 15 %.`,
+           `${num(c.physical_gwh, 1)} GWh against ${num(c.registry_gwh, 1)} GWh in ${c.plants} comparable plants, not corrected for model bias; the figure at the top is. Month by month, ${c.months_outside_tolerance} of ${Object.keys(c.months).length} are outside 15 %.`)),
     gate(4, t("La brecha sin registro no es error del modelo", "The unregistered gap is not model error"),
       t("Las plantas pequeñas que no reciben órdenes de reducción sirven de control: tienen el mismo sol y el mismo modelo, así que no deberían mostrar brecha. Brecha en % de la capacidad, con intervalo de 90 %.",
         "Small plants that receive no curtailment orders are the control group: same sun, same model, so they should show no gap. Gap in % of capacity, with a 90 % interval."), d.pass, [
@@ -73,6 +74,26 @@ function gates(o: Overview) {
           t(`R² +${num(d.r2_added_by_system, 3)} contra +${num(d.r2_added_by_model, 3)}`, `R² +${num(d.r2_added_by_system, 3)} against +${num(d.r2_added_by_model, 3)}`),
           t("sí", "yes"), d.r2_added_by_system > d.r2_added_by_model],
       ]));
+}
+
+function orders(r: Overview["orders"]): Child {
+  if (!r) return false;
+  const z = r.zero_price_without_registry, [a, b] = z.share_interval_90, share = z.share_where_day_ahead_was_not_above_output;
+  return h("section", {}, h("h2", {}, t("Qué dicen las órdenes de despacho", "What the dispatch orders say")),
+    h("p", {}, t(
+      `El Coordinador publica cada instrucción que da a una planta, con la potencia ordenada y la que tenía disponible. Este modelo no las usa, así que sirven para contrastarlo. Del total de la brecha sin registro (${num(z.gap_gwh)} GWh), un ${pct(z.share_of_gap_under_limiting_order)} (${range(pct(a), pct(b))}) ocurre mientras una orden vigente limitaba a la planta.`,
+      `The grid operator publishes every instruction it gives to a plant, with the power ordered and the power available. This model does not use them, so they can check it. Of the whole gap without a registry entry (${num(z.gap_gwh)} GWh), ${pct(z.share_of_gap_under_limiting_order)} (${range(pct(a), pct(b))}) falls while an order in force was limiting the plant.`)),
+    h("dl", { class: "figures" },
+      figure(t("Ordenado en esas horas", "Ordered in those hours"), gwh(z.ordered_gwh * 1e3), "GWh", null, t("Potencia que la orden permitía.", "Power the order allowed.")),
+      figure(t("Inyectado", "Injected"), gwh(z.injected_gwh * 1e3), "GWh", null, t("Lo que las plantas entregaron.", "What the plants delivered.")),
+      figure(t("Disponible según la orden", "Available, per the order"), gwh(z.stated_available_gwh * 1e3), "GWh", null,
+        t(`Este modelo estima ${gwh(z.physical_gwh * 1e3)} GWh.`, `This model estimates ${gwh(z.physical_gwh * 1e3)} GWh.`))),
+    share !== null && h("p", {}, t(
+      `¿Por qué el registro anota cero ahí? Porque resta la generación al pronóstico del día anterior. En la muestra de ${num(z.hours_with_day_ahead_sample)} horas con pronóstico, este no superaba lo generado en un ${pct(share)} de los casos, y la resta da cero aunque la planta estuviera limitada.`,
+      `Why does the registry read zero there? Because it subtracts generation from the day-ahead forecast. In the sample of ${num(z.hours_with_day_ahead_sample)} hours with a forecast, the forecast was not above output in ${pct(share)} of them, so the subtraction gives zero even though the plant was limited.`)),
+    h("p", { class: "note" }, t(
+      "La potencia disponible la informa sobre todo la telemetría de cada planta y suele ser alta cuando la planta opera sin límite, así que no reemplaza al modelo. Una orden puede deberse también a reservas o a la red local.",
+      "Available power comes mostly from each plant's telemetry and tends to read high when the plant runs freely, so it does not replace the model. An order may also be due to reserves or to the local network.")));
 }
 
 function reference(r: Overview["reference"]): Child {
@@ -106,7 +127,7 @@ export async function overviewView(): Promise<Child[]> {
     h("section", {}, h("h2", {}, t(`Cifras, ${range(from, to)}`, `Figures, ${range(from, to)}`)),
       h("dl", { class: "figures main" },
         figure(t("Registro oficial", "Official registry"), gwh(S.registry), "GWh", null,
-          t(`Reducciones anotadas en ${S.plants} plantas sin baterías.`, `Reductions recorded in ${S.plants} plants without storage.`)),
+          t(`Reducciones anotadas en ${S.plants} plantas comparables.`, `Reductions recorded in ${S.plants} comparable plants.`)),
         figure(t("Brecha física en esas mismas horas", "Physical gap in those same hours"), gwh(S.gap), "GWh", b(S),
           t("Energía disponible estimada menos energía inyectada, sin el sesgo del modelo.", "Estimated available energy minus injected energy, net of model bias."))),
       h("dl", { class: "figures" },
@@ -118,12 +139,12 @@ export async function overviewView(): Promise<Child[]> {
         figure(t("Inyectado en total", "Injected in total"), gwh(o.injected), "GWh", null,
           t(`${o.plants} plantas, todas las horas.`, `${o.plants} plants, all hours.`))),
       h("p", { class: "note" }, t(
-        "Las brechas descuentan el sesgo que el modelo muestra en horas normales. La banda es un intervalo de 90 % obtenido al remuestrear días. No cubre un error sistemático en los mediodías de verano, donde casi no hay horas normales con que comprobar el modelo.",
-        "Gaps are net of the bias the model shows in normal hours. The band is a 90 % interval from resampling days. It does not cover a systematic error at summer middays, when there are almost no normal hours to check the model against."))),
+        "Las brechas descuentan el sesgo que el modelo muestra en horas normales. La banda de estas cifras es un intervalo de 90 % obtenido al remuestrear semanas. No cubre un error sistemático en los mediodías de verano, donde casi no hay horas normales con que comprobar el modelo.",
+        "Gaps are net of the bias the model shows in normal hours. The band of these figures is a 90 % interval from resampling weeks. It does not cover a systematic error at summer middays, when there are almost no normal hours to check the model against."))),
     h("section", { class: "charts" },
       monthlyBars({
         title: t("Registro oficial y brecha física por mes", "Official registry and physical gap by month"),
-        note: t(`GWh, en las horas con registro de ${S.plants} plantas sin baterías.`, `GWh, in hours with a registry entry, ${S.plants} plants without storage.`),
+        note: t(`GWh, en las horas con registro de ${S.plants} plantas comparables. La banda mensual suma los límites de cada hora y es más ancha que un intervalo de 90 %.`, `GWh, in hours with a registry entry, ${S.plants} comparable plants. The monthly band adds up hourly limits and is wider than a 90 % interval.`),
         months: Object.keys(S.months), unit: "GWh", fmt: (v) => num(v), name: monthName, short: monthShort, band,
         series: [{ label: t("Registro oficial", "Official registry"), color: "var(--registry)", value: (m) => S.months[m].registry / 1e3 },
                  { label: t("Brecha física", "Physical gap"), color: "var(--available)", value: (m) => S.months[m].gap / 1e3,
@@ -131,21 +152,22 @@ export async function overviewView(): Promise<Child[]> {
       }),
       monthlyBars({
         title: t("Brecha sin registro por mes", "Unregistered gap by month"),
-        note: t("GWh, en horas de precio cero sin registro, corregida por el sesgo del modelo en horas normales.",
-                "GWh, in zero-price hours without a registry entry, corrected by the model's bias in normal hours."),
+        note: t("GWh, en horas de precio cero sin registro, corregida por el sesgo del modelo en horas normales. La banda mensual suma los límites de cada hora.",
+                "GWh, in zero-price hours without a registry entry, corrected by the model's bias in normal hours. The monthly band adds up hourly limits."),
         months: Object.keys(C.months), unit: "GWh", fmt: (v) => num(v, Math.abs(v) < 10 && v % 1 ? 1 : 0), name: monthName, short: monthShort, band,
         series: [{ label: t("Plantas con registro", "Plants in the registry"), color: "var(--available)", value: (m) => C.months[m].gap / 1e3,
                    band: (m) => [C.months[m].low / 1e3, C.months[m].high / 1e3] },
                  { label: t("Plantas de control", "Control plants"), color: "var(--muted)", value: (m) => (P.months[m]?.gap ?? 0) / 1e3,
                    band: (m) => [(P.months[m]?.low ?? 0) / 1e3, (P.months[m]?.high ?? 0) / 1e3] }],
       })),
+    orders(o.orders),
     reference(o.reference),
     h("section", { id: "gates" }, h("h2", {}, t("Las cuatro pruebas de validación", "The four validation gates")),
       h("p", {}, t("Los límites están declarados en el código y no se ajustan al resultado. Las que fallan se publican igual que las que pasan.",
                    "The limits are declared in the code and are not adjusted to the outcome. Those that fail are published just like those that pass.")),
       gates(o),
       h("p", { class: "note" }, t(
-        `Fuera del cálculo quedaron ${num(o.excluded_hours.outage ?? 0)} horas-planta sin inyección en todo el día y ${num(o.excluded_hours.reduced ?? 0)} con la planta parcialmente disponible. ${pct(o.storage_plants / o.plants)} de las plantas tienen baterías y no entran en las brechas.`,
-        `Left out: ${num(o.excluded_hours.outage ?? 0)} plant-hours with no output all day and ${num(o.excluded_hours.reduced ?? 0)} with the plant partly available. ${pct(o.storage_plants / o.plants)} of the plants have storage and are not part of the gaps.`))),
+        `Fuera del cálculo quedaron ${num(o.excluded_hours.outage ?? 0)} horas-planta sin inyección en todo el día y ${num(o.excluded_hours.reduced ?? 0)} con la planta parcialmente disponible. ${pct(o.storage_plants / o.plants)} de las plantas tienen baterías y no entran en las brechas; tampoco ${o.understated_plants} que casi siempre están limitadas y nunca mostraron su capacidad completa. El resto son las comparables.`,
+        `Left out: ${num(o.excluded_hours.outage ?? 0)} plant-hours with no output all day and ${num(o.excluded_hours.reduced ?? 0)} with the plant partly available. ${pct(o.storage_plants / o.plants)} of the plants have storage and are not part of the gaps; nor are ${o.understated_plants} that are limited almost always and never showed their full capacity. The rest are the comparable ones.`))),
   ];
 }

@@ -18,7 +18,7 @@ def within(s):
 
 
 def join(h, plants):
-    cols = ["plant_id", "name", "observed_capacity_mw", "storage_coupled", "in_registry", "lat", "lon"]
+    cols = ["plant_id", "name", "observed_capacity_mw", "storage_coupled", "in_registry", "comparable", "lat", "lon"]
     d = h.merge(plants[cols], on="plant_id").rename(columns={"observed_capacity_mw": "cap"})
     num = d.select_dtypes("float32").columns
     d[num] = d[num].astype("float64")
@@ -65,28 +65,32 @@ def gate2(d):
     x = x[x.kc.between(0.9, 1.15)]
     e = (x.envelope_mwh - x.available_mwh) / x.cap * 100
     s = score(e)
+    free = x[x.status == "unrestricted"]   # why they differ: B is an upper envelope, so it sits above real output
+    against = {n: score((free.groupby("time_utc")[c].sum() - free.groupby("time_utc").injected_mwh.sum())
+                         / free.groupby("time_utc").cap.sum() * 100) for n, c in (("model", "available_mwh"), ("envelope", "envelope_mwh"))}
     a = x.groupby("time_utc").agg(e=("available_mwh", "sum"), b=("envelope_mwh", "sum"), c=("cap", "sum"))
     fleet = score((a.b - a.e) / a.c * 100)
-    return {"plant_hours": s, "fleet": fleet, "pass": fleet["mae"] <= LIMITS["mae"] and abs(fleet["bias"]) <= LIMITS["bias"]}
+    return {"plant_hours": s, "fleet": fleet, "against_output": against, "pass": fleet["mae"] <= LIMITS["mae"] and abs(fleet["bias"]) <= LIMITS["bias"]}
 
 
 def gate3(d):
-    """Hours with a registry entry: monthly physical curtailment against the registry. Catches unit errors; gates 1 and 2 catch clock errors."""
-    x = d[(d.status == "registry") & ~d.storage_coupled]
+    """Hours with a registry entry: total physical gap over the period against the registry. Catches unit errors, not clock errors."""
+    x = d[(d.status == "registry") & d.comparable]
     g = x.groupby(x.date.str[:7])
     t = pd.DataFrame({"registry_gwh": g.registry_mwh.sum(), "physical_gwh": g.available_mwh.sum() - g.injected_mwh.sum()}) / 1e3
     tot = t.sum()
     r = tot.physical_gwh / tot.registry_gwh
     return {"months": t.round(1).to_dict("index"), "registry_gwh": round(float(tot.registry_gwh), 1),
             "physical_gwh": round(float(tot.physical_gwh), 1), "ratio": round(float(r), 3),
+            "months_outside_tolerance": int(((t.physical_gwh / t.registry_gwh - 1).abs() > GATE3_TOLERANCE).sum()),
             "monthly_correlation": round(float(t.corr().iloc[0, 1]), 3),
             "plants": int(x.plant_id.nunique()), "tolerance": GATE3_TOLERANCE, "pass": bool(abs(r - 1) <= GATE3_TOLERANCE)}
 
 
-def matched_gap(x, high=30):
+def matched_gap(x, high=30, cell=("plant_id", "month", "hour")):
     """Mean difference of (available - injected)/capacity between zero-price and high-price hours without registry entry,
     within the same plant, month and hour of day. Model errors tied to season, hour or plant cancel out."""
-    cell = ["plant_id", "month", "hour"]
+    cell = list(cell)
     a = x[x.status == "zero_price"].groupby(cell).y.agg(["mean", "size"])
     b = x[(x.status == "unrestricted") & (x.price_usd_mwh > high)].groupby(cell).y.agg(["mean", "size"])
     j = a.join(b, lsuffix="0", rsuffix="1", how="inner")
@@ -95,23 +99,33 @@ def matched_gap(x, high=30):
     return float(np.average(j.mean0 - j.mean1, weights=np.minimum(j.size0, j.size1)))
 
 
-def day_bootstrap(x, stat, n=200, seed=0):
+def draw_days(rng, n, block):
+    """Positions of n resampled days, in runs of `block` consecutive days. Weather lasts several days, so single days give
+    intervals that are too narrow."""
+    start = rng.integers(0, n, -(-n // block))
+    return ((start[:, None] + np.arange(block)) % n).ravel()[:n]
+
+
+def day_bootstrap(x, stat, n=200, seed=0, block=1):
     rng = np.random.default_rng(seed)
     by = [v for _, v in x.groupby("date")]
-    v = [stat(pd.concat([by[i] for i in rng.integers(0, len(by), len(by))])) for _ in range(n)]
+    v = [stat(pd.concat([by[i] for i in draw_days(rng, len(by), block)])) for _ in range(n)]
     return [round(float(q), 2) for q in np.nanquantile(v, [0.05, 0.95])]
 
 
 def gate4(d, n=200):
     """Is the unregistered gap a model artefact? Small distributed plants (PMGD) face the same sun and the same model but
     receive no curtailment orders: they are the placebo. A real effect shows in the curtailable plants only."""
-    x = d[~d.storage_coupled & d.status.isin(["zero_price", "unrestricted"]) & (d.available_mwh > 0.15 * d.cap)].copy()
+    x = d[d.comparable & d.status.isin(["zero_price", "unrestricted"]) & (d.available_mwh > 0.15 * d.cap)].copy()
     x["y"], x["month"] = (x.available_mwh - x.injected_mwh) / x.cap * 100, x.date.str[:7]
-    slim = x[["plant_id", "date", "month", "hour", "status", "price_usd_mwh", "y"]]
+    slim = x[["plant_id", "date", "month", "hour", "status", "price_usd_mwh", "y"]].assign(
+        sky=(x.ghi / clear_sky_ghi(x)).clip(0, 1.2).round(1))
     out = {}
     for name, sel in (("curtailable", x.in_registry), ("placebo", ~x.in_registry)):
         s = slim[sel]
         out[name] = {"gap_pct_capacity": round(matched_gap(s), 2), "interval_90": day_bootstrap(s, matched_gap, n),
+                     "interval_90_weekly_blocks": day_bootstrap(s, matched_gap, n, block=7),   # reported, not used to pass
+                     "gap_same_cloudiness_pct": round(matched_gap(s, cell=("plant_id", "month", "hour", "sky")), 2),   # idem
                      "plants": int(s.plant_id.nunique())}
     s = x[x.in_registry]
     kt = s.ghi / clear_sky_ghi(s)

@@ -28,6 +28,9 @@ Where it is zero, a gap between `available_mwh` and `injected_mwh` has no offici
 
 The month being estimated never takes part in its own scale or its own observed capacity. The band does use every month.
 
+The scale is fitted twice. Partial outages are only visible once there is an estimate, so the first fit finds them and the second leaves
+their hours out.
+
 ## Estimator B: envelope
 
 95th-percentile quantile regression of generation on solar geometry and season. It uses no irradiance, so it shares neither data nor
@@ -35,9 +38,11 @@ assumptions with A. It is only a cross-check: no published figure comes from it.
 
 ## Hour classes
 
-Checked in this order: `night` (GHI ≤ 50 W/m²), `outage` (no generation all day), `reduced` (15-day peak output below 75 % of the
-15-day peak estimate: part of the plant is out), `registry` (official entry above zero), `no_price`, `unrestricted` (price at the plant's
-busbar above 10 USD/MWh), `low_price`, `zero_price` (≤ 1 USD/MWh). Outages and partial outages never count as a gap.
+Checked in this order: `night` (GHI ≤ 50 W/m²), `outage` (no generation all day), `no_irradiance` (the satellite series has a hole),
+`registry` (official entry above zero), `reduced` (15-day peak output below 75 % of the 15-day peak estimate: part of the plant is out),
+`no_price`, `unrestricted` (price at the plant's
+busbar above 10 USD/MWh), `low_price`, `zero_price` (≤ 1 USD/MWh). Outages never count as a gap, and
+partial outages only when the registry has an entry: sustained curtailment lowers the peak too, so the entry comes first.
 
 **Use of the registry.** Its values never enter the estimate. It is used to choose which hours are unrestricted, and in the
 final comparison.
@@ -48,10 +53,13 @@ final comparison.
 |---|---|---|
 | 1 | Does A reproduce generation in unrestricted hours? | Fleet RMSE ≤ 11 %, MAE ≤ 7 %, \|bias\| ≤ 4 % of capacity, overall and every month. Limits from the [Norma Técnica](https://www.cne.cl/wp-content/uploads/2025/04/2025.03-PROGRAMACION-DE-LA-OPERACION.pdf), art. 2-93, for 48 h solar forecasts |
 | 2 | Do A and B agree in clear hours? | Fleet MAE ≤ 7 % and \|bias\| ≤ 4 % |
-| 3 | Does the monthly total match the registry, in the hours where the registry has an entry? | Total within 15 % |
+| 3 | Does the total over the period match the registry, in the hours where the registry has an entry? | Total within 15 %. Single months can be outside; `gates.json` counts them |
 | 4 | Is the gap in zero-price hours a property of the system or of the model? | See below |
 
 Gate 1 also reports how many plants pass on their own. Most do not: use the fleet, or a plant with its own error next to it.
+
+Gate 2 compares unlike things: B is a 95th-percentile envelope and is expected to sit above output, while A aims at the centre. Its failure
+is mostly that offset. `gates.json` gives the error of each against real output in the same clear hours. The limit was not moved.
 
 Gate 3 is weak by construction. The registry inherits the day-ahead forecast, so agreement rules out errors of units or clock. It does not
 prove accuracy.
@@ -68,25 +76,50 @@ The placebo was added after the design document and after a first look at 2026 d
 **If any gate fails, the gap is called an unexplained gap, not curtailment.** The dataset has no column named `curtailment_mwh`
 for that reason.
 
+## Check against dispatch instructions
+
+The Coordinador publishes every instruction it gives (`instrucciones-operacionales-cmg`), with the power ordered and, in the reason field,
+the power available at that moment. The estimate never uses them. They are joined to the finished dataset as `ordered_mw`,
+`stated_available_mw` and `limited_share`.
+
+- An order holds until the next one to the same plant, for 120 minutes at most, and not past midnight. An hour has values when an order
+  is in force for at least half of it.
+- An order limits a plant when it is under 95 % of the available power it states and at least 1 MW under it.
+- The question asked is what share of the gap without a registry entry falls under a limiting order.
+
+This source was found after the gates were defined, so it is not a gate and does not change their result. Its limits: stated available power
+is reported by the plants and reads high when they run freely; an order can also be due to reserves or to the local network; battery orders
+(`SAE`) are left out.
+
 ## Known limits
 
 - **What gate 1 cannot see.** An error of 8 % in energy is only 3 to 4 % of capacity in the hours tested, so it passes. Gate 3 would also
   let it pass.
-- **Gate 4 on the full period.** The control plants show a small negative gap whose interval excludes zero. It passed on 2026 alone and fails
-  on 20 months: the model carries a bias that depends on price or on what goes with it. The limit was not moved.
+- **Gate 1.** It fails in one month of twenty, January 2026, by a tenth of a point of bias. It passed in an earlier build that calibrated
+  with partial-outage hours by mistake. The limit was not moved.
+- **Gate 4.** The control plants show a small negative gap whose interval excludes zero. The likely cause is cloud: the model reads high under
+  cloud and slightly low under a clear sky, and zero-price hours are clearer. Two checks added afterwards, which do not decide the gate, are
+  in `gates.json`: the same gap within the same cloudiness, and intervals from resampling seven days in a row, because errors last
+  several days.
+- **Plants limited almost always.** The estimate is clipped at the plant's highest output. A plant in the registry that never reached 75 % of its
+  catalogue capacity is flagged `capacity_understated`: its estimate is a lower bound, and it is out of gates 3 and 4 and of the findings.
+- **Hours without irradiance.** The satellite series has holes, among them 1 to 5 April 2025. Those hours stay in the dataset as `no_irradiance`,
+  without an estimate. `findings.json` counts them.
+- **Two doubtful busbars.** PMGD Corso and PMGD Mitchi are priced, as the day-ahead programme states, at a busbar far from their
+  coordinates. Both are control plants and move the control gap very little.
 - **Registry entries on days without output.** They are classed as `outage`, so they are left out of the registry comparison.
-
 - **Plants with storage.** 21 plants share a connection with a battery. Charging lowers what they inject, and the sources do not say how much of
   it was already discounted. They stay in the dataset, flagged `storage_coupled`, and out of gates 3 and 4 and of the findings.
 - **Summer middays.** Prices are near zero almost every day, so there are few unrestricted midday hours in summer with which to check the
   estimate. The matched figure in `findings.json` states what share of the energy has a control.
 - **Other causes.** A gap at zero price can also come from a plant's own decision, a local network limit, testing, or a failure
-  shorter than the filters detect. The data cannot separate them.
+  shorter than the filters detect. Dispatch instructions show when a limiting order was in force, not always its reason.
 - **Placebo.** PMGD plants are smaller and more often fixed-tilt than plants in the registry. They control for sun and price, not for size.
 - **Clock changes.** The source has 24 rows on days with 23 or 25 hours. The offset in force at noon is used for the whole day.
 - **Unstable paging.** The day-ahead service repeats and drops about 2 % of rows between pages.
-- **Not covered.** One plant (Jama) is excluded because its two units are reported under overlapping series, and plants missing from the
-  public catalogue are not included.
+- **Not covered.** Jama (two units under overlapping series); Las Salinas (203 MW) and Del Desierto, without coordinates in the catalogue; Tamaya
+  Solar, whose busbar has no price in the service; and three small plants without a generation series or busbar. The build prints this list,
+  and the registry names that match no plant.
 
 ## Siting
 

@@ -68,3 +68,5 @@ Questions to try: "How does the registry compare with the physical gap by hour o
 - Siting results use marginal cost only: no transmission, capacity or contract charges.
 - Files are read on each call, so a rebuilt dataset needs no restart. Rebuild all files together: the gates describe the hourly data they
   were computed from. If they do not cover every month of it, results say so and `all_gates_pass` is false.
+
+No dataset? The main README has a sample that needs no key ("Probar sin key, con la muestra").
