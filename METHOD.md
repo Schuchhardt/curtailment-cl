@@ -123,14 +123,17 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
 
 - **What gate 1 cannot see.** An error of 8 % in energy is only 3 to 4 % of capacity in the hours tested, so it passes. Gate 3 would also
   let it pass.
-- **Gate 1.** It fails in two months of twenty: April 2025 (bias 5.33) and August 2026 (4.07). Version 1 failed in January 2026 (4.11). The
-  limit was not moved.
-- **The estimate reads high at midday.** In unrestricted hours 11 to 16 the fleet bias is 4.3 % of capacity (2.7 % in version 1, with a larger
-  spread per plant). The median error is near zero: the bias comes from hours in which plants give far less than the sun allows.
-- **Gate 4.** The control plants show a small negative gap whose interval excludes zero. The likely cause is cloud: the model reads high under
-  cloud and slightly low under a clear sky, and zero-price hours are clearer. Two checks added afterwards, which do not decide the gate, are
-  in `gates.json`: the same gap within the same cloudiness, and intervals from resampling seven days in a row, because errors last
-  several days.
+- **Gate 1.** It fails in one month of twenty: April 2025 (bias 4.82). On its own, each zone also fails in one or two months, not always the
+  same ones. The limit was not moved.
+- **The estimate reads high at midday.** In unrestricted hours 11 to 16 the fleet bias is 3.6 % of capacity. The median error is near zero: the
+  bias comes from hours in which plants give far less than the sun allows.
+- **Gate 4.** The control plants inject more at zero price than the estimate says: −2.16 % of capacity, 90 % interval −2.65 to −1.75. The error
+  sits in Centro and Sur; in the two northern zones the energy gap of the control plants includes zero. The likely cause is cloud: the model
+  reads high under cloud and low under a clear sky, and zero-price hours are clearer. Two checks that do not decide the gate are in
+  `gates.json`: within the same cloudiness the control gap is −0.08 %, and intervals from resampling seven days in a row, because errors
+  last several days, still exclude zero.
+- **The control group is no longer next to the plants it controls.** In the two northern zones it has 123 plants; in Centro and Sur, 519. The
+  plants in the registry are mostly northern. Read the zone table before the total.
 - **Plants limited almost always.** The estimate is clipped at the plant's highest output. A plant in the registry that never reached 75 % of its
   catalogue capacity is flagged `capacity_understated`: its estimate is a lower bound, and it is out of gates 3 and 4 and of the findings.
 - **Hours without irradiance.** The satellite series has holes, among them 1 to 5 April 2025. Those hours stay in the dataset as `no_irradiance`,
@@ -138,8 +141,9 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
 - **Two doubtful busbars.** PMGD Corso and PMGD Mitchi are priced, as the day-ahead programme states, at a busbar far from their
   coordinates. Both are control plants and move the control gap very little.
 - **Registry entries on days without output.** They are classed as `outage`, so they are left out of the registry comparison.
-- **Plants with storage.** 21 plants share a connection with a battery. Charging lowers what they inject, and the sources do not say how much of
-  it was already discounted. They stay in the dataset, flagged `storage_coupled`, and out of gates 3 and 4 and of the findings.
+- **Plants with storage.** 37 plants share a connection with a battery, known from the battery series of the generation file. Charging lowers what
+  they inject, and the sources do not say how much of it was already discounted. They stay in the dataset, flagged `storage_coupled`, and out
+  of gates 3 and 4 and of the findings.
 - **Summer middays.** Prices are near zero almost every day, so there are few unrestricted midday hours in summer with which to check the
   estimate. The matched figure in `findings.json` states what share of the energy has a control.
 - **Other causes.** A gap at zero price can also come from a plant's own decision, a local network limit, testing, or a failure
@@ -147,9 +151,10 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
 - **Placebo.** PMGD plants are smaller and more often fixed-tilt than plants in the registry. They control for sun and price, not for size.
 - **Clock changes.** The source has 24 rows on days with 23 or 25 hours. The offset in force at noon is used for the whole day.
 - **Unstable paging.** The day-ahead service repeats and drops about 2 % of rows between pages.
-- **Not covered.** Jama (two units under overlapping series); Las Salinas (203 MW) and Del Desierto, without coordinates in the catalogue; Tamaya
-  Solar, whose busbar has no price in the service; and three small plants without a generation series or busbar. The build prints this list,
-  and the registry names that match no plant.
+- **Not covered.** Of the solar plants in operation in the catalogue: 13 without a usable position, among them Libélula (133 MW); Jama (two units under
+  overlapping series); 7 without a generation series or a busbar; and 18 whose series is close to zero or too short to calibrate. The build
+  prints this list, and the registry names that match no plant.
+- **Repeated rows.** The generation file of December 2025 lists 32 series twice on the 31st, with equal values. They count once.
 
 ## Siting
 

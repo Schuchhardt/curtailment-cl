@@ -65,8 +65,8 @@ function gates(o: Overview) {
       ], t(`${num(c.physical_gwh, 1)} GWh contra ${num(c.registry_gwh, 1)} GWh en ${c.plants} plantas comparables, sin descontar el sesgo del modelo; la cifra de arriba sí lo descuenta. Mes a mes, ${c.months_outside_tolerance} de ${Object.keys(c.months).length} quedan fuera del 15 %.`,
            `${num(c.physical_gwh, 1)} GWh against ${num(c.registry_gwh, 1)} GWh in ${c.plants} comparable plants, not corrected for model bias; the figure at the top is. Month by month, ${c.months_outside_tolerance} of ${Object.keys(c.months).length} are outside 15 %.`)),
     gate(4, t("La brecha sin registro no es error del modelo", "The unregistered gap is not model error"),
-      t("Las plantas pequeñas que no reciben órdenes de reducción sirven de control: tienen el mismo sol y el mismo modelo, así que no deberían mostrar brecha. Brecha en % de la capacidad, con intervalo de 90 %.",
-        "Small plants that receive no curtailment orders are the control group: same sun, same model, so they should show no gap. Gap in % of capacity, with a 90 % interval."), d.pass, [
+      t("Las plantas pequeñas que no reciben órdenes de reducción sirven de control: usan el mismo modelo, así que no deberían mostrar brecha. La mayoría está del centro al sur, con más nubes que las del registro: vea la tabla por zona. Brecha en % de la capacidad, con intervalo de 90 %.",
+        "Small plants that receive no curtailment orders are the control group: same model, so they should show no gap. Most are in the centre and south, with more cloud than those in the registry: see the zone table. Gap in % of capacity, with a 90 % interval."), d.pass, [
         [t("Plantas con registro", "Plants in the registry"), ci(d.curtailable), t("mayor que 0", "above 0"), cl > 0],
         [t("Plantas de control", "Control plants"), ci(d.placebo), t("incluye el 0", "includes 0"), pl <= 0 && 0 <= ph],
         [t("Intervalos separados", "Intervals apart"), cl > ph ? t("sí", "yes") : t("se traslapan", "they overlap"), t("sí", "yes"), cl > ph],
@@ -82,7 +82,7 @@ function dayDome(o: Overview, m: string, top: number) {
   const sum = (c: number[]) => c.reduce((a, v) => a + v, 0) / 1e3;
   const gap = sum(d.available) - sum(d.injected);
   return chart({
-    title: t(`Un día medio de ${monthName(m)}, en GW`, `An average day in ${monthName(m)}, in GW`),
+    title: t(`Un día medio de ${monthName(m)}, en GW: ${o.zero_price.curtailable.plants} plantas del registro`, `An average day in ${monthName(m)}, in GW: ${o.zero_price.curtailable.plants} plants in the registry`),
     note: t(`${num(sum(d.available), 1)} GWh disponibles y ${num(sum(d.injected), 1)} inyectados. Diferencia: ${num(gap, 1)} GWh (banda: ${range(num(d.low / 1e3, 1), num(d.high / 1e3, 1))}).`,
       `${num(sum(d.available), 1)} GWh available and ${num(sum(d.injected), 1)} injected. Difference: ${num(gap, 1)} GWh (band: ${range(num(d.low / 1e3, 1), num(d.high / 1e3, 1))}).`),
     height: 330, count: 24, start: 12,
@@ -198,9 +198,9 @@ function zones(o: Overview): Child {
   return h("section", { id: "zones" }, h("h2", {}, t("Zona por zona", "Zone by zone")),
     h("p", {}, t("Un error hacia arriba en una zona puede compensar otro hacia abajo en otra, así que el total no basta. Estos son los mismos cálculos para cada zona, con los mismos límites.",
       "An error upwards in one zone can offset one downwards in another, so the total is not enough. These are the same calculations for each zone, with the same limits.")),
-    table(t("Resultados por zona", "Results by zone"), [t("Zona", "Zone"), t("Plantas", "Plants"), "GW", t("Error medio (MAE)", "Mean error (MAE)"), t("Sesgo", "Bias"), t("Meses dentro del límite", "Months within limits"),
+    table(t("Resultados por zona", "Results by zone"), [t("Zona", "Zone"), t("Plantas (GW)", "Plants (GW)"), t("Error medio (MAE)", "Mean error (MAE)"), t("Sesgo", "Bias"), t("Meses dentro del límite", "Months within limits"),
       t("Registro, GWh", "Registry, GWh"), t("Brecha física en esas horas, GWh", "Physical gap in those hours, GWh"), t("Brecha sin registro, GWh", "Gap without entry, GWh"), t("Plantas de control, GWh", "Control plants, GWh")],
-      rows.map(([k, z]) => [h("span", {}, h("b", {}, t(ZONES[k][0], ZONES[k][1])), h("small", {}, ` ${ZONES[k][2]}`)), num(z.plants), num(z.capacity_mw / 1e3, 1), e(z.error.mae, L.mae), e(z.error.bias, L.bias),
+      rows.map(([k, z]) => [h("span", {}, h("b", {}, t(ZONES[k][0], ZONES[k][1])), h("small", { class: "under" }, ZONES[k][2])), `${num(z.plants)} (${num(z.capacity_mw / 1e3, 1)})`, e(z.error.mae, L.mae), e(z.error.bias, L.bias),
         h("span", {}, mark(!z.months_outside.length), ` ${z.months - z.months_outside.length} / ${z.months}`), z.registry_hours ? num(z.registry_hours.registry_gwh) : "–",
         gap(z.registry_hours && { gap_gwh: z.registry_hours.physical_gap_bias_corrected_gwh, interval_90_gwh: z.registry_hours.interval_90_gwh }), gap(z.gap.curtailable), gap(z.gap.placebo)])),
     h("p", { class: "note" }, t("Error de la flota de cada zona en horas sin restricción, en % de su capacidad. Entre paréntesis, intervalos de 90 %. Las brechas descuentan el sesgo de su propia zona, por eso no suman exactamente el total.",
@@ -265,7 +265,8 @@ export async function overviewView(): Promise<Child[]> {
           [t(`En ${C.plants} plantas que sí figuran en el registro.`, `In ${C.plants} plants that do appear in the registry.`), " ",
             spans0 && t("La banda incluye el cero.", "The band includes zero.")]),
         figure(t("La misma cuenta en plantas de control", "Same calculation in control plants"), gwh(P.gap), "GWh", b(P),
-          t(`${P.plants} plantas que no están en el registro. Lo esperado es cerca de cero.`, `${P.plants} plants that are not in the registry. Close to zero is expected.`)),
+          [t(`${P.plants} plantas que no están en el registro. Lo esperado es cerca de cero.`, `${P.plants} plants that are not in the registry. Close to zero is expected.`), " ",
+            P.low > 0 || P.high < 0 ? t("No lo es: ahí queda error del modelo, que se ve por zona más abajo.", "It is not: some model error remains there, shown by zone below.") : false]),
         figure(t("Inyectado en total", "Injected in total"), gwh(o.injected), "GWh", null,
           t(`${o.plants} plantas, todas las horas.`, `${o.plants} plants, all hours.`))),
       h("p", { class: "note" }, t(

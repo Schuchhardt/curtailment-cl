@@ -208,7 +208,8 @@ def write(hourly, plants, out=OUT):
 
 def read(out=OUT):
     h = pd.concat([pd.read_parquet(f) for f in sorted((out / "hourly").glob("*.parquet"))], ignore_index=True)
-    h["status"], h["order_zone"] = h.status.astype(str), h.order_zone.astype(object)
+    for c in ("date", "status", "order_zone"):      # one shared text per value: ten million separate ones do not fit in memory
+        h[c] = h[c].astype("category").astype(object)
     return h, pd.read_parquet(out / "plants.parquet")
 
 

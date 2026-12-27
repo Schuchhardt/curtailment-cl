@@ -3,22 +3,26 @@
 **Cuánta energía solar pudo generar cada central solar de Chile, hora a hora, calculado desde la física y contrastado con el registro oficial de reducciones.** [English below](#english)
 
 <!-- results:es:start -->
-**101 centrales, 6,9 GW, 2025-04 a 2026-11.** En las horas sin restricción, el modelo reproduce la generación de la flota con un error medio de 3,2 % de la capacidad.
+**723 centrales, 12,2 GW, 2025-04 a 2026-11.** En las horas sin restricción, el modelo reproduce la generación de la flota con un error medio de 2,8 % de la capacidad.
 
 | Error en horas sin restricción, % de la capacidad | Horas | RMSE | MAE | Sesgo |
 |---|---|---|---|---|
 | Límite | | 11,0 | 7,0 | ±4,0 |
-| Flota | 1.605 | 4,5 | 3,2 | 2,0 |
-| Flota, solo mediodía (horas 11 a 16) | 591 | 6,0 | 4,7 | 4,3 |
+| Flota | 1.970 | 3,7 | 2,8 | 2,0 |
+| Flota, solo mediodía (horas 11 a 16) | 803 | 4,8 | 4,0 | 3,6 |
+| Norte Grande (Arica a Antofagasta): 76 centrales | 1.598 | 4,9 | 3,5 | 1,9 |
+| Norte Chico (Atacama y Coquimbo): 117 centrales | 1.655 | 5,0 | 3,6 | 2,3 |
+| Centro (Valparaíso a Maule): 435 centrales | 2.768 | 4,2 | 3,3 | 2,3 |
+| Sur (Ñuble a Los Ríos): 95 centrales | 2.603 | 4,6 | 3,6 | 2,0 |
 
-Una central suelta se equivoca más: MAE mediano de 6,7 %. 49 de 101 cumplen los tres límites por sí solas.
+Una central suelta se equivoca más: MAE mediano de 6,9 %. 368 de 723 cumplen los tres límites por sí solas.
 
 | Compuerta | Resultado |
 |---|---|
-| 1. El modelo reproduce la generación sin restricción | **no pasa** (2 de 20 meses fuera del límite: 2025-04 (sesgo 5,33 %), 2026-08 (sesgo 4,07 %)) |
-| 2. Los dos estimadores coinciden en horas despejadas | pasa (MAE 5,0 %, sesgo -2,6 %; criterio redefinido en la versión 2: con el anterior no pasa) |
+| 1. El modelo reproduce la generación sin restricción | **no pasa** (1 de 20 meses fuera del límite: 2025-04 (sesgo 4,82 %)) |
+| 2. Los dos estimadores coinciden en horas despejadas | pasa (MAE 3,7 %, sesgo -1,0 %; criterio redefinido en la versión 2: con el anterior no pasa) |
 | 3. El total calza con el registro donde el registro existe | pasa |
-| 4. La brecha depende del sistema y no del modelo | **no pasa** (centrales de control: -0,48 [-1,04; -0,04] % de la capacidad; debía incluir el cero) |
+| 4. La brecha depende del sistema y no del modelo | **no pasa** (centrales de control: -2,16 [-2,65; -1,75] % de la capacidad; debía incluir el cero) |
 
 **Como no pasan las cuatro, ninguna diferencia se presenta como vertimiento.**
 <!-- results:es:end -->
@@ -27,7 +31,7 @@ Una central suelta se equivoca más: MAE mediano de 6,7 %. 49 de 101 cumplen los
 
 1. Irradiancia satelital horaria en cada central, más temperatura y viento.
 2. Un modelo físico la convierte en la energía que la central pudo inyectar.
-3. Un solo número por central se ajusta con horas sin restricción, siempre de otros meses.
+3. El diseño de cada central (seguidor o fijo, inclinación y potencia de los paneles) se ajusta con horas sin restricción, siempre de otros meses.
 4. Se compara con la generación real y con el registro del Coordinador, con banda de incertidumbre.
 5. Cuatro compuertas dicen cuánto se le puede creer. Si una falla, la diferencia se llama brecha no explicada, no vertimiento.
 
@@ -45,7 +49,7 @@ El detalle está en [METHOD.md](METHOD.md) (en inglés).
 
 ## Probar sin key, con la muestra
 
-El repositorio trae una docena de centrales de prueba. El sol y los precios son reales; la energía y el registro son inventados, así que sus resultados no dicen nada del sistema chileno.
+El repositorio trae ocho centrales de prueba. El sol y los precios son reales; la energía y el registro son inventados, así que sus resultados no dicen nada del sistema chileno.
 
 ```sh
 uv sync && mkdir -p data
@@ -107,32 +111,36 @@ El trabajo previo, central por central, está en [fases 0 y 1](docs/FASES_0_Y_1.
 
 ## English
 
-**Try it without a key:** run the commands under "Probar sin key, con la muestra". They load a dozen test plants whose sun and prices are real and whose energy and registry are made up.
+**Try it without a key:** run the commands under "Probar sin key, con la muestra". They load eight test plants whose sun and prices are real and whose energy and registry are made up.
 
 **How much solar energy each solar plant in Chile could have generated, hour by hour, computed from physics and compared with the official curtailment registry.**
 
 <!-- results:en:start -->
-**101 plants, 6.9 GW, 2025-04 to 2026-11.** In unrestricted hours the model reproduces fleet generation with a mean error of 3.2 % of capacity.
+**723 plants, 12.2 GW, 2025-04 to 2026-11.** In unrestricted hours the model reproduces fleet generation with a mean error of 2.8 % of capacity.
 
 | Error in unrestricted hours, % of capacity | Hours | RMSE | MAE | Bias |
 |---|---|---|---|---|
 | Limit | | 11.0 | 7.0 | ±4.0 |
-| Fleet | 1,605 | 4.5 | 3.2 | 2.0 |
-| Fleet, midday only (hours 11 to 16) | 591 | 6.0 | 4.7 | 4.3 |
+| Fleet | 1,970 | 3.7 | 2.8 | 2.0 |
+| Fleet, midday only (hours 11 to 16) | 803 | 4.8 | 4.0 | 3.6 |
+| Far north (Arica to Antofagasta): 76 plants | 1,598 | 4.9 | 3.5 | 1.9 |
+| Near north (Atacama and Coquimbo): 117 plants | 1,655 | 5.0 | 3.6 | 2.3 |
+| Centre (Valparaíso to Maule): 435 plants | 2,768 | 4.2 | 3.3 | 2.3 |
+| South (Ñuble to Los Ríos): 95 plants | 2,603 | 4.6 | 3.6 | 2.0 |
 
-A single plant does worse: median MAE of 6.7 %. 49 of 101 meet the three limits on their own.
+A single plant does worse: median MAE of 6.9 %. 368 of 723 meet the three limits on their own.
 
 | Gate | Result |
 |---|---|
-| 1. The model reproduces unrestricted generation | **fails** (2 of 20 months outside the limit: 2025-04 (bias 5.33 %), 2026-08 (bias 4.07 %)) |
-| 2. Both estimators agree in clear hours | passes (MAE 5.0 %, bias -2.6 %; test redefined in version 2: it fails the earlier one) |
+| 1. The model reproduces unrestricted generation | **fails** (1 of 20 months outside the limit: 2025-04 (bias 4.82 %)) |
+| 2. Both estimators agree in clear hours | passes (MAE 3.7 %, bias -1.0 %; test redefined in version 2: it fails the earlier one) |
 | 3. The total matches the registry where the registry has an entry | passes |
-| 4. The gap depends on the system, not on the model | **fails** (control plants: -0.48 [-1.04; -0.04] % of capacity; it had to include zero) |
+| 4. The gap depends on the system, not on the model | **fails** (control plants: -2.16 [-2.65; -1.75] % of capacity; it had to include zero) |
 
 **Since not all four pass, no difference is presented as curtailment.**
 <!-- results:en:end -->
 
-**Method in five lines.** (1) Hourly satellite irradiance at each plant, plus temperature and wind. (2) A physical model turns it into the energy the plant could have injected. (3) One number per plant is fitted on unrestricted hours, always from other months. (4) The result is compared with measured generation and with the official registry, with an uncertainty band. (5) Four gates say how far to trust it; if one fails, the difference is called an unexplained gap, not curtailment. Full description in [METHOD.md](METHOD.md).
+**Method in five lines.** (1) Hourly satellite irradiance at each plant, plus temperature and wind. (2) A physical model turns it into the energy the plant could have injected. (3) The design of each plant (tracker or fixed, tilt, panel capacity) is fitted on unrestricted hours, always from other months. (4) The result is compared with measured generation and with the official registry, with an uncertainty band. (5) Four gates say how far to trust it; if one fails, the difference is called an unexplained gap, not curtailment. Full description in [METHOD.md](METHOD.md).
 
 **Use it.** [Web viewer](web/README.md), [MCP server](mcp/README.md), [catalogue of the grid operator's APIs](docs/API_CATALOGUE.md), and `data/siting.json` for where and when energy costs close to nothing. To rebuild everything, follow the commands above; you need a free API key from the [Coordinador's portal](https://portal.api.coordinador.cl).
 

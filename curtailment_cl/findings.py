@@ -6,6 +6,8 @@ from .config import FLEET_SHARE, NORTH_OF, REDUCED_RATIO, ZONES
 from .gates import draw_days, gate1, gate3, join, score, within
 from .instructions import cause
 
+UNREAD = ("ghi", "dni", "dhi", "T2M", "WS10M", "zenith", "envelope_mwh", "model_envelope_mwh")     # only the gates read these
+
 
 def unregistered(d):
     """Gap (available - injected) with zero price and no registry entry, by group.
@@ -211,6 +213,7 @@ def zones(d):
         if x.empty:
             continue
         g, first = gate1(x), x.drop_duplicates("plant_id")
+        g["months"] = {m: s for m, s in g["months"].items() if m <= x.date.max()[:7]}   # the last evening is already next month in UTC
         listed = x[x.comparable & x.in_registry]
         out[z] = {"plants": len(first), "capacity_mw": round(first.cap.sum(), 1), "injected_gwh": round(x.injected_mwh.sum() / 1e3, 1),
                   "registry_gwh_all": round(x.registry_mwh.sum() / 1e3, 1), "listed_plants": int(first.in_registry.sum()),
@@ -237,7 +240,7 @@ def by_plant(d):
 
 
 def run(h, plants):
-    d = join(h, plants)
+    d = join(h, plants, drop=UNREAD)
     return {"period": [d.date.min(), d.date.max()], "plants": int(d.plant_id.nunique()),
             "injected_gwh": round(d.injected_mwh.sum() / 1e3, 1), "registry_gwh": round(h.registry_mwh.astype(float).sum() / 1e3, 1),
             "registry_on_days_without_output_gwh": round(d[d.status == "outage"].registry_mwh.sum() / 1e3, 1),

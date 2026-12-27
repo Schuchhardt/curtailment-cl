@@ -27,5 +27,5 @@ Instant Rollback in the Vercel project, then fix `main`.
 
 ```sh
 uv run curtailment all && uv run python -m curtailment_cl.export
-cd web && npm run pack          # public/data -> data.tar.gz (about 14 MB; commit it only when the data change)
+cd web && npm run pack          # public/data -> data.tar.gz (about 28 MB; commit it only when the data change)
 ```

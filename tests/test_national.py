@@ -16,9 +16,11 @@ def test_a_renamed_series_is_one_plant(tmp_path):
     row = lambda name, day, v: ";".join([name, "Solar", f"{day}", *[str(v)] * 24])
     f = tmp_path / "g.csv"
     f.write_text("\n".join([";".join(["Llave", "Tipo", "Fecha", *hours]), row("PMGD PFV Ayla", "2026-11-01", 2),
-                            row("PMGD PFV Ayla Solar", "2026-11-01", 3), row("X [EN_REVISION]", "2026-11-01", 1)]), encoding="utf-8")
+                            row("PMGD PFV Ayla Solar", "2026-11-01", 3), row("X [EN_REVISION]", "2026-11-01", 1),
+                            row("X [EN_REVISION]", "2026-11-01", 1)]), encoding="utf-8")
     g = parse.read_generation(f)
     assert set(g) == {"PMGD PFV Ayla", "X"} and g["PMGD PFV Ayla"]["2026-11-01"] == [5.0] * 24
+    assert g["X"]["2026-11-01"] == [1.0] * 24          # a repeated row counts once
 
 
 def test_prices_ask_six_months_at_a_time_and_refuse_partial_ones(tmp_path, monkeypatch):

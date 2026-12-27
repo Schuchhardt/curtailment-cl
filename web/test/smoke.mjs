@@ -22,8 +22,8 @@ import json, pandas as pd
 from curtailment_cl import dataset, findings
 from curtailment_cl.gates import join
 h, p = dataset.read()
-x = h[(h.status == "registry") & h.available_mwh.notna()].sort_values("registry_mwh").iloc[-1]
-d = join(h, p); r = d[(d.status == "registry") & d.comparable]
+x = h.loc[h.registry_mwh.where((h.status == "registry") & h.available_mwh.notna()).idxmax()]
+d = join(h, p, drop=findings.UNREAD); del h; r = d[(d.status == "registry") & d.comparable]
 print(json.dumps({**{k: round(float(x[k]), 3) for k in ("injected_mwh","available_mwh","available_low_mwh","available_high_mwh","registry_mwh","price_usd_mwh")},
   "id": int(x.plant_id), "date": x.date, "hour": int(x.hour), "registry": r.registry_mwh.sum()/1e3, "gap": findings.registry_hours(d)["physical_gap_bias_corrected_gwh"],
   "zero": findings.unregistered(d)["curtailable"]["gap_gwh"], "by_plant": {v["plant_id"]: [v["registry_gwh"], v["physical_gap_registry_gwh"], v["unregistered_gap_gwh"]] for v in findings.by_plant(d)}}))

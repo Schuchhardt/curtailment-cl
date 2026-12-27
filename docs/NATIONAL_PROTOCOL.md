@@ -23,3 +23,12 @@ has a usable position and a generation series. These rules were fixed before the
 What could go wrong, stated in advance: the satellite is less reliable under broken cloud than over the desert, and most of the new plants are
 small ones that receive no curtailment orders, so the control group becomes mostly central and southern while the plants in the registry stay
 mostly northern. Gate 4 then compares two groups with a different climate; the zone table shows whether that matters.
+
+## Result (added afterwards)
+
+- 723 plants, 12.2 GW. The estimates of the 101 plants of version 2 are identical.
+- **Gate 1 fails** (April 2025, bias 4.82), **gates 2 and 3 pass, gate 4 fails**. No difference is called curtailment.
+- The risk stated above did happen. The control plants show −2.16 % of capacity (−2.65 to −1.75). Their gap in energy includes zero in the two
+  northern zones and does not in Centro (−121 GWh) and Sur (−15 GWh). A model that treats cloud better is the next step, to be tested on
+  December 2026.
+- One mistake was found by the comparison with version 2 and fixed before the final run: a repeated day in the generation file was added twice.

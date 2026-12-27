@@ -17,12 +17,15 @@ def within(s):
     return bool(s["rmse"] <= LIMITS["rmse"] and s["mae"] <= LIMITS["mae"] and abs(s["bias"]) <= LIMITS["bias"])
 
 
-def join(h, plants):
+def join(h, plants, drop=()):
+    """Hours with an estimate, next to what is known of their plant. `drop` leaves out columns that the caller does not read: the
+    whole country takes gigabytes."""
     cols = ["plant_id", "name", "observed_capacity_mw", "storage_coupled", "in_registry", "comparable", "lat", "lon", "zone"]
-    d = h.merge(plants[cols], on="plant_id").rename(columns={"observed_capacity_mw": "cap"})
+    d = h.loc[h.available_mwh.notna(), [c for c in h if c not in drop]].merge(plants[cols], on="plant_id").rename(columns={"observed_capacity_mw": "cap"})
     num = d.select_dtypes("float32").columns
-    d[num] = d[num].astype("float64")
-    return d[d.available_mwh.notna()]
+    for c in num:
+        d[c] = d[c].astype("float64")
+    return d
 
 
 def fleet_error(x):

@@ -177,3 +177,4 @@ input[type="range"] { display: block; width: 100%; padding: 0; border: 0; backgr
   .gate, .chart, .score { padding: 0.75rem; }
 }
 @media (forced-colors: active) { .plot, .split i, .lines i, .legend i, .ramp i, .cell i { forced-color-adjust: none; } }
+#zones .under { display: block; max-width: 24ch; }

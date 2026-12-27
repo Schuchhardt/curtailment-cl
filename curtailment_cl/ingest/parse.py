@@ -64,11 +64,12 @@ def read_generation(path):
     with open(path, encoding="utf-8-sig") as f:
         for r in csv.DictReader(f, delimiter=";"):
             if r["Tipo"] == "Solar":
-                name = r["Llave"].removesuffix(" [EN_REVISION]")
-                name = OVERRIDES["generation_alias"].get(name, name)        # renamed during a month: both parts are added
-                v, days = [number(r[f"Hora {h}"]) for h in range(1, 25)], out.setdefault(name, {})
-                day = r["Fecha"][:10]
-                days[day] = [x + y for x, y in zip(days[day], v)] if day in days else v
+                name = r["Llave"].removesuffix(" [EN_REVISION]")       # some files repeat a row: the last one stays
+                out.setdefault(name, {})[r["Fecha"][:10]] = [number(r[f"Hora {h}"]) for h in range(1, 25)]
+    for old, name in OVERRIDES["generation_alias"].items():             # renamed during a month: both parts are added
+        for day, v in out.pop(old, {}).items():
+            days = out.setdefault(name, {})
+            days[day] = [x + y for x, y in zip(days[day], v)] if day in days else v
     return out
 
 
