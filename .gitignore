@@ -3,4 +3,15 @@ phase1/data/
 .venv/
 __pycache__/
 .env
+data/raw/
+mcp/dist/
+.pytest_cache/
+.ruff_cache/
 node_modules/
+# The repository is public. The dataset and the findings are released only after the Coordinador was offered a review.
+data/hourly/
+data/plants.*
+data/gates.json
+data/findings.json
+dist/
+dist-notes.md

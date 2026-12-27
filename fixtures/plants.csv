@@ -1,0 +1,13 @@
+plant_id,name,region,commune,lat,lon,net_capacity_mw,owner,generation_name,registry_key,busbar,observed_capacity_mw,mount,effective_dc_ac,unrestricted_hours,rmse,mae,bias,storage_coupled,busbar_code,in_registry,capacity_understated,comparable
+1,Plant 1,Atacama,Sample,-27.0,-69.9,78.901,Sample,,,Andes220,73.212,tracker,1.325,504,3.855,3.129,-0.362,False,ANDES_SNG_____220,True,False,True
+2,Plant 2,Antofagasta,Sample,-25.1,-70.3,14.022,Sample,,,Francisco220,13.1,tracker,1.191,1084,4.046,3.212,0.215,False,SAN_FRANCISCO_220,True,False,True
+3,Plant 3,Atacama,Sample,-27.1,-69.9,228.993,Sample,,,MariaElena220,223.713,tracker,1.145,1134,3.873,3.077,-0.031,False,M.ELENA_______220,True,False,True
+4,Plant 4,Atacama,Sample,-26.4,-70.3,6.083,Sample,,,Esmeralda110,5.617,tracker,1.134,1476,4.084,3.224,0.058,False,ESMERALDA_____110,False,False,True
+5,Plant 5,Antofagasta,Sample,-22.3,-69.6,63.269,Sample,,,CPinto220,62.993,tracker,1.025,1227,3.952,3.171,-0.082,False,C.PINTO_______220,True,False,True
+6,Plant 6,Antofagasta,Sample,-24.0,-68.6,223.067,Sample,,,Maitencillo110,203.739,tracker,1.365,868,4.103,3.291,-0.18,False,MAITENCILLO___110,True,False,True
+7,Plant 7,Antofagasta,Sample,-23.9,-69.8,113.442,Sample,,,Maitencillo220,113.407,tracker,1.214,1373,4.111,3.278,-0.082,False,MAITENCILLO___220,True,False,True
+8,Plant 8,Antofagasta,Sample,-24.0,-68.6,232.06,Sample,,,Calama220,228.022,fixed,1.251,1443,3.888,3.139,-0.055,True,CALAMA________220,True,False,False
+9,Plant 9,Antofagasta,Sample,-22.2,-69.5,80.2,Sample,,,Ohiggins220_BP1,77.447,tracker,1.399,1057,4.01,3.184,0.167,True,OHIGGINS______220,True,False,False
+10,Plant 10,Atacama,Sample,-29.1,-70.9,14.437,Sample,,,Cumbres500,12.974,tracker,1.142,1562,3.817,3.056,-0.059,False,CUMBRES_______500,False,False,True
+11,Plant 11,Atacama,Sample,-27.1,-70.7,11.123,Sample,,,Miraje220,10.941,tracker,1.087,1281,4.048,3.244,-0.195,False,MIRAJE________220,False,False,True
+12,Plant 12,Atacama,Sample,-27.6,-70.2,1.815,Sample,,,DonHector220,1.621,tracker,1.247,1480,4.002,3.216,-0.019,False,DON_HECTOR____220,False,False,True

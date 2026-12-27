@@ -1,18 +1,35 @@
 [project]
 name = "curtailment-cl"
-version = "0.0.0"
+version = "0.1.0"
 description = "Independent, physics-based estimate of available solar energy in northern Chile"
+readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
-  "matplotlib",
-  "nbconvert",
-  "ipykernel",
+  "duckdb",
   "numpy",
   "openpyxl",
   "pandas<3",
   "pvlib",
+  "pyarrow",
   "statsmodels",
 ]
 
-[tool.uv]
-package = false
+[project.scripts]
+curtailment = "curtailment_cl.cli:main"
+
+[dependency-groups]
+dev = ["pytest", "ruff", "matplotlib", "nbconvert", "ipykernel"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["curtailment_cl"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

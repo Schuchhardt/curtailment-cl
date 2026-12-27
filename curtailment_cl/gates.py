@@ -1,0 +1,137 @@
+"""The four validation gates. Pure functions over the dataset, so that CI runs them on a frozen sample."""
+import numpy as np
+import pandas as pd
+import pvlib
+import statsmodels.api as sm
+
+from .config import FLEET_SHARE, GATE3_TOLERANCE, LIMITS, PRICE_FREE
+
+
+def score(error_pct):
+    e = np.asarray(error_pct, float)
+    return {"hours": len(e), "rmse": round(float(np.sqrt((e**2).mean())), 2), "mae": round(float(np.abs(e).mean()), 2),
+            "bias": round(float(e.mean()), 2)}
+
+
+def within(s):
+    return bool(s["rmse"] <= LIMITS["rmse"] and s["mae"] <= LIMITS["mae"] and abs(s["bias"]) <= LIMITS["bias"])
+
+
+def join(h, plants):
+    cols = ["plant_id", "name", "observed_capacity_mw", "storage_coupled", "in_registry", "lat", "lon"]
+    d = h.merge(plants[cols], on="plant_id").rename(columns={"observed_capacity_mw": "cap"})
+    num = d.select_dtypes("float32").columns
+    d[num] = d[num].astype("float64")
+    return d[d.available_mwh.notna()]
+
+
+def fleet_error(x):
+    """Error of the sum over plants, hour by hour, % of their capacity. Only hours when at least a quarter of the fleet
+    capacity is unrestricted: a single plant is not a fleet."""
+    a = x.groupby("time_utc").agg(e=("available_mwh", "sum"), g=("injected_mwh", "sum"), c=("cap", "sum"))
+    return ((a.e - a.g) / a.c * 100)[a.c >= FLEET_SHARE * x.drop_duplicates("plant_id").cap.sum()]
+
+
+def gate1(d):
+    """Unrestricted hours: does the estimate reproduce generation? Fleet (as in Norma Tecnica table 4) and per plant."""
+    f = d[d.status == "unrestricted"]
+    a = fleet_error(f)
+    fleet = score(a)
+    months = {m: score(x) for m, x in a.groupby(pd.DatetimeIndex(a.index).strftime("%Y-%m"))}
+    per = {int(i): score((x.available_mwh - x.injected_mwh) / x.cap * 100) for i, x in f.groupby("plant_id")}
+    ok = [i for i, s in per.items() if within(s)]
+    # Two checks on the choice of hours: midday only, and with the partial-outage days put back
+    r = d[(d.status == "reduced") & (d.registry_mwh.fillna(0) <= 0) & (d.price_usd_mwh > PRICE_FREE)]
+    return {"fleet": fleet, "fleet_midday": score(fleet_error(f[f.hour.between(11, 16)])),
+            "fleet_with_reduced_days": score(fleet_error(pd.concat([f, r]))), "months": months, "injected_over_estimate": round(float(f.injected_mwh.sum() / f.available_mwh.sum()), 3),
+            "plants_tested": len(per), "plants_passed": len(ok),
+            "median_plant_mae": round(float(np.median([s["mae"] for s in per.values()])), 2),
+            "passed_plant_ids": sorted(ok), "pass": within(fleet) and all(within(s) for s in months.values())}
+
+
+def clear_sky_ghi(d):
+    out = pd.Series(np.nan, d.index)
+    for _, x in d.groupby("plant_id"):
+        mid = pd.DatetimeIndex(x.time_utc) - pd.to_timedelta(30, unit="min")
+        loc = pvlib.location.Location(x.lat.iloc[0], x.lon.iloc[0], altitude=1200)
+        out.loc[x.index] = loc.get_clearsky(mid.tz_localize("UTC"), model="ineichen", linke_turbidity=2.5).ghi.values
+    return out
+
+
+def gate2(d):
+    """Clear hours: do the physical and the empirical estimators agree? Error of B relative to A."""
+    x = d[(d.zenith < 80) & ~d.status.isin(["night", "outage", "reduced"])].copy()
+    x["kc"] = x.ghi / clear_sky_ghi(x)
+    x = x[x.kc.between(0.9, 1.15)]
+    e = (x.envelope_mwh - x.available_mwh) / x.cap * 100
+    s = score(e)
+    a = x.groupby("time_utc").agg(e=("available_mwh", "sum"), b=("envelope_mwh", "sum"), c=("cap", "sum"))
+    fleet = score((a.b - a.e) / a.c * 100)
+    return {"plant_hours": s, "fleet": fleet, "pass": fleet["mae"] <= LIMITS["mae"] and abs(fleet["bias"]) <= LIMITS["bias"]}
+
+
+def gate3(d):
+    """Hours with a registry entry: monthly physical curtailment against the registry. Catches unit errors; gates 1 and 2 catch clock errors."""
+    x = d[(d.status == "registry") & ~d.storage_coupled]
+    g = x.groupby(x.date.str[:7])
+    t = pd.DataFrame({"registry_gwh": g.registry_mwh.sum(), "physical_gwh": g.available_mwh.sum() - g.injected_mwh.sum()}) / 1e3
+    tot = t.sum()
+    r = tot.physical_gwh / tot.registry_gwh
+    return {"months": t.round(1).to_dict("index"), "registry_gwh": round(float(tot.registry_gwh), 1),
+            "physical_gwh": round(float(tot.physical_gwh), 1), "ratio": round(float(r), 3),
+            "monthly_correlation": round(float(t.corr().iloc[0, 1]), 3),
+            "plants": int(x.plant_id.nunique()), "tolerance": GATE3_TOLERANCE, "pass": bool(abs(r - 1) <= GATE3_TOLERANCE)}
+
+
+def matched_gap(x, high=30):
+    """Mean difference of (available - injected)/capacity between zero-price and high-price hours without registry entry,
+    within the same plant, month and hour of day. Model errors tied to season, hour or plant cancel out."""
+    cell = ["plant_id", "month", "hour"]
+    a = x[x.status == "zero_price"].groupby(cell).y.agg(["mean", "size"])
+    b = x[(x.status == "unrestricted") & (x.price_usd_mwh > high)].groupby(cell).y.agg(["mean", "size"])
+    j = a.join(b, lsuffix="0", rsuffix="1", how="inner")
+    if j.empty:
+        return np.nan
+    return float(np.average(j.mean0 - j.mean1, weights=np.minimum(j.size0, j.size1)))
+
+
+def day_bootstrap(x, stat, n=200, seed=0):
+    rng = np.random.default_rng(seed)
+    by = [v for _, v in x.groupby("date")]
+    v = [stat(pd.concat([by[i] for i in rng.integers(0, len(by), len(by))])) for _ in range(n)]
+    return [round(float(q), 2) for q in np.nanquantile(v, [0.05, 0.95])]
+
+
+def gate4(d, n=200):
+    """Is the unregistered gap a model artefact? Small distributed plants (PMGD) face the same sun and the same model but
+    receive no curtailment orders: they are the placebo. A real effect shows in the curtailable plants only."""
+    x = d[~d.storage_coupled & d.status.isin(["zero_price", "unrestricted"]) & (d.available_mwh > 0.15 * d.cap)].copy()
+    x["y"], x["month"] = (x.available_mwh - x.injected_mwh) / x.cap * 100, x.date.str[:7]
+    slim = x[["plant_id", "date", "month", "hour", "status", "price_usd_mwh", "y"]]
+    out = {}
+    for name, sel in (("curtailable", x.in_registry), ("placebo", ~x.in_registry)):
+        s = slim[sel]
+        out[name] = {"gap_pct_capacity": round(matched_gap(s), 2), "interval_90": day_bootstrap(s, matched_gap, n),
+                     "plants": int(s.plant_id.nunique())}
+    s = x[x.in_registry]
+    kt = s.ghi / clear_sky_ghi(s)
+    model = pd.DataFrame({"clearness": kt, "zenith": s.zenith, "zenith2": s.zenith**2, "temp": s.T2M}).fillna(1)
+    system = pd.DataFrame({"zero_price": (s.status == "zero_price").astype(float), "price": s.price_usd_mwh.clip(0, 200)})
+    base = s.y - s.groupby("plant_id").y.transform("mean")
+
+    def r2(X):
+        return float(sm.OLS(base.values, sm.add_constant(X.values)).fit().rsquared)
+    full = r2(pd.concat([model, system], axis=1))
+    out["r2_model_variables_only"], out["r2_system_variables_only"] = round(r2(model), 4), round(r2(system), 4)
+    out["r2_added_by_system"], out["r2_added_by_model"] = round(full - r2(model), 4), round(full - r2(system), 4)
+    c, p = out["curtailable"], out["placebo"]
+    out["pass"] = bool(c["interval_90"][0] > 0 and p["interval_90"][0] <= 0 <= p["interval_90"][1]
+                       and c["interval_90"][0] > p["interval_90"][1]
+                       and out["r2_added_by_system"] > out["r2_added_by_model"])
+    return out
+
+
+def run(h, plants, n=200):
+    d = join(h, plants)
+    return {"gate1": gate1(d), "gate2": gate2(d), "gate3": gate3(d), "gate4": gate4(d, n),
+            "definitions": {"unrestricted": f"daylight, no registry entry, busbar price above {PRICE_FREE} USD/MWh"}}

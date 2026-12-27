@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run --frozen ruff check curtailment_cl tools tests
+      # Runs the four gates on fixtures/. No network, no keys.
+      - run: uv run --frozen pytest -q
+
+  # Both folders test against data/. The full dataset is not in git, so the frozen sample takes its place
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: [mcp, web]
+    defaults:
+      run:
+        working-directory: ${{ matrix.folder }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: check
+        working-directory: .
+        run: |
+          if [ -f "${{ matrix.folder }}/package-lock.json" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::${{ matrix.folder }}/ has no package-lock.json, skipped"
+          fi
+      - if: steps.check.outputs.run
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.folder }}/package-lock.json
+      - if: steps.check.outputs.run
+        run: npm ci
+      - if: steps.check.outputs.run
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - name: Dataset from the frozen sample
+        if: steps.check.outputs.run
+        working-directory: .
+        run: |
+          uv sync --frozen
+          mkdir -p data
+          cp -r fixtures/hourly fixtures/plants.parquet fixtures/plants.csv data/
+          uv run --frozen curtailment gates
+          uv run --frozen curtailment findings
+      # The site reads JSON exported from the dataset, and its test compares the screen with the parquet files in a browser
+      - if: steps.check.outputs.run && matrix.folder == 'web'
+        run: |
+          uv run --frozen python -m curtailment_cl.export
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - if: steps.check.outputs.run
+        run: npm run build --if-present
+      - if: steps.check.outputs.run
+        run: npm run test --if-present

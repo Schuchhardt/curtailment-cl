@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: If you use this dataset or software, please cite it as below.
+title: "curtailment-cl: independent hourly estimate of available solar energy in northern Chile"
+type: dataset
+authors:
+  - family-names: Schuchhardt
+    given-names: Sebastián
+version: 0.1.0
+date-released: 2026-12-27
+license: CC-BY-4.0
+repository-code: https://github.com/Schuchhardt/curtailment-cl
+keywords: [curtailment, vertimiento, solar, Chile, Atacama, electricity, renewable energy]

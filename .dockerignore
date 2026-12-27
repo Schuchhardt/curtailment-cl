@@ -1,0 +1,14 @@
+.git
+.github
+.venv
+.env
+**/__pycache__
+**/node_modules
+**/dist
+.pytest_cache
+.ruff_cache
+data
+mcp
+web
+phase0
+phase1

@@ -1,0 +1,51 @@
+{
+ "generation_name": {
+  "528": "PMGD PFV Diego de Almagro",
+  "269": "PFV Diego de Almagro",
+  "1770": "PFV Sol del Norte (Andes)",
+  "1672": "PFV GPG SAN PEDRO",
+  "2363": "PFV Gabriela",
+  "278": "SANTA CECILIA (EX - AVENIR)",
+  "284": "PFV Lalackama I",
+  "288": "EL SALVADOR (SOLAR)",
+  "320": "Solar Hornitos",
+  "355": "Parque Solar Los Loros",
+  "480": "Solar Calama 1",
+  "578": "VALLE SOLAR ESTE 2",
+  "579": "VALLE SOLAR OESTE 2",
+  "586": "MALAQUITA SOLAR 2",
+  "643": "PFV ANDES SOLAR IIA"
+ },
+ "excluded": {
+  "400": "PFV JAMA: two units reported under four overlapping series"
+ },
+ "storage_coupled": [
+  2076,
+  643,
+  1850,
+  2284,
+  1862,
+  2363,
+  1665,
+  2347,
+  288,
+  248,
+  2322,
+  456,
+  1705,
+  1864,
+  1889,
+  2386,
+  355,
+  1756,
+  2093,
+  2143,
+  1826,
+  394
+ ],
+ "registry_key": {
+  "1741": "LACRUZSOLAR",
+  "455": "URIBESOLAR",
+  "2347": "NUEVOQUILLAGUA2"
+ }
+}

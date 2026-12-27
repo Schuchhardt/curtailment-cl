@@ -1,0 +1,162 @@
+/** One figure: title, legend, SVG redrawn at its real width, tooltip (pointer, touch and arrow keys) and table twin. */
+import { h, s, t, type Child } from "./dom";
+
+export interface TipRow { color?: string; value: string; label: string }
+export interface Drawing {
+  body: SVGElement[];
+  /** Nearest item to a point, or -1. */
+  hit: (x: number, y: number) => number;
+  /** Highlight for an item and where the tooltip points. */
+  mark: (i: number) => { x: number; y: number; el: SVGElement };
+}
+export interface ChartOptions {
+  title: string; note?: Child; legend?: { color: string; label: string; kind: "bar" | "line" | "band" | "whisker" }[];
+  height: number; count: number; step?: number; start?: number;
+  draw: (width: number, height: number) => Drawing;
+  tip: (i: number) => { head: string; rows: TipRow[] };
+  table: { head: string[]; rows: Child[][] };
+  footer?: Child;
+}
+
+export function chart(o: ChartOptions): HTMLElement {
+  const tip = h("div", { class: "tip", hidden: true });
+  const live = h("p", { class: "sr", "aria-live": "polite" });
+  const svg = s("svg", {
+    class: "plot", height: o.height, tabindex: 0, role: "img",
+    "aria-label": `${o.title}. ${t("Use las flechas para recorrer los valores; la tabla está debajo.", "Use the arrow keys to step through values; the table is below.")}`,
+  });
+  const box = h("div", { class: "plot-box", style: `height:${o.height}px` }, svg, tip);
+  let d: Drawing, width = 0, current = -1;
+
+  function select(i: number, speak = false) {
+    svg.querySelector(".mark")?.remove();
+    current = i;
+    tip.hidden = i < 0;
+    if (i < 0) return;
+    const m = d.mark(i), { head, rows } = o.tip(i);
+    const g = s("g", { class: "mark" }, m.el);
+    svg.append(g);
+    tip.replaceChildren(h("strong", {}, head), h("dl", {}, rows.map((r) => [
+      h("dt", {}, r.color && h("i", { style: `background:${r.color}` }), r.label), h("dd", {}, r.value)])));
+    const w = tip.offsetWidth;
+    const right = m.x + 14 + w <= width;
+    tip.style.left = `${Math.max(0, Math.min(right ? m.x + 14 : m.x - 14 - w, width - w))}px`;
+    tip.style.top = `${Math.max(0, Math.min(m.y, o.height) - 20)}px`;
+    if (speak) live.textContent = `${head}. ${rows.map((r) => `${r.label}: ${r.value}`).join(". ")}`;
+  }
+  const at = (e: PointerEvent) => {
+    const r = svg.getBoundingClientRect();
+    select(d.hit(e.clientX - r.left, e.clientY - r.top));
+  };
+  svg.addEventListener("pointermove", at);
+  svg.addEventListener("pointerdown", at);
+  svg.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && select(-1));
+  svg.addEventListener("blur", () => select(-1));
+  svg.addEventListener("keydown", (e) => {
+    const step = o.step ?? 1;
+    const move = { ArrowRight: step, ArrowLeft: -step, ArrowDown: step > 1 ? 1 : 0, ArrowUp: step > 1 ? -1 : 0 }[e.key];
+    if (e.key === "Escape") return select(-1);
+    if (!move) return;
+    e.preventDefault();
+    const next = current < 0 ? (o.start ?? 0) : current + move;
+    if (next >= 0 && next < o.count) select(next, true);
+  });
+  new ResizeObserver(([entry]) => {
+    const w = Math.floor(entry.contentRect.width);
+    if (!w || w === width) return;
+    width = w;
+    svg.setAttribute("width", String(w));
+    d = o.draw(w, o.height);
+    svg.replaceChildren(...d.body);
+    select(-1);
+  }).observe(box);
+
+  return h("figure", { class: "chart" },
+    h("figcaption", {}, h("h3", {}, o.title), o.note && h("p", { class: "note" }, o.note)),
+    o.legend && h("ul", { class: "legend" }, o.legend.map((l) => h("li", {}, h("i", { class: l.kind, style: `--c:${l.color}` }), l.label))),
+    box, live, o.footer,
+    h("details", {}, h("summary", {}, t("Ver los datos en tabla", "Show the data as a table")), table(o.title, o.table.head, o.table.rows)));
+}
+
+export function table(caption: string, head: string[], rows: Child[][]): HTMLElement {
+  return h("div", { class: "scroll", tabindex: 0, role: "region", "aria-label": caption },
+    h("table", {}, h("caption", { class: "sr" }, caption),
+      h("thead", {}, h("tr", {}, head.map((x) => h("th", { scope: "col" }, x)))),
+      h("tbody", {}, rows.map((r) => h("tr", {}, r.map((c, i) => (i ? h("td", {}, c) : h("th", { scope: "row" }, c))))))));
+}
+
+/** Round tick values that cover [lo, hi], zero included. */
+export function ticks(lo: number, hi: number, n = 4): number[] {
+  lo = Math.min(0, lo);
+  hi = Math.max(0, hi);
+  if (hi === lo) hi = 1;
+  const raw = (hi - lo) / n, p = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].find((k) => k * p >= raw * 0.999)! * p;
+  const out: number[] = [];
+  for (let v = Math.floor(lo / step + 1e-9) * step; ; v += step) {
+    out.push(+v.toPrecision(12));
+    if (v >= hi - 1e-9) return out;
+  }
+}
+export const scale = (d0: number, d1: number, r0: number, r1: number) => (v: number) => r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
+
+export function yAxis(tk: number[], y: (v: number) => number, x0: number, x1: number, fmt: (v: number) => string) {
+  return tk.flatMap((v) => [
+    s("line", { class: v === 0 ? "base" : "grid", x1: x0, x2: x1, y1: y(v), y2: y(v) }),
+    s("text", { class: "tick", x: x0 - 6, y: y(v), dy: "0.32em", "text-anchor": "end" }, fmt(v)),
+  ]);
+}
+/** Column from the baseline with rounded data end; works for negative values. */
+export function column(x: number, w: number, y0: number, y1: number, color: string) {
+  const r = Math.min(4, w / 2, Math.abs(y1 - y0)), d = y1 < y0 ? 1 : -1;
+  return s("path", {
+    fill: color, d: `M${x} ${y0}V${y1 + d * r}Q${x} ${y1} ${x + r} ${y1}H${x + w - r}Q${x + w} ${y1} ${x + w} ${y1 + d * r}V${y0}Z`,
+  });
+}
+/** Path through the non-null points; a gap in the data is a gap in the line. */
+export function linePath(p: (readonly [number, number] | null)[]) {
+  return p.reduce((d, q, i) => (q ? `${d}${p[i - 1] ? "L" : "M"}${q[0].toFixed(1)} ${q[1].toFixed(1)}` : d), "");
+}
+
+export interface BarSeries { label: string; color: string; value: (m: string) => number; band?: (m: string) => [number, number] }
+/** Two series of monthly columns, with the uncertainty band as a whisker. */
+export function monthlyBars(o: { title: string; note: Child; months: string[]; series: BarSeries[]; unit: string;
+                                fmt: (v: number) => string; name: (m: string) => string; short: (m: string) => string; band: string }) {
+  const { months, series, fmt } = o;
+  const all = months.flatMap((m) => series.flatMap((q) => [q.value(m), ...(q.band?.(m) ?? [])]));
+  const tk = ticks(Math.min(...all), Math.max(...all));
+  const bandText = (q: BarSeries, m: string) => (q.band ? ` (${fmt(q.band(m)[0])} – ${fmt(q.band(m)[1])})` : "");
+  return chart({
+    title: o.title, note: o.note, height: 280, count: months.length,
+    legend: [...series.map((q) => ({ color: q.color, label: q.label, kind: "bar" as const })),
+             { color: "var(--ink)", label: o.band, kind: "whisker" as const }],
+    draw(w, height) {
+      const x0 = 44, y = scale(tk[0], tk.at(-1)!, height - 38, 10), slot = (w - x0) / months.length;
+      const bw = Math.min(24, (slot * 0.78 - 2) / series.length), left = (i: number) => x0 + slot * (i + 0.5) - (bw * series.length + 2) / 2;
+      const every = Math.ceil(26 / slot);
+      return {
+        body: [
+          ...yAxis(tk, y, x0, w, fmt),
+          ...months.flatMap((m, i) => series.flatMap((q, j) => {
+            const x = left(i) + j * (bw + 2), out: SVGElement[] = [column(x, bw, y(0), y(q.value(m)), q.color)];
+            if (q.band) {
+              const [lo, hi] = q.band(m), c = x + bw / 2;
+              out.push(s("path", { class: "whisker", d: `M${c - 3} ${y(lo)}h6M${c - 3} ${y(hi)}h6M${c} ${y(lo)}V${y(hi)}` }));
+            }
+            return out;
+          })),
+          ...months.flatMap((m, i) => [
+            i % every === 0 ? s("text", { class: "tick", x: x0 + slot * (i + 0.5), y: height - 20, "text-anchor": "middle" }, o.short(m)) : null,
+            i === 0 || m.endsWith("-01") ? s("text", { class: "tick", x: x0 + slot * (i + 0.5), y: height - 5, "text-anchor": "middle" }, m.slice(0, 4)) : null,
+          ]).filter((e) => e !== null),
+        ],
+        hit: (x) => (x < x0 ? -1 : Math.min(months.length - 1, Math.floor((x - x0) / slot))),
+        mark: (i) => ({ x: x0 + slot * (i + 0.5), y: 40, el: s("rect", { class: "hover", x: x0 + slot * i, width: slot, y: 10, height: height - 48 }) }),
+      };
+    },
+    tip: (i) => ({ head: o.name(months[i]), rows: series.map((q) => ({
+      color: q.color, label: q.label, value: `${fmt(q.value(months[i]))} ${o.unit}${bandText(q, months[i])}` })) }),
+    table: { head: [t("Mes", "Month"), ...series.map((q) => `${q.label}, ${o.unit}${q.band ? ` (${o.band})` : ""}`)],
+             rows: months.map((m) => [o.name(m), ...series.map((q) => fmt(q.value(m)) + bandText(q, m))]) },
+  });
+}

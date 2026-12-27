@@ -1,0 +1,68 @@
+"""Write the results block of README.md from data/gates.json and data/siting.json, so that no figure is typed by hand.
+Only validation figures: the comparison with the registry is a finding and is not published here."""
+import json
+import re
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+g = json.loads((ROOT / "data" / "gates.json").read_text())
+months = sorted(g["gate1"]["months"])
+f, m, g1 = g["gate1"]["fleet"], g["gate1"]["fleet_midday"], g["gate1"]
+g2, passed = g["gate2"]["fleet"], [g[f"gate{i}"]["pass"] for i in range(1, 5)]
+plants = len(pd.read_parquet(ROOT / "data" / "plants.parquet"))
+capacity = pd.read_parquet(ROOT / "data" / "plants.parquet").observed_capacity_mw.sum() / 1000
+
+
+def n(x, es, k=1):
+    s = f"{x:.{k}f}"
+    return s.replace(".", ",") if es else s
+
+
+def ctl(es):
+    c = g["gate4"]["placebo"]
+    lo, hi = c["interval_90"]
+    return f"{n(c['gap_pct_capacity'], es, 2)} [{n(lo, es, 2)}; {n(hi, es, 2)}]"
+
+
+def block(es):
+    word = {True: ("pasa", "**no pasa**"), False: ("passes", "**fails**")}[es]
+    st = [word[0] if p else word[1] for p in passed]
+    row = lambda name, s: f"| {name} | {s['hours']:,} | {n(s['rmse'], es)} | {n(s['mae'], es)} | {n(s['bias'], es)} |".replace(",", "." if es else ",", 1 if s["hours"] > 999 else 0)
+    if es:
+        head = (f"**{plants} centrales, {n(capacity, es)} GW, {months[0]} a {months[-1]}.** En las horas sin restricción, el modelo reproduce la "
+                f"generación de la flota con un error medio de {n(f['mae'], es)} % de la capacidad.")
+        t = ["| Error en horas sin restricción, % de la capacidad | Horas | RMSE | MAE | Sesgo |", "|---|---|---|---|---|",
+             "| Límite | | 11,0 | 7,0 | ±4,0 |", row("Flota", f), row("Flota, solo mediodía (horas 11 a 16)", m)]
+        tail = [(f"Una central suelta se equivoca más: MAE mediano de {n(g1['median_plant_mae'], es)} %. "
+                f"{g1['plants_passed']} de {g1['plants_tested']} cumplen los tres límites por sí solas."), "",
+                "| Compuerta | Resultado |", "|---|---|",
+                f"| 1. El modelo reproduce la generación sin restricción | {st[0]} |",
+                f"| 2. Los dos estimadores coinciden en horas despejadas | {st[1]} (MAE {n(g2['mae'], es)} %, sesgo {n(g2['bias'], es)} %) |",
+                f"| 3. El total calza con el registro donde el registro existe | {st[2]} |",
+                f"| 4. La brecha depende del sistema y no del modelo | {st[3]} (centrales de control: {ctl(es)} % de la capacidad; debía incluir el cero) |"]
+        end = "Las cuatro pasan." if all(passed) else \
+            "**Como no pasan las cuatro, ninguna diferencia se presenta como vertimiento.**"
+    else:
+        head = (f"**{plants} plants, {n(capacity, es)} GW, {months[0]} to {months[-1]}.** In unrestricted hours the model reproduces fleet "
+                f"generation with a mean error of {n(f['mae'], es)} % of capacity.")
+        t = ["| Error in unrestricted hours, % of capacity | Hours | RMSE | MAE | Bias |", "|---|---|---|---|---|",
+             "| Limit | | 11.0 | 7.0 | ±4.0 |", row("Fleet", f), row("Fleet, midday only (hours 11 to 16)", m)]
+        tail = [(f"A single plant does worse: median MAE of {n(g1['median_plant_mae'], es)} %. "
+                f"{g1['plants_passed']} of {g1['plants_tested']} meet the three limits on their own."), "",
+                "| Gate | Result |", "|---|---|",
+                f"| 1. The model reproduces unrestricted generation | {st[0]} |",
+                f"| 2. Both estimators agree in clear hours | {st[1]} (MAE {n(g2['mae'], es)} %, bias {n(g2['bias'], es)} %) |",
+                f"| 3. The total matches the registry where the registry has an entry | {st[2]} |",
+                f"| 4. The gap depends on the system, not on the model | {st[3]} (control plants: {ctl(es)} % of capacity; it had to include zero) |"]
+        end = "All four pass." if all(passed) else "**Since not all four pass, no difference is presented as curtailment.**"
+    return "\n".join([head, "", *t, "", *tail, "", end])
+
+
+p = ROOT / "README.md"
+s = p.read_text()
+for lang in ("es", "en"):
+    a, b = f"<!-- results:{lang}:start -->", f"<!-- results:{lang}:end -->"
+    s = re.sub(re.escape(a) + ".*?" + re.escape(b), lambda _, a=a, b=b, t=lang: f"{a}\n{block(t == 'es')}\n{b}", s, flags=re.DOTALL)
+p.write_text(s)

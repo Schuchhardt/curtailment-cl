@@ -1,0 +1,162 @@
+"""Compact JSON for the web viewer: data/ -> web/public/data/. Run after `curtailment all`.
+
+overview.json   headline figures, monthly series, gates and the thresholds they use     (first load)
+plants.json     one row per plant, for the search box and the scores                    (first load)
+siting.json     busbar metrics; month x hour shape when data/raw/marginal_cost exists   (siting view)
+p/<plant_id>/months.json, p/<plant_id>/<YYYY-MM>.json                                    (one plant, on demand)
+"""
+import json
+import shutil
+from collections import Counter
+
+import numpy as np
+import pandas as pd
+
+from . import dataset
+from .config import (
+    FLEET_SHARE,
+    GATE3_TOLERANCE,
+    LIMITS,
+    OUT,
+    PRICE_FREE,
+    PRICE_ZERO,
+    REDUCED_DAYS,
+    REDUCED_RATIO,
+    ROOT,
+)
+from .gates import join
+from .ingest.fetch import BUSBARS
+
+DEST = ROOT / "web" / "public" / "data"
+SERIES = {"inj": "injected_mwh", "av": "available_mwh", "lo": "available_low_mwh", "hi": "available_high_mwh",
+          "env": "envelope_mwh", "reg": "registry_mwh", "price": "price_usd_mwh"}
+
+
+def clean(v):
+    """JSON value: NaN -> null, float32 noise removed, 5.0 -> 5."""
+    if isinstance(v, dict):
+        return {str(k): clean(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple, np.ndarray)):
+        return [clean(x) for x in v]
+    if isinstance(v, (float, np.floating)):
+        if not np.isfinite(v):
+            return None
+        v = round(float(v), 3)
+        return int(v) if v == int(v) else v
+    return v.item() if isinstance(v, np.generic) else v
+
+
+def write(path, obj):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(clean(obj), ensure_ascii=False, allow_nan=False, separators=(",", ":")), encoding="utf-8")
+
+
+def gap(x, k=1.0):
+    """Available minus injected, MWh, with the hourly 5-95 % limits summed. Summing them assumes that all hourly errors
+    share one sign, so the band is wider than a 90 % interval of the total. `k` corrects the model's own bias."""
+    g = x.injected_mwh.sum()
+    return {"gap": x.available_mwh.sum() * k - g, "low": x.available_low_mwh.sum() * k - g,
+            "high": x.available_high_mwh.sum() * k - g}
+
+
+def by_month(x, fn):
+    return {m: fn(v) for m, v in x.groupby("month")}
+
+
+def overview(d, plants, gates, findings):
+    comparable = d[~d.storage_coupled]
+    r = comparable[comparable.status == "registry"]
+
+    f = comparable[(comparable.status == "unrestricted") & comparable.in_registry]
+    k = f.injected_mwh.sum() / f.available_mwh.sum()   # same correction as findings.registry_hours
+
+    def same_hours(x, k=k):
+        return {"registry": x.registry_mwh.sum(), **gap(x, k)}
+
+    def interval(total):   # totals carry the interval of the total, months the wider sum of hourly limits
+        low, high = total["interval_90_gwh"]
+        return {"low": low * 1e3, "high": high * 1e3}
+
+    zero = {}
+    for name, sel in (("curtailable", comparable.in_registry), ("placebo", ~comparable.in_registry)):
+        x = comparable[sel]
+        z, f = x[x.status == "zero_price"], x[x.status == "unrestricted"]
+        k = f.injected_mwh.sum() / f.available_mwh.sum()   # same correction as findings.unregistered
+        zero[name] = {**gap(z, k), **interval(findings["unregistered_gap"][name]), "plants": x.plant_id.nunique(), "hours": len(z), "months": by_month(z, lambda v, k=k: gap(v, k))}
+    return {"period": findings["period"], "months": sorted(d.month.unique()), "plants": len(plants),
+            "injected": d.injected_mwh.sum(), "registry": d.registry_mwh.sum(),
+            "same_hours": {**same_hours(r), **interval(findings["registry_hours"]), "plants": r.plant_id.nunique(), "months": by_month(r, same_hours)},
+            "reference": findings["reference"], "zero_price": zero, "storage_plants": plants.storage_coupled.sum(), "excluded_hours": findings["excluded_hours"],
+            "gates": gates, "limits": {**LIMITS, "gate3": GATE3_TOLERANCE, "fleet_share": FLEET_SHARE,
+                                       "price_free": PRICE_FREE, "price_zero": PRICE_ZERO, "reduced_days": REDUCED_DAYS,
+                                       "reduced_ratio": REDUCED_RATIO}}
+
+
+def plant_rows(d, plants, gates):
+    registry = d[d.status == "registry"].groupby("plant_id").registry_mwh.sum()
+    passed = set(gates["gate1"]["passed_plant_ids"])
+    return [{"id": p.plant_id, "name": p.name, "region": p.region, "commune": p.commune, "owner": p.owner,
+             "mw": p.net_capacity_mw, "peak": p.observed_capacity_mw, "mount": p.mount, "busbar": BUSBARS.get(p.busbar, p.busbar),
+             "hours": p.unrestricted_hours, "rmse": p.rmse, "mae": p.mae, "bias": p.bias, "pass": p.plant_id in passed,
+             "storage": p.storage_coupled, "in_registry": p.in_registry, "registry": registry.get(p.plant_id, 0.0)}
+            for p in plants.sort_values("name").itertuples(index=False)]
+
+
+def plant_month(x):
+    r, z = x[x.status == "registry"], x[x.status == "zero_price"]
+    return {"injected": x.injected_mwh.sum(), "registry": r.registry_mwh.sum(), "registry_hours": len(r), "with": gap(r),
+            "zero_hours": len(z), "without": gap(z), "excluded_hours": x.status.isin(["outage", "reduced"]).sum()}
+
+
+def hourly(x, month):
+    """One plant and month as columns indexed by (day - 1) * 24 + hour - 1; null where there is no row."""
+    n = pd.Period(month).days_in_month * 24
+    i = (x.date.str[8:].astype(int).values - 1) * 24 + x.hour.values - 1
+    out = {"status": np.full(n, None, object)}
+    out["status"][i] = [dataset.STATUS.index(s) for s in x.status]
+    for key, col in SERIES.items():
+        v = np.full(n, np.nan)
+        v[i] = x[col].values
+        out[key] = v
+    return out
+
+
+def siting_rows(metrics, plants):
+    used = plants.busbar.map(lambda b: BUSBARS.get(b, b)).value_counts()
+    rows = []
+    for b, m in metrics.items():
+        months = sorted(m["free_by_month"])
+        seasons = Counter(x[5:] for x in months)   # whole years only: every calendar month the same number of times
+        row = {"id": b, "plants": used.get(b, 0), "days": m["days"], "from": months[0], "to": months[-1],
+               "whole_years": len(seasons) == 12 and len(set(seasons.values())) == 1,
+               "mean": m["mean_price"], "free": m["hours_per_year_below"]["1"], "cost": m["cost_running_cheapest_hours"],
+               "cost_8h_yesterday": m.get("cost_8h_using_yesterday"), "stretch": m["median_free_stretch_h"],
+               "days4": m["days_with_4_free_hours"]}
+        year_of = {x[5:]: x for x in months}   # the profile covers twelve different calendar months
+        row["heat"] = {year_of[k]: v for k, v in sorted(m["free_by_month_and_hour"].items(), key=lambda kv: year_of[kv[0]])}
+        rows.append(row)
+    return rows
+
+
+def build(src=OUT, dest=DEST):
+    h, plants = dataset.read(src)
+    gates, findings, metrics = (json.loads((src / f"{n}.json").read_text()) for n in ("gates", "findings", "siting"))
+    d = join(h, plants)
+    r = d[(d.status == "registry") & ~d.storage_coupled].registry_mwh.sum() / 1e3
+    if findings["period"] != [d.date.min(), d.date.max()] or abs(r - gates["gate3"]["registry_gwh"]) > 0.1:
+        raise SystemExit("gates.json or findings.json do not match data/hourly: run `curtailment gates` and `curtailment findings`")
+    h["month"], d["month"] = h.date.str[:7], d.date.str[:7]
+    shutil.rmtree(dest, ignore_errors=True)
+    write(dest / "overview.json", overview(d, plants, gates, findings))
+    write(dest / "plants.json", plant_rows(d, plants, gates))
+    write(dest / "siting.json", siting_rows(metrics, plants))
+    for i, x in d.groupby("plant_id"):
+        write(dest / "p" / str(i) / "months.json", by_month(x, plant_month))
+    for (i, m), x in h.groupby(["plant_id", "month"]):
+        write(dest / "p" / str(i) / f"{m}.json", hourly(x, m))
+    files = [f for f in dest.rglob("*.json")]
+    print(f"web data: {len(files)} files, {sum(f.stat().st_size for f in files) / 1e6:.1f} MB in {dest}")
+
+
+if __name__ == "__main__":
+    build()

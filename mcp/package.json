@@ -1,0 +1,31 @@
+{
+  "name": "curtailment-cl-mcp",
+  "version": "0.1.0",
+  "description": "Read-only MCP server over the curtailment-cl dataset: available solar energy in northern Chile",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "curtailment-cl-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test test/server.test.mjs",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@duckdb/node-api": "2.0.1-r.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2"
+  }
+}
