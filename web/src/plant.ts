@@ -1,7 +1,7 @@
 import { badge } from "./overview";
 import { chart, column, linePath, scale, table, ticks, yAxis } from "./chart";
 import { busbar, dayName, h, monthName, num, range, s, t, type Child } from "./dom";
-import { hourly, overview, plantMonths, plants, STATUS, type Band, type Hourly, type Plant, type PlantMonth } from "./data";
+import { hourly, overview, plantMonths, plants, STATUS, WHY, type Band, type Hourly, type Plant, type PlantMonth } from "./data";
 
 const fold = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const place = (p: Plant) => `${p.commune}, ${p.region}`;
@@ -72,7 +72,7 @@ function score(p: Plant, L: { rmse: number; mae: number; bias: number }) {
 
 function dayChart(d: Hourly, day: string, inRegistry: boolean) {
   const at = (+day.slice(8) - 1) * 24, cut = (c: (number | null)[]) => c.slice(at, at + 24);
-  const [inj, av, lo, hi, env, reg, price, status, ord, say] = [d.inj, d.av, d.lo, d.hi, d.env, d.reg, d.price, d.status, d.ord, d.say].map(cut);
+  const [inj, av, lo, hi, env, reg, price, status, ord, say, why] = [d.inj, d.av, d.lo, d.hi, d.env, d.reg, d.price, d.status, d.ord, d.say, d.why].map(cut);
   const ordered = ord.some((v) => v != null);
   if (inj.every((v) => v == null)) return h("p", { class: "empty" }, t("No hay datos para este día.", "No data for this day."));
   const max = (...c: (number | null)[][]) => Math.max(0, ...c.flat().map((v) => v ?? 0));
@@ -82,6 +82,7 @@ function dayChart(d: Hourly, day: string, inRegistry: boolean) {
   const bandText = (i: number) => (av[i] == null ? "" : ` (${num(lo[i], 2)} – ${num(hi[i], 2)})`);
   const hour = (i: number) => `${String(i).padStart(2, "0")}:00–${String(i + 1).padStart(2, "0")}:00`;
   const regText = (i: number) => (reg[i] == null ? t("no figura", "not listed") : MWH(reg[i]));
+  const reason = (i: number) => (why[i] == null ? "–" : t(...WHY[why[i]!]));
   const outage = status.includes(1), partial = status.includes(2);
   return chart({
     title: dayName(day),
@@ -128,7 +129,8 @@ function dayChart(d: Hourly, day: string, inRegistry: boolean) {
       { color: "var(--injected)", label: t("Inyectada", "Injected"), value: inj[i] == null ? "–" : MWH(inj[i]) },
       { color: "var(--registry)", label: t("Registro", "Registry"), value: regText(i) },
       ...(ord[i] == null ? [] : [{ color: "var(--order)", label: t("Orden", "Order"), value: `${num(ord[i], 1)} MW` },
-                                 { color: "var(--stated)", label: t("Disponible según la orden", "Available, per the order"), value: `${num(say[i], 1)} MW` }]),
+                                 { color: "var(--stated)", label: t("Disponible según la orden", "Available, per the order"), value: `${num(say[i], 1)} MW` },
+                                 { label: t("Motivo de la orden", "Reason of the order"), value: reason(i) }]),
       { color: "var(--ink)", label: t("Precio", "Price"), value: usd(price[i]) }] }),
     footer: h("p", { class: "totals" }, t("Total del día: ", "Day total: "),
       h("strong", {}, `${num(sum(inj), 1)} MWh`), t(" inyectados; ", " injected; "),
@@ -137,8 +139,8 @@ function dayChart(d: Hourly, day: string, inRegistry: boolean) {
       inRegistry && ["; ", h("strong", {}, `${num(sum(reg), 1)} MWh`), t(" en el registro", " in the registry")], "."),
     table: {
       head: [t("Hora", "Hour"), t("Clase", "Class"), t("Disponible, MWh (banda)", "Available, MWh (band)"), t("Envolvente empírica, MWh", "Empirical envelope, MWh"),
-             t("Inyectada, MWh", "Injected, MWh"), t("Registro, MWh", "Registry, MWh"), t("Orden, MW", "Order, MW"), t("Disponible según la orden, MW", "Available per the order, MW"), t("Precio, USD/MWh", "Price, USD/MWh")],
-      rows: inj.map((_, i) => [hour(i), label(i), num(av[i], 2) + bandText(i), num(env[i], 2), num(inj[i], 2), num(reg[i], 2), num(ord[i], 1), num(say[i], 1), num(price[i], 1)]),
+             t("Inyectada, MWh", "Injected, MWh"), t("Registro, MWh", "Registry, MWh"), t("Orden, MW", "Order, MW"), t("Disponible según la orden, MW", "Available per the order, MW"), t("Precio, USD/MWh", "Price, USD/MWh"), t("Motivo de la orden", "Reason of the order")],
+      rows: inj.map((_, i) => [hour(i), label(i), num(av[i], 2) + bandText(i), num(env[i], 2), num(inj[i], 2), num(reg[i], 2), num(ord[i], 1), num(say[i], 1), num(price[i], 1), reason(i)]),
     },
   });
 }
@@ -191,9 +193,9 @@ export async function plantView(id?: string, askedDay?: string): Promise<Child[]
   void show(day, false);
 
   return [
-    h("h1", {}, t("Explorador de plantas", "Plant explorer")),
-    h("div", { class: "filters" }, picker(all, p),
-      h("div", {}, h("label", { for: "day" }, t("Día", "Day")), h("div", { class: "day" }, prev, date, next))),
+    h("div", { class: "hero" }, h("h1", {}, t("Explorador de plantas", "Plant explorer")),
+      h("div", { class: "filters" }, picker(all, p),
+        h("div", {}, h("label", { for: "day" }, t("Día", "Day")), h("div", { class: "day" }, prev, date, next)))),
     h("div", { class: "plant-head" }, h("h2", {}, p.name),
       h("p", {}, `${place(p)}. ${num(p.mw, 1)} MW ${t("netos", "net")}, ${p.mount === "tracker" ? t("con seguidor solar", "with solar tracker") : t("estructura fija", "fixed mount")}. ${t("Propietario", "Owner")}: ${p.owner}. `,
         p.busbar && [t("Precio medido en ", "Price taken at "), h("a", { href: `#/emplazamiento/${encodeURIComponent(p.busbar)}` }, busbar(p.busbar)), "."]),

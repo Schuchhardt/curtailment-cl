@@ -86,3 +86,15 @@ def test_gate4_separates_real_gap_from_model_error(clean):
     assert gates.gate4(withhold(zero & clean.in_registry), n=20)["pass"]
     assert not gates.gate4(withhold(zero), n=20)["pass"]
     assert not gates.gate4(clean, n=20)["pass"]
+
+
+def test_reason_split(joined):
+    """The two parts add up to the gap under a limiting order that names a reason, and the shares stay between 0 and 1."""
+    from curtailment_cl import findings
+    c = findings.congestion(joined)
+    for v in c.values():
+        assert 0 <= v["line_share_interval_90"][0] <= v["line_share"] <= v["line_share_interval_90"][1] <= 1
+        parts = {k: v["causes"][k]["gap_gwh"] for k in ("system", "line")}
+        assert abs(parts["line"] / sum(parts.values()) - v["line_share"]) < 0.02
+        for k, g in parts.items():
+            assert abs(sum(v["months_gwh"][k].values()) - g) < 0.3

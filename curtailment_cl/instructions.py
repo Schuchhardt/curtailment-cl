@@ -9,7 +9,14 @@ import pandas as pd
 from .config import ORDER_BELOW, ORDER_MARGIN_MW, ORDER_TTL, RAW
 from .ingest.parse import registry_name
 
-COLUMNS = ["ordered_mw", "stated_available_mw", "limited_share"]
+COLUMNS = ["ordered_mw", "stated_available_mw", "limited_share", "order_zone"]
+
+
+def cause(zone):
+    """Class of the reason that the Coordinador states with the order (field `zona_desaclope`)."""
+    z = zone.fillna("")
+    return pd.Series(np.select([z.str.startswith("Prorrata Generalizada"), z.str.match("LT |S/E "), z.str.startswith("Consigna M"), z != ""],
+                               ["system", "line", "security", "other"], "none"), zone.index)
 
 
 def read(month):
@@ -23,7 +30,7 @@ def read(month):
     out = pd.DataFrame({"key": x.central.map(registry_name), "date": x.fecha.str[:10], "minute": x.hora.str[:2].astype(int) * 60 + x.hora.str[3:5].astype(int),
                         "id": x.id_instruccion.astype(int), "ordered": pd.to_numeric(x.despacho, errors="coerce"),
                         "available": pd.to_numeric(found[0].str.replace(",", ".").str.strip("."), errors="coerce"),
-                        "level": x.consigna})
+                        "level": x.consigna, "zone": x.zona_desaclope.fillna("").str.strip()})
     return out.sort_values(["key", "date", "minute", "id"]).drop_duplicates(["key", "date", "minute"], keep="last")
 
 
@@ -42,7 +49,10 @@ def hourly(orders):
         v = np.vstack([np.where(known, z, np.nan) for z in (o, a, limit)]).reshape(3, 24, 60)
         with np.errstate(invalid="ignore"):
             m = np.where(np.isnan(v).sum(2) <= 30, np.nansum(v, 2) / np.maximum((~np.isnan(v)).sum(2), 1), np.nan)
-        rows.append(pd.DataFrame({"key": k, "date": day, "hour": np.arange(1, 25), **dict(zip(COLUMNS, m))}))
+        # The reason in force for most of the hour, whether or not the order limits
+        code, names = pd.factorize(g.zone.values)
+        zone = [names[np.bincount(z[z >= 0]).argmax()] if (z >= 0).sum() >= 30 else "" for z in np.where(ok, code[i], -1).reshape(24, 60)]
+        rows.append(pd.DataFrame({"key": k, "date": day, "hour": np.arange(1, 25), **dict(zip(COLUMNS, [*m, zone]))}))
     return pd.concat(rows, ignore_index=True)
 
 

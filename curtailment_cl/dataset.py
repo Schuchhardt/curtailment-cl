@@ -9,7 +9,17 @@ import numpy as np
 import pandas as pd
 
 from . import instructions
-from .config import DAY_GHI, MIN_TRAIN_HOURS, OUT, PRICE_FREE, PRICE_ZERO, RAW, REDUCED_DAYS, REDUCED_RATIO
+from .config import (
+    DAY_GHI,
+    MIN_TRAIN_HOURS,
+    OUT,
+    PRICE_FREE,
+    PRICE_ZERO,
+    RAW,
+    REDUCED_DAYS,
+    REDUCED_RATIO,
+    SOUTH_BUSBAR,
+)
 from .ingest import parse
 from .model.envelope import envelope, geometry
 from .model.physics import Calibration, candidates, output, sun_position
@@ -84,6 +94,7 @@ def one_plant(p, months, registry, forecast):
         d["registry_mwh"] = np.nan
     k = pd.MultiIndex.from_arrays([d.date, d.hour])
     d["price_usd_mwh"] = parse.load_price(p["busbar"], months).reindex(k).values
+    d["south_price_usd_mwh"] = parse.load_price(SOUTH_BUSBAR, months).reindex(k).values
     d["forecast_mwh"] = forecast.reindex(k).values if forecast is not None else np.nan
     cell = parse.irradiance_cell(p["lat"], p["lon"])
     d = d.join(parse.load_irradiance(cell, months)).join(parse.load_weather(parse.weather_cell(*cell), months))
@@ -175,7 +186,7 @@ def _job(job, months, registry):
 
 
 COLUMNS = ["plant_id", "time_utc", "date", "hour", "status", "injected_mwh", "available_mwh", "available_low_mwh",
-           "available_high_mwh", "envelope_mwh", "model_envelope_mwh", "registry_mwh", "forecast_mwh", "price_usd_mwh", "ghi", "dni", "dhi",
+           "available_high_mwh", "envelope_mwh", "model_envelope_mwh", "registry_mwh", "forecast_mwh", "price_usd_mwh", "south_price_usd_mwh", "ghi", "dni", "dhi",
            "T2M", "WS10M", "zenith", *instructions.COLUMNS]
 
 
@@ -185,7 +196,7 @@ def write(hourly, plants, out=OUT):
     num = h.select_dtypes("float").columns
     h[num] = h[num].astype("float32").round(3)
     h["plant_id"], h["hour"] = h.plant_id.astype("int32"), h.hour.astype("int8")
-    h["status"] = h.status.astype("category")
+    h["status"], h["order_zone"] = h.status.astype("category"), h.order_zone.replace("", np.nan).astype("category")
     shutil.rmtree(out / "hourly", ignore_errors=True)   # months of an earlier build must not stay next to the new ones
     (out / "hourly").mkdir(parents=True)
     for m, x in h.groupby(h.date.str[:7]):
@@ -196,7 +207,7 @@ def write(hourly, plants, out=OUT):
 
 def read(out=OUT):
     h = pd.concat([pd.read_parquet(f) for f in sorted((out / "hourly").glob("*.parquet"))], ignore_index=True)
-    h["status"] = h.status.astype(str)
+    h["status"], h["order_zone"] = h.status.astype(str), h.order_zone.astype(object)
     return h, pd.read_parquet(out / "plants.parquet")
 
 

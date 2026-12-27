@@ -4,6 +4,7 @@ import pandas as pd
 
 from .config import FLEET_SHARE, REDUCED_RATIO
 from .gates import draw_days, join, score, within
+from .instructions import cause
 
 
 def unregistered(d):
@@ -172,6 +173,35 @@ def orders(d):
         if len(free) else None}
 
 
+def congestion(d, n=1000):
+    """The gap under a limiting order, by the reason the Coordinador states with it: surplus in the whole system, or a line or
+    substation at its limit. The price south of the line checks that reason with another source: if a line is full, power is worth
+    something on the other side; if the whole system has a surplus, it is worth nothing there either."""
+    d = d[d.in_registry & d.comparable & d.available_mwh.notna()]
+    if "order_zone" not in d or not d.order_zone.notna().any():
+        return None
+    f = d[d.status == "unrestricted"]
+    d = d.assign(gap=d.available_mwh * f.injected_mwh.sum() / f.available_mwh.sum() - d.injected_mwh, cause=cause(d.order_zone))
+    out, rng = {}, np.random.default_rng(0)
+    for status in ("zero_price", "registry"):
+        z = d[(d.status == status) & (d.limited_share > 0.5)]
+        t = z.pivot_table(index="date", columns="cause", values="gap", aggfunc="sum").reindex(sorted(d.date.unique())).fillna(0)
+        t = t.reindex(columns=["system", "line"], fill_value=0)
+        s = t.values[np.stack([draw_days(rng, len(t), 7) for _ in range(n)])].sum(1)
+        share = np.quantile(s[:, 1] / s.sum(1), [0.05, 0.95])
+        causes = {}
+        for c, x in z.groupby("cause"):
+            p = x.drop_duplicates(["date", "hour"]).south_price_usd_mwh.dropna()   # one price for each hour, not for each plant
+            causes[c] = {"plant_hours": len(x), "gap_gwh": round(x.gap.sum() / 1e3, 1), "registry_gwh": round(x.registry_mwh.sum() / 1e3, 1),
+                         "south_price_mean": round(float(p.mean()), 1) if len(p) else None,
+                         "south_above_10_usd_share": round(float((p > 10).mean()), 3) if len(p) else None}
+        line = z[z.cause == "line"].groupby("order_zone").gap.sum().sort_values(ascending=False) / 1e3
+        out[status] = {"causes": causes, "line_share": round(float(t.line.sum() / t.values.sum()), 3),
+                       "line_share_interval_90": [round(float(q), 3) for q in share], "lines_gwh": line.head(6).round(1).to_dict(),
+                       "months_gwh": {c: (t[c].groupby(t.index.str[:7]).sum() / 1e3).round(2).to_dict() for c in t}}
+    return out
+
+
 def by_plant(d):
     out = []
     for (i, n), x in d.groupby(["plant_id", "name"]):
@@ -193,7 +223,7 @@ def run(h, plants):
                                    "injected_gwh": round(h[h.status == "no_irradiance"].injected_mwh.astype(float).sum() / 1e3, 1),
                                    "registry_gwh": round(h[h.status == "no_irradiance"].registry_mwh.astype(float).sum() / 1e3, 1)},
             "registry_hours": registry_hours(d),
-            "unregistered_gap": unregistered(d), "by_hour": by_hour(d), "reference": reference(d), "orders": orders(d),
+            "unregistered_gap": unregistered(d), "by_hour": by_hour(d), "reference": reference(d), "orders": orders(d), "congestion": congestion(d),
             "by_plant": by_plant(d), "excluded_hours": d.status.isin(["outage", "reduced"]).groupby(d.status).size().loc[
                 lambda s: s.index.isin(["outage", "reduced"])].to_dict(),
             "reading": "The unregistered gap is a measurement gap, not a statement about intent. "

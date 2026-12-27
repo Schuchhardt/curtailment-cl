@@ -79,7 +79,7 @@ La descarga se guarda en `data/raw/` y se retoma si se corta. Lo más lento es e
 - **Una brecha con precio cero puede tener otras causas:** decisión de la central, límite local de red, pruebas o una falla corta. Las instrucciones de despacho que publica el Coordinador muestran cuándo había una orden de limitar, no siempre por qué.
 - **El registro oficial no es una anotación de órdenes.** Es el pronóstico del día anterior menos la generación, así que hereda el error de ese pronóstico.
 
-Los hallazgos se le ofrecen al Coordinador antes de publicarse. Hasta entonces el repositorio trae el código, el método y la validación, no el dataset completo.
+**Visor público: <https://curtailment-cl.vercel.app>.** Muestra las cifras con sus bandas y las cuatro pruebas. Es un proyecto independiente, sin relación con el Coordinador, que está invitado a revisar y corregir. El dataset horario en Parquet todavía no se publica como release.
 
 ## Glosario
 
@@ -137,6 +137,6 @@ A single plant does worse: median MAE of 6.7 %. 49 of 101 meet the three limits 
 
 **Limitations.** Accuracy per plant is well below fleet accuracy, so read each plant's own error first. Plants with batteries are flagged and left out of gates 3 and 4. In summer there are almost no unrestricted midday hours to check against. A gap at zero price may have causes other than curtailment. The official registry is the day-ahead forecast minus generation, so it inherits that forecast's error.
 
-Findings are offered to the grid operator for review before publication. Until then this repository holds the code, the method and the validation, not the full dataset.
+**Public viewer: <https://curtailment-cl.vercel.app>.** It shows the figures with their bands and the four gates. This is an independent project, not affiliated with the grid operator, which is invited to review and correct it. The hourly Parquet dataset is not published as a release yet.
 
 **Cite.** See [CITATION.cff](CITATION.cff). Code MIT, data CC BY 4.0. Original sources: Coordinador Eléctrico Nacional, Open-Meteo, NASA POWER.

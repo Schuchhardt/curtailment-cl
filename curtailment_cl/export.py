@@ -26,6 +26,7 @@ from .config import (
 )
 from .gates import join
 from .ingest.fetch import BUSBARS
+from .instructions import cause
 
 DEST = ROOT / "web" / "public" / "data"
 SERIES = {"inj": "injected_mwh", "av": "available_mwh", "lo": "available_low_mwh", "hi": "available_high_mwh",
@@ -64,12 +65,28 @@ def by_month(x, fn):
     return {m: fn(v) for m, v in x.groupby("month")}
 
 
-def overview(d, plants, gates, findings):
+def day_profile(d, k):
+    """Mean day of each month for the comparable plants in the registry, MW: what they could deliver and what they delivered.
+    Hours left out of the gaps (outages, partial availability) are left out here too."""
+    x = d[d.comparable & d.in_registry & d.available_mwh.notna() & ~d.status.isin(["outage", "reduced"])]
+    out = {}
+    for m, v in x.groupby("month"):
+        g = v.groupby("hour")[["available_mwh", "available_low_mwh", "available_high_mwh", "injected_mwh"]].sum()
+        g = (g.reindex(range(1, 25)).fillna(0) / v.date.nunique()).round(0)
+        low, high = g.available_low_mwh.sum() * k, g.available_high_mwh.sum() * k
+        out[m] = {"available": (g.available_mwh * k).round(0).tolist(), "injected": g.injected_mwh.tolist(),
+                  "low": low - g.injected_mwh.sum(), "high": high - g.injected_mwh.sum()}
+    return out
+
+
+def overview(d, plants, gates, findings, flows=None):
     comparable = d[d.comparable]
     r = comparable[comparable.status == "registry"]
 
     f = comparable[(comparable.status == "unrestricted") & comparable.in_registry]
     k = f.injected_mwh.sum() / f.available_mwh.sum()   # same correction as findings.registry_hours
+
+    profile = day_profile(d, k)
 
     def same_hours(x, k=k):
         return {"registry": x.registry_mwh.sum(), **gap(x, k)}
@@ -84,10 +101,10 @@ def overview(d, plants, gates, findings):
         z, f = x[x.status == "zero_price"], x[x.status == "unrestricted"]
         k = f.injected_mwh.sum() / f.available_mwh.sum()   # same correction as findings.unregistered
         zero[name] = {**gap(z, k), **interval(findings["unregistered_gap"][name]), "plants": x.plant_id.nunique(), "hours": len(z), "months": by_month(z, lambda v, k=k: gap(v, k))}
-    return {"period": findings["period"], "months": sorted(d.month.unique()), "plants": len(plants),
+    return {"period": findings["period"], "months": sorted(d.month.unique()), "plants": len(plants), "day": profile,
             "injected": d.injected_mwh.sum(), "registry": d.registry_mwh.sum(),
             "same_hours": {**same_hours(r), **interval(findings["registry_hours"]), "plants": r.plant_id.nunique(), "months": by_month(r, same_hours)},
-            "reference": findings["reference"], "orders": findings["orders"], "zero_price": zero, "storage_plants": plants.storage_coupled.sum(), "understated_plants": plants.capacity_understated.sum(), "excluded_hours": findings["excluded_hours"],
+            "reference": findings["reference"], "orders": findings["orders"], "congestion": findings["congestion"], "flows": flows, "zero_price": zero, "storage_plants": plants.storage_coupled.sum(), "understated_plants": plants.capacity_understated.sum(), "excluded_hours": findings["excluded_hours"],
             "gates": gates, "limits": {**LIMITS, "gate3": GATE3_TOLERANCE, "fleet_share": FLEET_SHARE,
                                        "price_free": PRICE_FREE, "price_zero": PRICE_ZERO, "reduced_days": REDUCED_DAYS,
                                        "reduced_ratio": REDUCED_RATIO}}
@@ -119,6 +136,9 @@ def hourly(x, month):
         v = np.full(n, np.nan)
         v[i] = x[col].values
         out[key] = v
+    why = np.full(n, None, object)
+    why[i] = cause(x.order_zone).map({"system": 0, "line": 1, "security": 2, "other": 3}).astype(object).where(x.order_zone.notna(), None)
+    out["why"] = why
     return out
 
 
@@ -150,8 +170,10 @@ def build(src=OUT, dest=DEST):
     if findings["period"] != [d.date.min(), d.date.max()] or abs(r - gates["gate3"]["registry_gwh"]) > 0.1:
         raise SystemExit("gates.json or findings.json do not match data/hourly: run `curtailment gates` and `curtailment findings`")
     h["month"], d["month"] = h.date.str[:7], d.date.str[:7]
+    f = src / "flows.json"      # optional: tools/check_line_flows.py
+    flows = json.loads(f.read_text()) if f.exists() else None
     shutil.rmtree(dest, ignore_errors=True)
-    write(dest / "overview.json", overview(d, plants, gates, findings))
+    write(dest / "overview.json", overview(d, plants, gates, findings, flows))
     write(dest / "plants.json", plant_rows(d, plants, gates))
     write(dest / "siting.json", siting_rows(metrics, plants))
     series = dict(list(h.groupby("plant_id")))

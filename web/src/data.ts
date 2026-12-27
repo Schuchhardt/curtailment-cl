@@ -12,6 +12,14 @@ export interface Overview {
       ordered_gwh: number; injected_gwh: number; stated_available_gwh: number; physical_gwh: number;
       hours_with_day_ahead_sample: number; share_where_day_ahead_was_not_above_output: number | null };
     registry_hours_under_limiting_order: { hours: number; physical_over_stated_available: number } };
+  /** Mean day of each month, MW by hour, comparable plants in the registry. `low` and `high` bound the gap of the day, MWh. */
+  day: Record<string, { available: number[]; injected: number[]; low: number; high: number }>;
+  congestion: null | Record<"zero_price" | "registry", {
+    causes: Record<string, { plant_hours: number; gap_gwh: number; registry_gwh: number; south_price_mean: number | null; south_above_10_usd_share: number | null }>;
+    line_share: number; line_share_interval_90: [number, number]; lines_gwh: Record<string, number>;
+    months_gwh: Record<"system" | "line", Record<string, number>> }>;
+  flows: null | { line: string; days: number; line_hours: number; line_days: number; full_hours: number; full_median_mw: number;
+    one_circuit_out_hours: number; one_circuit_out_median_mw: number; system_hours: number; system_median_mw: number };
   reference: null | { days: string[]; plants: number;
     peak_check: { plant_months: number; output_above_reference_by_5pct: number };
     unrestricted: Errors & { midday: Errors } };
@@ -36,7 +44,8 @@ export interface PlantMonth {
 }
 type Column = (number | null)[];
 export interface Hourly { status: Column; inj: Column; av: Column; lo: Column; hi: Column; env: Column; reg: Column; price: Column;
-  /** Dispatch order in force and the available power it states, mean MW of the hour. */ ord: Column; say: Column }
+  /** Dispatch order in force and the available power it states, mean MW of the hour. */ ord: Column; say: Column;
+  /** Reason stated with the order, an index of WHY. */ why: Column }
 export interface Busbar {
   id: string; plants: number; days: number; from: string; to: string; whole_years: boolean; mean: number; free: number; cost: Record<string, number>;
   cost_8h_yesterday: number | null; stretch: number; days4: number; heat?: Record<string, Column>;
@@ -62,6 +71,10 @@ const plantFile = (id: number) => load<{ months: Record<string, PlantMonth>; hou
 export const plantMonths = (id: number) => plantFile(id).then((x) => x.months);
 export const hourly = (id: number, month: string) => plantFile(id).then((x) => x.hours[month]);
 
+export const WHY: [string, string][] = [
+  ["Sobra energía en el sistema", "Surplus in the system"], ["Línea o subestación al límite", "Line or substation at its limit"],
+  ["Seguridad", "Security"], ["Otro", "Other"],
+];
 /** Order of STATUS in curtailment_cl/dataset.py. */
 export const STATUS: [string, string][] = [
   ["Noche", "Night"],

@@ -95,7 +95,7 @@ curl "https://sipub.api.coordinador.cl/api/v2/recursos/demanda_sistema_real/?use
 | `lineas-transmision/v4/findByDate` | works | - | 1,741 | - |
 | `oferta-proyectada/v3/findAll` | needs parameter | startYear, endYear | HTTP 400 (2026-03-15) | Marked "No vigente" by CEN. |
 | `potencia-activa-reactiva-unidad/v4/findByDate` | works | startDate, endDate | 5,863,522 (2026-06-01 to 2026-06-30) | Candidate: SCADA power per unit, to check hourly generation. Very large. |
-| `potencia-transitada/v4/findByDate` | works | startDate, endDate | yes (2026-03-15) | Candidate: metered line flows, to test congestion. page=0 answers 502. |
+| `potencia-transitada/v4/findByDate` | works | startDate, endDate | yes (2026-03-15) | In use on sample days (tools/check_line_flows.py): metered line flows. Rows can repeat within a page. page=0 answers 502. |
 | `programas-mantenimiento-mayor/v4/findByDate` | works | startDate, endDate | 3 (2026-12-10) | Candidate: major maintenance per installation. |
 | `pronostico-centrales-pasada/v4/findByDate` | works | startDate, endDate | 13,664 (2026-12-10) | - |
 | `pronostico-erv/v4/findByDate` | empty | startDate, endDate | 0 (2026-12-10 to 2026-12-12) | Would be the official renewable forecast, but it is empty. Empty on 2025-06-10, 2026-03-15 and 2026-12-10/12. |

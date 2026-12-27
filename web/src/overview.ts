@@ -1,5 +1,5 @@
-import { monthlyBars } from "./chart";
-import { gwh, h, monthName, monthShort, num, pct, range, t, type Child } from "./dom";
+import { chart, column, linePath, monthlyBars, scale, ticks, yAxis } from "./chart";
+import { gwh, h, monthName, monthShort, num, pct, range, s, t, type Child } from "./dom";
 import { overview, type Contrast, type Overview } from "./data";
 
 export const badge = (ok: boolean) =>
@@ -76,6 +76,116 @@ function gates(o: Overview) {
       ]));
 }
 
+/** Mean day of one month: the dome is what the sun allowed, the solid part what was delivered. One scale for every month. */
+function dayDome(o: Overview, m: string, top: number) {
+  const d = o.day[m], gw = (v: number) => `${num(v / 1e3, 2)} GW`, hour = (i: number) => `${i}:00–${i + 1}:00`;
+  const sum = (c: number[]) => c.reduce((a, v) => a + v, 0) / 1e3;
+  const gap = sum(d.available) - sum(d.injected);
+  return chart({
+    title: t(`Un día medio de ${monthName(m)}, en GW`, `An average day in ${monthName(m)}, in GW`),
+    note: t(`${num(sum(d.available), 1)} GWh disponibles y ${num(sum(d.injected), 1)} inyectados. Diferencia: ${num(gap, 1)} GWh (banda: ${range(num(d.low / 1e3, 1), num(d.high / 1e3, 1))}).`,
+      `${num(sum(d.available), 1)} GWh available and ${num(sum(d.injected), 1)} injected. Difference: ${num(gap, 1)} GWh (band: ${range(num(d.low / 1e3, 1), num(d.high / 1e3, 1))}).`),
+    height: 330, count: 24, start: 12,
+    draw(w, height) {
+      const tk = ticks(0, top), y = scale(0, tk.at(-1)!, height - 30, 14), x = scale(5, 22, 34, w - 8);
+      const at = Array.from({ length: 24 }, (_, i) => i).filter((i) => i >= 5 && i < 22);
+      const pts = (c: number[]) => at.map((i) => [x(i + 0.5), y(c[i])] as const);
+      const area = (c: number[]) => `${linePath(pts(c))}L${x(21.5)} ${y(0)}L${x(5.5)} ${y(0)}Z`;
+      // Label where the difference is widest, away from the edges of the dome
+      const peak = [11, 12, 13, 14, 15].reduce((a, i) => (d.available[i] - d.injected[i] > d.available[a] - d.injected[a] ? i : a));
+      const mid = y(d.injected[peak]) - y(d.available[peak]);
+      return {
+        body: [
+          ...yAxis(tk, y, 34, w, (v) => num(v / 1e3, v % 1000 ? 1 : 0)),
+          s("path", { d: area(d.available), fill: "var(--sun)" }),
+          s("path", { d: area(d.injected), fill: "var(--deep)" }),
+          s("path", { class: "line", d: linePath(pts(d.available)), stroke: "var(--ink)" }),
+          mid > 30 ? s("text", { class: "direct on-sun", x: x(peak + 0.5), y: y((d.available[peak] + d.injected[peak]) / 2), dy: "0.32em", "text-anchor": "middle" }, t("Disponible, sin inyectar", "Available, not injected")) : null,
+          s("text", { class: "direct on-deep", x: x(13), y: y(0) - 16, "text-anchor": "middle" }, t("Inyectado", "Injected")),
+          ...[6, 9, 12, 15, 18, 21].map((k) => s("text", { class: "tick", x: x(k), y: height - 10, "text-anchor": "middle" }, `${k} h`)),
+        ].filter((e) => e !== null),
+        hit: (px) => Math.max(5, Math.min(21, Math.floor(5 + ((px - 34) / (w - 42)) * 17))),
+        mark: (i) => ({ x: x(i + 0.5), y: 50, el: s("g", {}, s("line", { class: "cross", x1: x(i + 0.5), x2: x(i + 0.5), y1: 14, y2: y(0) }),
+          ...[d.available[i], d.injected[i]].map((v) => s("circle", { class: "dot", cx: x(i + 0.5), cy: y(v), r: 4, fill: "var(--ink)" }))) }),
+      };
+    },
+    tip: (i) => ({ head: hour(i), rows: [
+      { color: "var(--sun)", label: t("Disponible estimado", "Estimated available"), value: gw(d.available[i]) },
+      { color: "var(--deep)", label: t("Inyectado", "Injected"), value: gw(d.injected[i]) }] }),
+    table: { head: [t("Hora", "Hour"), t("Disponible estimado, MW", "Estimated available, MW"), t("Inyectado, MW", "Injected, MW")],
+             rows: d.available.map((v, i) => [hour(i), num(v), num(d.injected[i])]) },
+  });
+}
+
+function dome(o: Overview): HTMLElement {
+  const months = Object.keys(o.day), top = Math.max(...months.flatMap((m) => [...o.day[m].available, ...o.day[m].injected]));
+  const box = h("div", {}), out = h("output", { for: "month" });
+  const show = (i: number) => { box.replaceChildren(dayDome(o, months[i], top)); out.value = monthName(months[i]); slider.setAttribute("aria-valuetext", monthName(months[i])); };
+  const slider = h("input", { id: "month", type: "range", min: 0, max: months.length - 1, step: 1, value: months.length - 1, input: () => show(+slider.value) });
+  show(months.length - 1);
+  return h("div", { class: "dome" }, box, h("div", { class: "scrub" }, h("label", { for: "month" }, t("Mueva el mes: ", "Move the month: "), out), slider));
+}
+
+const CAUSES = [["system", "Sobra energía en todo el sistema", "Surplus in the whole system"], ["line", "Una línea o subestación está al límite", "A line or substation is at its limit"]] as const;
+function congestion(o: Overview): Child {
+  const c = o.congestion;
+  if (!c) return false;
+  const Z = c.zero_price, R = c.registry, colors = { system: "var(--system)", line: "var(--line)" };
+  const months = o.months, of = (k: "system" | "line", m: string) => (Z.months_gwh[k][m] ?? 0) + (R.months_gwh[k][m] ?? 0);
+  const share = (x: typeof Z, name: string) => {
+    const line = x.line_share, [a, b] = x.line_share_interval_90;
+    return h("div", { class: "share" }, h("p", {}, name),
+      h("div", { class: "split", "aria-hidden": "true" }, h("i", { style: `flex:${1 - line};background:${colors.system}` }), h("i", { style: `flex:${line};background:${colors.line}` })),
+      h("p", { class: "note" }, t(`${pct(1 - line)} sistema, ${pct(line)} líneas (${range(pct(a), pct(b))})`, `${pct(1 - line)} system, ${pct(line)} lines (${range(pct(a), pct(b))})`)));
+  };
+  const price = (k: "system" | "line") => Z.causes[k]?.south_price_mean;
+  const lines = Object.entries(R.lines_gwh).slice(0, 5), most = lines[0]?.[1] ?? 1;
+  const all = months.map((m) => [of("system", m), of("line", m)]);
+  const tk = ticks(Math.min(0, ...all.map((v) => v.reduce((a, x) => a + Math.min(x, 0), 0))), Math.max(...all.map((v) => v.reduce((a, x) => a + Math.max(x, 0), 0))));
+  return h("section", { id: "causes" }, h("h2", {}, R.line_share < 0.5 && Z.line_share < 0.5 ? t("Cuando se limita a una planta, suele ser porque sobra energía", "When a plant is limited, it is mostly because of surplus energy") : t("Por qué se limita a las plantas", "Why plants are limited")),
+    h("p", { class: "lead" }, t(
+      "Cada orden que limita a una planta trae un motivo escrito por el Coordinador. Sumamos la brecha física de esas horas según ese motivo.",
+      "Every order that limits a plant carries a reason stated by the grid operator. This adds up the physical gap of those hours by that reason.")),
+    h("div", { class: "two" },
+      h("div", { class: "shares" }, h("ul", { class: "legend" }, CAUSES.map(([k, es, en]) => h("li", {}, h("i", { style: `--c:${colors[k]}` }), t(es, en)))),
+        share(R, t("Horas con registro de reducción", "Hours with a registry entry")), share(Z, t("Horas a precio cero, sin registro", "Zero-price hours, no entry")),
+        price("line") != null && price("system") != null && h("p", {}, t("El precio en Polpaico, al sur de esas líneas, lo confirma por otra vía. En las horas a precio cero en el norte valía ", "The price at Polpaico, south of those lines, confirms it from another source. In hours at zero price in the north it was "),
+          h("strong", {}, `${num(price("line"), 0)} USD/MWh`), t(" cuando el motivo era una línea y ", " when the reason was a line and "), h("strong", {}, `${num(price("system"), 1)} USD/MWh`), t(" cuando sobraba energía.", " when there was a surplus."))),
+      h("div", { class: "lines" }, h("h3", {}, t("Líneas y subestaciones citadas, GWh en horas con registro", "Lines and substations named, GWh in hours with an entry")),
+        lines.map(([name, v]) => h("div", {}, h("span", {}, name), h("b", {}, num(v)), h("i", { style: `width:${Math.max(1, (v / most) * 100)}%` }))))),
+    chart({
+      title: t("Brecha bajo una orden que limita, por motivo", "Gap under a limiting order, by reason"),
+      note: t(`GWh por mes, con y sin registro, sin el sesgo del modelo. La banda de cada mes es ancha: vea el gráfico siguiente.`, `GWh per month, with and without an entry, net of model bias. The band of each month is wide: see the next chart.`),
+      height: 280, count: months.length, legend: CAUSES.map(([k, es, en]) => ({ color: colors[k], label: t(es, en), kind: "bar" as const })),
+      draw(w, height) {
+        const x0 = 44, y = scale(tk[0], tk.at(-1)!, height - 38, 10), slot = (w - x0) / months.length, bw = Math.min(36, slot * 0.7), every = Math.ceil(26 / slot);
+        return {
+          body: [...yAxis(tk, y, x0, w, (v) => num(v)),
+            ...months.flatMap((_, i) => {
+              const x = x0 + slot * (i + 0.5) - bw / 2, [a, b] = all[i], base = a > 0 && b > 0 ? a : 0;
+              const lift = base ? 2 : 0;   // gap between the two parts
+              return [a ? column(x, bw, y(0), y(a), colors.system) : null, b && Math.abs(y(base + b) - y(base)) > lift ? column(x, bw, y(base) - lift, y(base + b), colors.line) : null];
+            }).filter((e) => e !== null),
+            ...months.flatMap((m, i) => [
+              i % every === 0 ? s("text", { class: "tick", x: x0 + slot * (i + 0.5), y: height - 20, "text-anchor": "middle" }, monthShort(m)) : null,
+              i === 0 || m.endsWith("-01") ? s("text", { class: "tick", x: x0 + slot * (i + 0.5), y: height - 5, "text-anchor": "middle" }, m.slice(0, 4)) : null,
+            ]).filter((e) => e !== null)],
+          hit: (x) => (x < x0 ? -1 : Math.min(months.length - 1, Math.floor((x - x0) / slot))),
+          mark: (i) => ({ x: x0 + slot * (i + 0.5), y: 40, el: s("rect", { class: "hover", x: x0 + slot * i, width: slot, y: 10, height: height - 48 }) }),
+        };
+      },
+      tip: (i) => ({ head: monthName(months[i]), rows: CAUSES.map(([k, es, en], j) => ({ color: colors[k], label: t(es, en), value: `${num(all[i][j], 1)} GWh` })) }),
+      table: { head: [t("Mes", "Month"), ...CAUSES.map(([, es, en]) => `${t(es, en)}, GWh`)], rows: months.map((m, i) => [monthName(m), ...all[i].map((v) => num(v, 1))]) },
+    }),
+    o.flows && h("div", { class: "aside" }, h("h3", {}, t("Que se cite una línea no siempre significa que esté llena", "A line being named does not always mean it is full")),
+      h("p", {}, t(
+        `En ${o.flows.line_days} días de muestra comparamos los medidores de la línea ${o.flows.line} con las órdenes que la citan. De ${num(o.flows.line_hours)} horas, en ${num(o.flows.full_hours)} iba cargada, con unos ${num(o.flows.full_median_mw)} MW en sus dos circuitos. En ${num(o.flows.one_circuit_out_hours)} uno de los dos circuitos marcaba cero y pasaban unos ${num(o.flows.one_circuit_out_median_mw)} MW.`,
+        `On ${o.flows.line_days} sample days we compared the meters of the ${o.flows.line} line with the orders that name it. Of ${num(o.flows.line_hours)} hours, in ${num(o.flows.full_hours)} it was loaded, with about ${num(o.flows.full_median_mw)} MW on its two circuits. In ${num(o.flows.one_circuit_out_hours)} one of the two circuits read zero and about ${num(o.flows.one_circuit_out_median_mw)} MW went through.`))),
+    h("p", { class: "note" }, t(
+      "El motivo es el que declara el Coordinador; aquí no se recalculan los flujos de la red. La brecha es la de este modelo, con sus límites. Los porcentajes llevan un intervalo de 90 %.",
+      "The reason is the one stated by the operator; network flows are not recomputed here. The gap is this model's, with its limits. Shares carry a 90 % interval.")));
+}
+
 function orders(r: Overview["orders"]): Child {
   if (!r) return false;
   const z = r.zero_price_without_registry, [a, b] = z.share_interval_90, share = z.share_where_day_ahead_was_not_above_output;
@@ -119,11 +229,10 @@ export async function overviewView(): Promise<Child[]> {
   const band = t("banda 5–95 %", "5–95 % band");
   const spans0 = C.low <= 0 && C.high >= 0;
   return [
-    h("h1", {}, t("¿Cuánta energía solar pudo entregar el norte de Chile?", "How much solar energy could northern Chile have delivered?")),
+    h("div", { class: "hero" }, h("div", { class: "intro" }, h("h1", {}, t("¿Cuánta energía solar pudo entregar el norte de Chile?", "How much solar energy could northern Chile have delivered?")),
     h("p", { class: "lead" }, t(
       `Este sitio estima con física y datos satelitales cuánta energía pudo entregar, hora a hora, cada una de ${o.plants} plantas solares de Antofagasta y Atacama. La compara con lo que inyectaron y con el registro oficial de reducciones del Coordinador Eléctrico Nacional; la diferencia es una brecha de medición y no dice nada sobre intenciones.`,
-      `This site uses physics and satellite data to estimate how much energy each of ${o.plants} solar plants in Antofagasta and Atacama could have delivered, hour by hour. It compares that with what they injected and with the grid operator's official curtailment registry; the difference is a measurement gap and says nothing about intent.`)),
-    gateBanner(o),
+      `This site uses physics and satellite data to estimate how much energy each of ${o.plants} solar plants in Antofagasta and Atacama could have delivered, hour by hour. It compares that with what they injected and with the grid operator's official curtailment registry; the difference is a measurement gap and says nothing about intent.`)), gateBanner(o)), dome(o)),
     h("section", {}, h("h2", {}, t(`Cifras, ${range(from, to)}`, `Figures, ${range(from, to)}`)),
       h("dl", { class: "figures main" },
         figure(t("Registro oficial", "Official registry"), gwh(S.registry), "GWh", null,
@@ -141,6 +250,7 @@ export async function overviewView(): Promise<Child[]> {
       h("p", { class: "note" }, t(
         "Las brechas descuentan el sesgo que el modelo muestra en horas normales. La banda de estas cifras es un intervalo de 90 % obtenido al remuestrear semanas. No cubre un error sistemático en los mediodías de verano, donde casi no hay horas normales con que comprobar el modelo.",
         "Gaps are net of the bias the model shows in normal hours. The band of these figures is a 90 % interval from resampling weeks. It does not cover a systematic error at summer middays, when there are almost no normal hours to check the model against."))),
+    congestion(o),
     h("section", { class: "charts" },
       monthlyBars({
         title: t("Registro oficial y brecha física por mes", "Official registry and physical gap by month"),

@@ -8,10 +8,11 @@ mcp/dist/
 .pytest_cache/
 .ruff_cache/
 node_modules/
-# The repository is public. The dataset and the findings are released only after the Coordinador was offered a review.
+# Built locally. What the public viewer shows is versioned as web/data.tar.gz; the hourly dataset is not published yet.
 data/hourly/
 data/plants.*
 data/gates.json
 data/findings.json
+data/flows.json
 dist/
 dist-notes.md

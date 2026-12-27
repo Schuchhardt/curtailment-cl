@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
-from ..config import RAW, REGIONS, ROOT
+from ..config import RAW, REGIONS, ROOT, SOUTH_BUSBAR
 from .cen import CenClient
 
 MONTH_ES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre",
@@ -202,7 +202,7 @@ def everything(month, with_forecast=True):
     registry(month)
     irradiance(cells, month)
     weather(sorted({weather_cell(*c) for c in cells}), month)
-    marginal_cost(month, sorted(set(BUSBARS.values())))
+    marginal_cost(month, sorted({*BUSBARS.values(), SOUTH_BUSBAR}))
     orders(month)
     if with_forecast:
         forecast(month)

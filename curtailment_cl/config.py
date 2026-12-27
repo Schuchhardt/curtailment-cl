@@ -28,6 +28,8 @@ REDUCED_DAYS, REDUCED_RATIO = 15, 0.75   # partial outage: 15-day max output bel
 # Dispatch instructions: an order limits a plant when it is under this share of the available power it states, and at least
 # this many MW under it. It stops counting when no newer order arrives in ORDER_TTL minutes.
 ORDER_BELOW, ORDER_MARGIN_MW, ORDER_TTL = 0.95, 1.0, 120
+# Busbar south of the lines that leave the north. Its price against the plant's own tells a full line from a system-wide surplus
+SOUTH_BUSBAR = "POLPAICO______500"
 
 # Gate 1: Norma Tecnica (CNE), art. 2-93, 48 h solar forecast limits, % of capacity
 LIMITS = {"rmse": 11.0, "mae": 7.0, "bias": 4.0}

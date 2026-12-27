@@ -98,6 +98,18 @@ This source was found after the gates were defined, so it is not a gate and does
 is reported by the plants and reads high when they run freely; an order can also be due to reserves or to the local network; battery orders
 (`SAE`) are left out.
 
+### Reason of each order
+
+The same instructions carry the reason that the Coordinador gives for them (`zona_desaclope`): a pro-rata reduction of the whole system, a
+line or substation at its limit, or security. `order_zone` keeps the reason in force for most of the hour, and `findings.congestion` splits
+the gap under a limiting order by it, with a 90 % interval from resampling weeks.
+
+- **Check with prices.** The marginal cost at Polpaico 500 kV, south of the northern lines, takes no part in the split. It should be well
+  above zero when a line is the reason, and near zero when the whole system has a surplus.
+- **Check with meters.** `tools/check_line_flows.py` reads the metered flow of the Nueva Pan de Azúcar - Polpaico line on sample days. It
+  separates hours in which the line was loaded from hours in which one of its two circuits read zero. It describes the sample only.
+- The reason is the operator's statement. Network flows are not recomputed, and the split says nothing about hours without an order.
+
 ## Known limits
 
 - **What gate 1 cannot see.** An error of 8 % in energy is only 3 to 4 % of capacity in the hours tested, so it passes. Gate 3 would also

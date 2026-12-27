@@ -1,5 +1,6 @@
 import gzip
 
+import pandas as pd
 import pytest
 
 from curtailment_cl import instructions
@@ -35,6 +36,14 @@ def test_orders_become_hours(day):
 def test_orders_expire(day):
     assert day.loc[13, "ordered_mw"] == 80
     assert day.loc[[9, 14, 24], "ordered_mw"].isna().all()   # before the first order, and two hours after the last
+
+
+def test_reason_of_the_order(day):
+    assert day.loc[10, "order_zone"] == "Prorrata Generalizada costo SEN 0"
+    assert day.loc[[9, 14, 24], "order_zone"].eq("").all()
+    zones = pd.Series(["Prorrata Generalizada costo SEN 0", "LT 500 kV Nueva Pan de Azúcar - Polpaico", "S/E Calama 220/110 kV",
+                       "Consigna Máxima de Seguridad", "0", "", None])
+    assert instructions.cause(zones).tolist() == ["system", "line", "line", "security", "other", "none", "none"]
 
 
 def test_month_without_orders(tmp_path, monkeypatch):

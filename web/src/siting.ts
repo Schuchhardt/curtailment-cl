@@ -138,13 +138,13 @@ export async function sitingView(asked?: string): Promise<Child[]> {
   drawRanking();
   drawDetail();
   return [
-    h("h1", {}, t("Dónde y cuándo la energía cuesta casi cero", "Where and when energy costs almost nothing")),
+    h("div", { class: "hero" }, h("h1", {}, t("Dónde y cuándo la energía cuesta casi cero", "Where and when energy costs almost nothing")),
     h("p", { class: "lead" }, t("Para quien puede elegir la barra y las horas de consumo: baterías, hidrógeno, bombeo, cómputo. Usa el costo marginal real publicado por el Coordinador, no la estimación física.",
       "For anyone who can choose the busbar and the hours of use: batteries, hydrogen, pumping, computing. It uses the real marginal cost published by the grid operator, not the physical estimate.")),
     h("div", { class: "filters" },
       h("div", { class: "grow" }, h("label", { for: "hours" }, t("Horas de operación al día: ", "Hours of operation a day: "), out), slider),
       h("div", {}, h("label", { for: "mw" }, t("Potencia, MW", "Power, MW")), power),
-      h("div", {}, h("label", { for: "order" }, t("Ordenar por", "Sort by")), order)),
+      h("div", {}, h("label", { for: "order" }, t("Ordenar por", "Sort by")), order))),
     h("section", {}, h("h2", {}, t("Ranking de barras", "Busbar ranking")), note, ranking),
     detail,
     h("p", { class: "note" }, t("Solo energía a costo marginal: no incluye peajes, potencia, servicios complementarios ni impuestos, y un consumo grande movería el precio. Salvo donde se indica, supone que se conocen de antemano las horas más baratas de cada día. Es historia, no pronóstico.",

@@ -176,7 +176,7 @@ tool(
     const rows = await query(
       `SELECT date, hour::INTEGER AS hour, strftime(time_utc, '%Y-%m-%dT%H:%MZ') AS end_utc, status,
          ${["injected_mwh", "available_mwh", "available_low_mwh", "available_high_mwh", "envelope_mwh", "model_envelope_mwh", "registry_mwh", "forecast_mwh", "price_usd_mwh", "ordered_mw", "stated_available_mw", "limited_share"].map((c) => number(c)).join(", ")},
-         ${number("ghi", 0)}
+         ${number("ghi", 0)}, order_zone::VARCHAR AS order_zone
        ${from} ORDER BY time_utc LIMIT $limit`,
       { ...values, limit: a.limit },
     );
@@ -188,7 +188,7 @@ tool(
       ...table(rows),
       notes: [
         "envelope_mwh is an independent empirical estimate, for comparison. forecast_mwh is null where no day-ahead programme was available.",
-        "ordered_mw and stated_available_mw come from the operator's dispatch instructions (null: no order in the last two hours). limited_share is the part of the hour with an order below the stated available power. The estimate does not use them.",
+        "ordered_mw and stated_available_mw come from the operator's dispatch instructions (null: no order in the last two hours). limited_share is the part of the hour with an order below the stated available power. order_zone is the reason the operator states with the order. The estimate uses none of them.",
         ...plantCaveats(plant),
       ],
       ...gateStatus(),

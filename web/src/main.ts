@@ -1,3 +1,5 @@
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/outfit/wght.css";
 import "./style.css";
 import { getLang, h, setLang, t, type Child } from "./dom";
 import { overviewView } from "./overview";
@@ -13,8 +15,9 @@ const routes: Record<string, { label: () => string; view: (...a: string[]) => Pr
 };
 const main = h("main", { id: "main", tabindex: -1 });
 const bar = h("header", { class: "top" });
+const foot = h("footer", { class: "foot" });
 const skip = h("a", { class: "skip", href: "#main", click: (e: Event) => { e.preventDefault(); main.focus(); } });
-document.getElementById("app")!.append(skip, bar, main);
+document.getElementById("app")!.append(skip, bar, main, foot);
 
 let shown = 0;
 async function render(moved = false) {
@@ -28,6 +31,8 @@ async function render(moved = false) {
     h("nav", { "aria-label": t("Secciones", "Sections") }, Object.entries(routes).map(([k, r]) =>
       h("a", { href: `#/${k}`, "aria-current": k === key ? "page" : null }, r.label()))),
     h("button", { id: "lang", lang: other, click: () => { setLang(other); void render().then(() => document.getElementById("lang")?.focus()); } }, other === "en" ? "English" : "Español")));
+  foot.replaceChildren(h("div", {}, h("p", {}, t("Proyecto independiente y de código abierto. No tiene relación con el Coordinador Eléctrico Nacional.", "Independent, open-source project. Not affiliated with the Coordinador Eléctrico Nacional.")),
+    h("p", {}, h("a", { href: "https://github.com/Schuchhardt/curtailment-cl" }, t("Código y método en GitHub", "Code and method on GitHub")), t(". Datos: Coordinador, Open-Meteo y NASA POWER.", ". Data: Coordinador, Open-Meteo and NASA POWER."))));
   main.setAttribute("aria-busy", "true");
   let content: Child[];
   try {
