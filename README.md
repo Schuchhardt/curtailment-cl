@@ -104,9 +104,18 @@ Deben reportarse por separado. Sumarlas mezcla dos fenómenos.
 
 ### Pendiente
 
-- [ ] Conseguir el pronóstico ERV histórico completo. Donde el registro es positivo se reconstruye como generación + registro; falta para el resto de las horas.
+- [ ] Descargar el pronóstico ERV histórico por la API del SIP (fuente ya validada, ver abajo). Hoy, donde el registro es positivo, se reconstruye como generación + registro.
 - [ ] Conseguir los períodos de prorrata por central (Movimiento de Centrales).
-- [ ] Solicitar la API key del SIP en <https://portal.api.coordinador.cl> ([manual](https://www.coordinador.cl/wp-content/uploads/2024/03/Manual_Uso_Portal_Desarrollador-v1.1.pdf)).
+- [x] API key del SIP: se obtiene en <https://portal.api.coordinador.cl> ([manual](https://www.coordinador.cl/wp-content/uploads/2024/03/Manual_Uso_Portal_Desarrollador-v1.1.pdf)) y va en `.env` (ver `.env.example`).
+
+### Pronóstico histórico por la API
+
+`GET https://sipub.api.coordinador.cl/generacion-programada-pcp/v4/findByDate` entrega `capacidad_disponible_mw`, que es el mismo pronóstico de la hoja `ERV` del Programa Diario: 358 de 358 pares central-hora coinciden dentro de 1 % (1 de febrero de 2026, horas 13 y 14, solares y eólicas). También responde para marzo de 2026.
+
+- `fecha_hora` marca el inicio de la hora: `12:00` es la hora 13 del Programa Diario.
+- Los filtros por central que probamos (`idCentral`, `id_central`, `llave_gen`, `llaveGen`) se ignoran sin error. En `generacion-real/v3` `idCentral` sí funciona.
+- La respuesta viene ordenada por hora, con unas 1.750 filas por hora y varios días de horizonte. Con `limit=5000`, las horas de sol del primer día están en las páginas 3 a 8; con `limit=20000` respondió 502.
+- A 60 consultas por hora, un mes toma unas 3 horas.
 - [ ] Completar la revisión de literatura. Una búsqueda rápida no encontró un trabajo equivalente, pero no es concluyente.
 
 ## Reproducir las comprobaciones
