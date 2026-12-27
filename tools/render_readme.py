@@ -1,4 +1,4 @@
-"""Write the results block of README.md from data/gates.json and data/siting.json, so that no figure is typed by hand.
+"""Write the results block of README.md from data/gates.json and the zone errors in data/findings.json, so that no figure is typed by hand.
 Only validation figures: the comparison with the registry is a finding and is not published here."""
 import json
 import re
@@ -11,6 +11,10 @@ from curtailment_cl.gates import within
 ROOT = Path(__file__).resolve().parent.parent
 g = json.loads((ROOT / "data" / "gates.json").read_text())
 months = sorted(g["gate1"]["months"])
+zones = json.loads((ROOT / "data" / "findings.json").read_text())["zones"]
+NAMES = {"norte_grande": ("Norte Grande (Arica a Antofagasta)", "Far north (Arica to Antofagasta)"),
+         "norte_chico": ("Norte Chico (Atacama y Coquimbo)", "Near north (Atacama and Coquimbo)"),
+         "centro": ("Centro (Valparaíso a Maule)", "Centre (Valparaíso to Maule)"), "sur": ("Sur (Ñuble a Los Ríos)", "South (Ñuble to Los Ríos)")}
 f, m, g1 = g["gate1"]["fleet"], g["gate1"]["fleet_midday"], g["gate1"]
 g2, passed = g["gate2"]["fleet"], [g[f"gate{i}"]["pass"] for i in range(1, 5)]
 plants = len(pd.read_parquet(ROOT / "data" / "plants.parquet"))
@@ -46,7 +50,8 @@ def block(es):
         head = (f"**{plants} centrales, {n(capacity, es)} GW, {months[0]} a {months[-1]}.** En las horas sin restricción, el modelo reproduce la "
                 f"generación de la flota con un error medio de {n(f['mae'], es)} % de la capacidad.")
         t = ["| Error en horas sin restricción, % de la capacidad | Horas | RMSE | MAE | Sesgo |", "|---|---|---|---|---|",
-             "| Límite | | 11,0 | 7,0 | ±4,0 |", row("Flota", f), row("Flota, solo mediodía (horas 11 a 16)", m)]
+             "| Límite | | 11,0 | 7,0 | ±4,0 |", row("Flota", f), row("Flota, solo mediodía (horas 11 a 16)", m),
+             *[row(f"{NAMES[z][0]}: {v['plants']} centrales", v["error"]) for z, v in zones.items()]]
         tail = [(f"Una central suelta se equivoca más: MAE mediano de {n(g1['median_plant_mae'], es)} %. "
                 f"{g1['plants_passed']} de {g1['plants_tested']} cumplen los tres límites por sí solas."), "",
                 "| Compuerta | Resultado |", "|---|---|",
@@ -60,7 +65,8 @@ def block(es):
         head = (f"**{plants} plants, {n(capacity, es)} GW, {months[0]} to {months[-1]}.** In unrestricted hours the model reproduces fleet "
                 f"generation with a mean error of {n(f['mae'], es)} % of capacity.")
         t = ["| Error in unrestricted hours, % of capacity | Hours | RMSE | MAE | Bias |", "|---|---|---|---|---|",
-             "| Limit | | 11.0 | 7.0 | ±4.0 |", row("Fleet", f), row("Fleet, midday only (hours 11 to 16)", m)]
+             "| Limit | | 11.0 | 7.0 | ±4.0 |", row("Fleet", f), row("Fleet, midday only (hours 11 to 16)", m),
+             *[row(f"{NAMES[z][1]}: {v['plants']} plants", v["error"]) for z, v in zones.items()]]
         tail = [(f"A single plant does worse: median MAE of {n(g1['median_plant_mae'], es)} %. "
                 f"{g1['plants_passed']} of {g1['plants_tested']} meet the three limits on their own."), "",
                 "| Gate | Result |", "|---|---|",

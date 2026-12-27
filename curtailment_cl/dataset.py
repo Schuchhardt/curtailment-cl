@@ -117,14 +117,15 @@ def one_plant(p, months, registry, forecast):
     d["available_low_mwh"] = (d.available_mwh + q[0]).clip(0, cap).where(d.available_mwh > 0, 0)
     d["available_high_mwh"] = (d.available_mwh + q[1]).clip(0, cap).where(d.available_mwh > 0, 0)
     d.insert(0, "plant_id", p["plant_id"])
-    info = {"plant_id": p["plant_id"], "observed_capacity_mw": round(cap, 3), **design, "unrestricted_hours": len(e), "rmse": (e**2).mean() ** 0.5,
+    info = {"plant_id": p["plant_id"], "observed_capacity_mw": round(cap, 3), **design, "band_low_mwh": q[0], "band_high_mwh": q[1],
+            "unrestricted_hours": len(e), "rmse": (e**2).mean() ** 0.5,
             "mae": e.abs().mean(), "bias": e.mean()}
     return d.rename_axis("time_utc").reset_index(), info
 
 
 def build(months, workers=4):
     warnings.filterwarnings("ignore")
-    plants = parse.northern_plants()
+    plants = parse.solar_plants()
     with ProcessPoolExecutor(workers) as pool:
         gens = list(pool.map(parse.read_generation, [RAW / f"generation_{m}.csv" for m in months]))
         regs = list(pool.map(parse.read_registry, [RAW / f"registry_{m}.xlsx" for m in months]))
@@ -157,7 +158,7 @@ def build(months, workers=4):
         raise RuntimeError(f"no rows for {sorted(absent)}")
     info = pd.DataFrame([x[1] for x in done])
     missing += [n for i, n in zip(plants.plant_id, plants.name) if i not in set(info.plant_id) and n not in missing]
-    missing += [f"{n} (no coordinates)" for n in parse.northern_plants(located=False).get("name", [])]
+    missing += [f"{n} (no coordinates)" for n in parse.solar_plants(located=False).get("name", [])]
     plants = plants.merge(info, on="plant_id", how="inner")
     plants["storage_coupled"] = plants.plant_id.isin(parse.OVERRIDES["storage_coupled"])
     plants["busbar_code"] = plants.busbar.map(parse.BUSBARS)

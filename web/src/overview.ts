@@ -1,4 +1,4 @@
-import { chart, column, linePath, monthlyBars, scale, ticks, yAxis } from "./chart";
+import { chart, column, linePath, monthlyBars, scale, table, ticks, yAxis } from "./chart";
 import { gwh, h, monthName, monthShort, num, pct, range, s, t, type Child } from "./dom";
 import { overview, type Contrast, type Overview } from "./data";
 
@@ -186,6 +186,27 @@ function congestion(o: Overview): Child {
       "The reason is the one stated by the operator; network flows are not recomputed here. The gap is this model's, with its limits. Shares carry a 90 % interval.")));
 }
 
+const ZONES: Record<string, [es: string, en: string, regions: string]> = {
+  norte_grande: ["Norte Grande", "Far north", "Arica y Parinacota, Tarapacá, Antofagasta"], norte_chico: ["Norte Chico", "Near north", "Atacama, Coquimbo"],
+  centro: ["Centro", "Centre", "Valparaíso, Metropolitana, O’Higgins, Maule"], sur: ["Sur", "South", "Ñuble, Biobío, Araucanía, Los Ríos"],
+};
+function zones(o: Overview): Child {
+  const L = o.limits, rows = Object.entries(o.zones);
+  const mark = (ok: boolean) => h("span", { class: ok ? "ok" : "no", role: "img", "aria-label": ok ? t("cumple", "met") : t("no cumple", "not met") }, ok ? "✓" : "✕");
+  const e = (v: number, lim: number) => h("span", {}, mark(Math.abs(v) <= lim), ` ${num(v, 1)} %`);
+  const gap = (g?: { gap_gwh: number; interval_90_gwh: [number, number] }) => (g ? [h("b", {}, num(g.gap_gwh)), ` (${range(num(g.interval_90_gwh[0]), num(g.interval_90_gwh[1]))})`] : "–");
+  return h("section", { id: "zones" }, h("h2", {}, t("Zona por zona", "Zone by zone")),
+    h("p", {}, t("Un error hacia arriba en una zona puede compensar otro hacia abajo en otra, así que el total no basta. Estos son los mismos cálculos para cada zona, con los mismos límites.",
+      "An error upwards in one zone can offset one downwards in another, so the total is not enough. These are the same calculations for each zone, with the same limits.")),
+    table(t("Resultados por zona", "Results by zone"), [t("Zona", "Zone"), t("Plantas", "Plants"), "GW", t("Error medio (MAE)", "Mean error (MAE)"), t("Sesgo", "Bias"), t("Meses dentro del límite", "Months within limits"),
+      t("Registro, GWh", "Registry, GWh"), t("Brecha física en esas horas, GWh", "Physical gap in those hours, GWh"), t("Brecha sin registro, GWh", "Gap without entry, GWh"), t("Plantas de control, GWh", "Control plants, GWh")],
+      rows.map(([k, z]) => [h("span", {}, h("b", {}, t(ZONES[k][0], ZONES[k][1])), h("small", {}, ` ${ZONES[k][2]}`)), num(z.plants), num(z.capacity_mw / 1e3, 1), e(z.error.mae, L.mae), e(z.error.bias, L.bias),
+        h("span", {}, mark(!z.months_outside.length), ` ${z.months - z.months_outside.length} / ${z.months}`), z.registry_hours ? num(z.registry_hours.registry_gwh) : "–",
+        gap(z.registry_hours && { gap_gwh: z.registry_hours.physical_gap_bias_corrected_gwh, interval_90_gwh: z.registry_hours.interval_90_gwh }), gap(z.gap.curtailable), gap(z.gap.placebo)])),
+    h("p", { class: "note" }, t("Error de la flota de cada zona en horas sin restricción, en % de su capacidad. Entre paréntesis, intervalos de 90 %. Las brechas descuentan el sesgo de su propia zona, por eso no suman exactamente el total.",
+      "Error of each zone's fleet in unrestricted hours, % of its capacity. In brackets, 90 % intervals. Gaps are net of their own zone's bias, so they do not add up exactly to the total.")));
+}
+
 function orders(r: Overview["orders"]): Child {
   if (!r) return false;
   const z = r.zero_price_without_registry, [a, b] = z.share_interval_90, share = z.share_where_day_ahead_was_not_above_output;
@@ -229,10 +250,10 @@ export async function overviewView(): Promise<Child[]> {
   const band = t("banda 5–95 %", "5–95 % band");
   const spans0 = C.low <= 0 && C.high >= 0;
   return [
-    h("div", { class: "hero" }, h("div", { class: "intro" }, h("h1", {}, t("¿Cuánta energía solar pudo entregar el norte de Chile?", "How much solar energy could northern Chile have delivered?")),
+    h("div", { class: "hero" }, h("div", { class: "intro" }, h("h1", {}, t("¿Cuánta energía solar pudo entregar Chile?", "How much solar energy could Chile have delivered?")),
     h("p", { class: "lead" }, t(
-      `Este sitio estima con física y datos satelitales cuánta energía pudo entregar, hora a hora, cada una de ${o.plants} plantas solares de Antofagasta y Atacama. La compara con lo que inyectaron y con el registro oficial de reducciones del Coordinador Eléctrico Nacional; la diferencia es una brecha de medición y no dice nada sobre intenciones.`,
-      `This site uses physics and satellite data to estimate how much energy each of ${o.plants} solar plants in Antofagasta and Atacama could have delivered, hour by hour. It compares that with what they injected and with the grid operator's official curtailment registry; the difference is a measurement gap and says nothing about intent.`)), gateBanner(o)), dome(o)),
+      `Este sitio estima con física y datos satelitales cuánta energía pudo entregar, hora a hora, cada una de ${o.plants} plantas solares, de Arica a Los Ríos. La compara con lo que inyectaron y con el registro oficial de reducciones del Coordinador Eléctrico Nacional; la diferencia es una brecha de medición y no dice nada sobre intenciones.`,
+      `This site uses physics and satellite data to estimate how much energy each of ${o.plants} solar plants, from Arica to Los Ríos, could have delivered, hour by hour. It compares that with what they injected and with the grid operator's official curtailment registry; the difference is a measurement gap and says nothing about intent.`)), gateBanner(o)), dome(o)),
     h("section", {}, h("h2", {}, t(`Cifras, ${range(from, to)}`, `Figures, ${range(from, to)}`)),
       h("dl", { class: "figures main" },
         figure(t("Registro oficial", "Official registry"), gwh(S.registry), "GWh", null,
@@ -250,6 +271,7 @@ export async function overviewView(): Promise<Child[]> {
       h("p", { class: "note" }, t(
         "Las brechas descuentan el sesgo que el modelo muestra en horas normales. La banda de estas cifras es un intervalo de 90 % obtenido al remuestrear semanas. No cubre un error sistemático en los mediodías de verano, donde casi no hay horas normales con que comprobar el modelo.",
         "Gaps are net of the bias the model shows in normal hours. The band of these figures is a 90 % interval from resampling weeks. It does not cover a systematic error at summer middays, when there are almost no normal hours to check the model against."))),
+    zones(o),
     congestion(o),
     h("section", { class: "charts" },
       monthlyBars({

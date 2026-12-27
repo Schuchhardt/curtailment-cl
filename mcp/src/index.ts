@@ -20,7 +20,7 @@ const server = new McpServer(
   { name: "curtailment-cl", version: "0.1.0" },
   {
     instructions:
-      "Independent hourly estimate of available solar energy for plants in Antofagasta and Atacama (Chile), next to the official " +
+      "Independent hourly estimate of available solar energy for plants all over Chile, next to the official " +
       "reduction registry of the Coordinador Electrico Nacional. Start with list_plants to get plant ids. Always report available " +
       "energy with its low-high band and the gate status; unless all_gates_pass is true, call available minus injected a physical " +
       "gap, not curtailment. Dates are local (America/Santiago); hours are 1-24, hour-ending. Energy in MWh, prices in USD/MWh.",

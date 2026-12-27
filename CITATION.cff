@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: If you use this dataset or software, please cite it as below.
-title: "curtailment-cl: independent hourly estimate of available solar energy in northern Chile"
+title: "curtailment-cl: independent hourly estimate of available solar energy in Chile"
 type: dataset
 authors:
   - family-names: Schuchhardt

@@ -13,7 +13,7 @@ import numpy as np
 import openpyxl
 import pandas as pd
 
-from ..config import RAW, REGIONS, TZ
+from ..config import RAW, TZ, ZONES
 from .fetch import BUSBARS
 
 OVERRIDES = json.loads((Path(__file__).resolve().parent.parent / "overrides.json").read_text())
@@ -39,16 +39,23 @@ def number(s):
     return float((s or "0").replace(".", "").replace(",", "."))
 
 
+def position(c):
+    """(latitude, longitude) of a plant. overrides.json replaces a few that the catalogue has wrong or does not have; null: unknown."""
+    return OVERRIDES["position"].get(str(c["id"]), (c["latitud"], c["longitud"])) or (None, None)
+
+
 @lru_cache
-def northern_plants(regions=REGIONS, located=True):
-    """Solar plants in operation. Those without coordinates in the catalogue cannot be estimated: located=False lists them."""
+def solar_plants(located=True):
+    """Solar plants in operation. Those without a usable position cannot be estimated: located=False lists them."""
     d = json.loads((RAW / "plants.json").read_text())
     rows = [{"plant_id": c["id"], "name": c["nombre"], "region": c["region_nombre"], "commune": c["comuna_nombre"],
-             "lat": c["latitud"], "lon": c["longitud"], "net_capacity_mw": c["potencia_maxima"],
+             "lat": position(c)[0], "lon": position(c)[1], "net_capacity_mw": c["potencia_maxima"],
              "owner": c["propietario_nombre"]}
-            for c in d if c["tipo_central_nombre"] == "Solares" and c.get("region_nombre") in regions
-            and bool(c["latitud"]) == located and c["estado"] == "EN_OPERACION" and str(c["id"]) not in OVERRIDES["excluded"]]
-    return pd.DataFrame(rows).sort_values("plant_id").reset_index(drop=True)
+            for c in d if c["tipo_central_nombre"] == "Solares" and c.get("region_nombre")
+            and bool(position(c)[0]) == located and c["estado"] == "EN_OPERACION" and str(c["id"]) not in OVERRIDES["excluded"]]
+    d = pd.DataFrame(rows).sort_values("plant_id").reset_index(drop=True)
+    d["zone"] = d.region.map({r: z for z, regions in ZONES.items() for r in regions})
+    return d
 
 
 def read_generation(path):
@@ -57,7 +64,11 @@ def read_generation(path):
     with open(path, encoding="utf-8-sig") as f:
         for r in csv.DictReader(f, delimiter=";"):
             if r["Tipo"] == "Solar":
-                out.setdefault(r["Llave"], {})[r["Fecha"][:10]] = [number(r[f"Hora {h}"]) for h in range(1, 25)]
+                name = r["Llave"].removesuffix(" [EN_REVISION]")
+                name = OVERRIDES["generation_alias"].get(name, name)        # renamed during a month: both parts are added
+                v, days = [number(r[f"Hora {h}"]) for h in range(1, 25)], out.setdefault(name, {})
+                day = r["Fecha"][:10]
+                days[day] = [x + y for x, y in zip(days[day], v)] if day in days else v
     return out
 
 

@@ -65,7 +65,7 @@ class CenClient:
 
     def marginal_cost(self, busbar, start, end):
         """15-minute real marginal cost of one busbar. busbar is the 17-character code, e.g. CARDONES______220."""
-        return list(self.pages("costo-marginal-real/v4/findByDate", startDate=start, endDate=end, bar_transf=busbar))
+        return list(self.pages("costo-marginal-real/v4/findByDate", limit=20000, startDate=start, endDate=end, bar_transf=busbar))
 
     def day_ahead(self, day):
         """Day-ahead programme for one day, all plants, 05:00 to 22:59.

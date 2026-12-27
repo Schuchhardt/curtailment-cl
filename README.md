@@ -1,6 +1,6 @@
 # curtailment-cl
 
-**Cuánta energía solar pudo generar cada central del norte de Chile, hora a hora, calculado desde la física y contrastado con el registro oficial de reducciones.** [English below](#english)
+**Cuánta energía solar pudo generar cada central solar de Chile, hora a hora, calculado desde la física y contrastado con el registro oficial de reducciones.** [English below](#english)
 
 <!-- results:es:start -->
 **101 centrales, 6,9 GW, 2025-04 a 2026-11.** En las horas sin restricción, el modelo reproduce la generación de la flota con un error medio de 3,2 % de la capacidad.
@@ -74,6 +74,7 @@ La descarga se guarda en `data/raw/` y se retoma si se corta. Lo más lento es e
 ## Limitaciones
 
 - **Por central el modelo es bastante menos preciso que por flota.** Mira el error de la central antes de usar su cifra.
+- **El satélite se equivoca más con nubes parciales**, frecuentes del centro al sur. El visor muestra el error de cada zona por separado.
 - **Las centrales con batería** se publican marcadas y quedan fuera de las compuertas 3 y 4.
 - **En verano a mediodía casi no hay horas sin restricción** con que comprobar la estimación.
 - **Una brecha con precio cero puede tener otras causas:** decisión de la central, límite local de red, pruebas o una falla corta. Las instrucciones de despacho que publica el Coordinador muestran cuándo había una orden de limitar, no siempre por qué.
@@ -108,7 +109,7 @@ El trabajo previo, central por central, está en [fases 0 y 1](docs/FASES_0_Y_1.
 
 **Try it without a key:** run the commands under "Probar sin key, con la muestra". They load a dozen test plants whose sun and prices are real and whose energy and registry are made up.
 
-**How much solar energy each plant in northern Chile could have generated, hour by hour, computed from physics and compared with the official curtailment registry.**
+**How much solar energy each solar plant in Chile could have generated, hour by hour, computed from physics and compared with the official curtailment registry.**
 
 <!-- results:en:start -->
 **101 plants, 6.9 GW, 2025-04 to 2026-11.** In unrestricted hours the model reproduces fleet generation with a mean error of 3.2 % of capacity.
@@ -135,7 +136,7 @@ A single plant does worse: median MAE of 6.7 %. 49 of 101 meet the three limits 
 
 **Use it.** [Web viewer](web/README.md), [MCP server](mcp/README.md), [catalogue of the grid operator's APIs](docs/API_CATALOGUE.md), and `data/siting.json` for where and when energy costs close to nothing. To rebuild everything, follow the commands above; you need a free API key from the [Coordinador's portal](https://portal.api.coordinador.cl).
 
-**Limitations.** Accuracy per plant is well below fleet accuracy, so read each plant's own error first. Plants with batteries are flagged and left out of gates 3 and 4. In summer there are almost no unrestricted midday hours to check against. A gap at zero price may have causes other than curtailment. The official registry is the day-ahead forecast minus generation, so it inherits that forecast's error.
+**Limitations.** Accuracy per plant is well below fleet accuracy, so read each plant's own error first. The satellite is less accurate under broken cloud, common from the centre to the south, so the viewer shows the error of each zone. Plants with batteries are flagged and left out of gates 3 and 4. In summer there are almost no unrestricted midday hours to check against. A gap at zero price may have causes other than curtailment. The official registry is the day-ahead forecast minus generation, so it inherits that forecast's error.
 
 **Public viewer: <https://curtailment-cl.vercel.app>.** It shows the figures with their bands and the four gates. This is an independent project, not affiliated with the grid operator, which is invited to review and correct it. The hourly Parquet dataset is not published as a release yet.
 

@@ -2,8 +2,8 @@
 import numpy as np
 import pandas as pd
 
-from .config import FLEET_SHARE, REDUCED_RATIO
-from .gates import draw_days, join, score, within
+from .config import FLEET_SHARE, NORTH_OF, REDUCED_RATIO, ZONES
+from .gates import draw_days, gate1, gate3, join, score, within
 from .instructions import cause
 
 
@@ -191,7 +191,7 @@ def congestion(d, n=1000):
         share = np.quantile(s[:, 1] / s.sum(1), [0.05, 0.95])
         causes = {}
         for c, x in z.groupby("cause"):
-            p = x.drop_duplicates(["date", "hour"]).south_price_usd_mwh.dropna()   # one price for each hour, not for each plant
+            p = x[x.lat > NORTH_OF].drop_duplicates(["date", "hour"]).south_price_usd_mwh.dropna()   # one price for each hour, not for each plant
             causes[c] = {"plant_hours": len(x), "gap_gwh": round(x.gap.sum() / 1e3, 1), "registry_gwh": round(x.registry_mwh.sum() / 1e3, 1),
                          "south_price_mean": round(float(p.mean()), 1) if len(p) else None,
                          "south_above_10_usd_share": round(float((p > 10).mean()), 3) if len(p) else None}
@@ -199,6 +199,28 @@ def congestion(d, n=1000):
         out[status] = {"causes": causes, "line_share": round(float(t.line.sum() / t.values.sum()), 3),
                        "line_share_interval_90": [round(float(q), 3) for q in share], "lines_gwh": line.head(6).round(1).to_dict(),
                        "months_gwh": {c: (t[c].groupby(t.index.str[:7]).sum() / 1e3).round(2).to_dict() for c in t}}
+    return out
+
+
+def zones(d):
+    """The same figures by zone. Errors of opposite sign in two zones can cancel out in the total, so each one shows its own.
+    Gate 1 is the one that needs no registry; gate 3 only where the zone has plants in it."""
+    out = {}
+    for z in ZONES:
+        x = d[d.zone == z]
+        if x.empty:
+            continue
+        g, first = gate1(x), x.drop_duplicates("plant_id")
+        listed = x[x.comparable & x.in_registry]
+        out[z] = {"plants": len(first), "capacity_mw": round(first.cap.sum(), 1), "injected_gwh": round(x.injected_mwh.sum() / 1e3, 1),
+                  "registry_gwh_all": round(x.registry_mwh.sum() / 1e3, 1), "listed_plants": int(first.in_registry.sum()),
+                  "error": g["fleet"], "months_outside": [m for m, s in g["months"].items() if not within(s)], "months": len(g["months"]),
+                  "gate1": g["pass"], "median_plant_mae": g["median_plant_mae"], "plants_passed": g["plants_passed"],
+                  "gap": {k: {"plants": v["plants"], "gap_gwh": v["gap_gwh"], "interval_90_gwh": v["interval_90_gwh"]}
+                          for k, v in unregistered(x).items() if v["hours"]}}
+        if (listed.status == "registry").any():
+            t = gate3(x)
+            out[z]["registry_hours"] = {**registry_hours(x), "ratio": t["ratio"], "gate3": t["pass"]}
     return out
 
 
@@ -224,7 +246,7 @@ def run(h, plants):
                                    "registry_gwh": round(h[h.status == "no_irradiance"].registry_mwh.astype(float).sum() / 1e3, 1)},
             "registry_hours": registry_hours(d),
             "unregistered_gap": unregistered(d), "by_hour": by_hour(d), "reference": reference(d), "orders": orders(d), "congestion": congestion(d),
-            "by_plant": by_plant(d), "excluded_hours": d.status.isin(["outage", "reduced"]).groupby(d.status).size().loc[
+            "zones": zones(d), "by_plant": by_plant(d), "excluded_hours": d.status.isin(["outage", "reduced"]).groupby(d.status).size().loc[
                 lambda s: s.index.isin(["outage", "reduced"])].to_dict(),
             "reading": "The unregistered gap is a measurement gap, not a statement about intent. "
                        f"Days without output and partial outages (15-day peak below {REDUCED_RATIO:.0%} of the estimate) are excluded."}

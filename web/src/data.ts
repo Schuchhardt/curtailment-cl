@@ -25,6 +25,10 @@ export interface Overview {
     unrestricted: Errors & { midday: Errors } };
   same_hours: Band & { registry: number; plants: number; months: Record<string, Band & { registry: number }> };
   zero_price: Record<"curtailable" | "placebo", Band & { plants: number; hours: number; months: Record<string, Band> }>;
+  zones: Record<string, { plants: number; capacity_mw: number; injected_gwh: number; registry_gwh_all: number; listed_plants: number;
+    error: Score; months: number; months_outside: string[]; gate1: boolean; median_plant_mae: number; plants_passed: number;
+    gap: Partial<Record<"curtailable" | "placebo", { plants: number; gap_gwh: number; interval_90_gwh: [number, number] }>>;
+    registry_hours?: { registry_gwh: number; physical_gap_bias_corrected_gwh: number; interval_90_gwh: [number, number]; ratio: number; gate3: boolean } }>;
   storage_plants: number; understated_plants: number; excluded_hours: { outage?: number; reduced?: number };
   gates: {
     gate1: { fleet: Score; months: Record<string, Score>; plants_tested: number; plants_passed: number; median_plant_mae: number; pass: boolean };
@@ -36,14 +40,14 @@ export interface Overview {
             reduced_days: number; reduced_ratio: number };
 }
 export interface Plant {
-  id: number; name: string; region: string; commune: string; owner: string; mw: number; peak: number; mount: string; busbar: string | null;
+  id: number; name: string; region: string; commune: string; owner: string; mw: number; peak: number; band: [number, number]; mount: string; busbar: string | null;
   hours: number; rmse: number; mae: number; bias: number; pass: boolean; storage: boolean; understated: boolean; in_registry: boolean; registry: number;
 }
 export interface PlantMonth {
   injected: number; registry: number; registry_hours: number; with: Band; zero_hours: number; without: Band; excluded_hours: number;
 }
 type Column = (number | null)[];
-export interface Hourly { status: Column; inj: Column; av: Column; lo: Column; hi: Column; env: Column; reg: Column; price: Column;
+export interface Hourly { status: Column; inj: Column; av: Column; lo: Column; hi: Column; reg: Column; price: Column;
   /** Dispatch order in force and the available power it states, mean MW of the hour. */ ord: Column; say: Column;
   /** Reason stated with the order, an index of WHY. */ why: Column }
 export interface Busbar {
@@ -67,9 +71,19 @@ function load<T>(path: string): Promise<T> {
 export const overview = () => load<Overview>("overview.json");
 export const plants = () => load<Plant[]>("plants.json");
 export const siting = () => load<Busbar[]>("siting.json");
-const plantFile = (id: number) => load<{ months: Record<string, PlantMonth>; hours: Record<string, Hourly> }>(`p/${id}.json`);
+type Stored = Pick<Hourly, "status" | "inj"> & Partial<Hourly>;   // a column without values is left out of the file
+const plantFile = (id: number) => load<{ months: Record<string, PlantMonth>; hours: Record<string, Stored> }>(`p/${id}.json`);
 export const plantMonths = (id: number) => plantFile(id).then((x) => x.months);
-export const hourly = (id: number, month: string) => plantFile(id).then((x) => x.hours[month]);
+/** One month of a plant, with the price of its busbar. The band is the estimate plus two constants, cut at 0 and at the peak. */
+export async function hourly(p: Plant, month: string): Promise<Hourly | null> {
+  const [file, prices] = await Promise.all([plantFile(p.id), p.busbar ? load<Record<string, Column>>(`b/${p.busbar}.json`) : {} as Record<string, Column>]);
+  const x = file.hours[month];
+  if (!x) return null;
+  const none: Column = x.inj.map(() => null), av = x.av ?? none;
+  const limit = (d: number) => av.map((v) => (v == null ? null : v > 0 ? Math.min(p.peak, Math.max(0, v + d)) : 0));
+  const priced = prices[month] ?? none;
+  return { reg: none, ord: none, say: none, why: none, ...x, av, lo: limit(p.band[0]), hi: limit(p.band[1]), price: x.inj.map((v, i) => (v == null ? null : priced[i])) };
+}
 
 export const WHY: [string, string][] = [
   ["Sobra energía en el sistema", "Surplus in the system"], ["Línea o subestación al límite", "Line or substation at its limit"],

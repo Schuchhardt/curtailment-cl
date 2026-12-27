@@ -18,7 +18,7 @@ def within(s):
 
 
 def join(h, plants):
-    cols = ["plant_id", "name", "observed_capacity_mw", "storage_coupled", "in_registry", "comparable", "lat", "lon"]
+    cols = ["plant_id", "name", "observed_capacity_mw", "storage_coupled", "in_registry", "comparable", "lat", "lon", "zone"]
     d = h.merge(plants[cols], on="plant_id").rename(columns={"observed_capacity_mw": "cap"})
     num = d.select_dtypes("float32").columns
     d[num] = d[num].astype("float64")
@@ -50,11 +50,12 @@ def gate1(d):
 
 
 def clear_sky_ghi(d):
+    """Clear-sky irradiance with the altitude and the monthly turbidity that pvlib tabulates for each place."""
     out = pd.Series(np.nan, d.index)
     for _, x in d.groupby("plant_id"):
         mid = pd.DatetimeIndex(x.time_utc) - pd.to_timedelta(30, unit="min")
-        loc = pvlib.location.Location(x.lat.iloc[0], x.lon.iloc[0], altitude=1200)
-        out.loc[x.index] = loc.get_clearsky(mid.tz_localize("UTC"), model="ineichen", linke_turbidity=2.5).ghi.values
+        loc = pvlib.location.Location(x.lat.iloc[0], x.lon.iloc[0], altitude=max(pvlib.location.lookup_altitude(x.lat.iloc[0], x.lon.iloc[0]), 0))
+        out.loc[x.index] = loc.get_clearsky(mid.tz_localize("UTC"), model="ineichen").ghi.values
     return out
 
 
@@ -104,10 +105,19 @@ def draw_days(rng, n, block):
     return ((start[:, None] + np.arange(block)) % n).ravel()[:n]
 
 
-def day_bootstrap(x, stat, n=200, seed=0, block=1):
+def matched_gap_interval(x, n=200, seed=0, block=1, high=30, cell=("plant_id", "month", "hour")):
+    """90 % interval of matched_gap over resampled days. A day drawn k times weighs k, which equals repeating its rows."""
     rng = np.random.default_rng(seed)
-    by = [v for _, v in x.groupby("date")]
-    v = [stat(pd.concat([by[i] for i in draw_days(rng, len(by), block)])) for _ in range(n)]
+    day, days = pd.factorize(x.date, sort=True)
+    code = x.groupby(list(cell)).ngroup().values
+    size, y = code.max() + 1, x.y.values
+    groups = [np.flatnonzero(m) for m in (x.status == "zero_price", (x.status == "unrestricted") & (x.price_usd_mwh > high))]
+    v = []
+    for _ in range(n):
+        w = np.bincount(draw_days(rng, len(days), block), minlength=len(days))[day].astype(float)
+        (n0, s0), (n1, s1) = ((np.bincount(code[i], w[i], size), np.bincount(code[i], w[i] * y[i], size)) for i in groups)
+        both = (n0 > 0) & (n1 > 0)
+        v.append(np.average(s0[both] / n0[both] - s1[both] / n1[both], weights=np.minimum(n0, n1)[both]) if both.any() else np.nan)
     return [round(float(q), 2) for q in np.nanquantile(v, [0.05, 0.95])]
 
 
@@ -121,8 +131,8 @@ def gate4(d, n=200):
     out = {}
     for name, sel in (("curtailable", x.in_registry), ("placebo", ~x.in_registry)):
         s = slim[sel]
-        out[name] = {"gap_pct_capacity": round(matched_gap(s), 2), "interval_90": day_bootstrap(s, matched_gap, n),
-                     "interval_90_weekly_blocks": day_bootstrap(s, matched_gap, n, block=7),   # reported, not used to pass
+        out[name] = {"gap_pct_capacity": round(matched_gap(s), 2), "interval_90": matched_gap_interval(s, n),
+                     "interval_90_weekly_blocks": matched_gap_interval(s, n, block=7),   # reported, not used to pass
                      "gap_same_cloudiness_pct": round(matched_gap(s, cell=("plant_id", "month", "hour", "sky")), 2),   # idem
                      "plants": int(s.plant_id.nunique())}
     s = x[x.in_registry]

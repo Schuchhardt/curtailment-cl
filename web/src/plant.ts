@@ -4,6 +4,7 @@ import { busbar, dayName, h, monthName, num, range, s, t, type Child } from "./d
 import { hourly, overview, plantMonths, plants, STATUS, WHY, type Band, type Hourly, type Plant, type PlantMonth } from "./data";
 
 const fold = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const SHOWN = 50;   // rows of the search list; typing narrows it
 const place = (p: Plant) => `${p.commune}, ${p.region}`;
 const MWH = (v: number | null) => (v == null ? t("sin estimación", "no estimate") : `${num(v, 2)} MWh`);
 
@@ -40,18 +41,20 @@ function picker(all: Plant[], current: Plant) {
   }
   function open(q: string) {
     const words = fold(q).split(/\s+/).filter(Boolean);
-    shown = all.filter((p) => words.every((w) => fold(`${p.name} ${place(p)} ${p.owner}`).includes(w)));
+    const found = all.filter((p) => words.every((w) => fold(`${p.name} ${place(p)} ${p.owner}`).includes(w)));
+    shown = found.slice(0, SHOWN);
     list.replaceChildren(...shown.map((p) => h("li", {
       id: `plant-${p.id}`, role: "option", "aria-selected": "false",
       pointerdown: (e: Event) => e.preventDefault(), click: () => choose(p),
     }, h("span", {}, p.name, h("small", {}, `${place(p)}, ${num(p.mw, 1)} MW`)), badge(p.pass))));
+    if (found.length > SHOWN) list.append(h("li", { class: "empty" }, t(`Y ${num(found.length - SHOWN)} más: siga escribiendo`, `${num(found.length - SHOWN)} more: keep typing`)));
     if (!shown.length) list.append(h("li", { class: "empty" }, t("Ninguna planta coincide", "No plant matches")));
     list.hidden = false;
     input.setAttribute("aria-expanded", "true");
     active = -1;
     activate(q ? 0 : shown.findIndex((p) => p.id === current.id));
   }
-  return h("div", { class: "picker" }, h("label", { for: "plant-search" }, t(`Planta (busque entre ${all.length})`, `Plant (search ${all.length})`)), input, list);
+  return h("div", { class: "picker" }, h("label", { for: "plant-search" }, t(`Planta: busque entre ${all.length} por nombre, comuna, región o dueño`, `Plant: search ${all.length} by name, commune, region or owner`)), input, list);
 }
 
 function score(p: Plant, L: { rmse: number; mae: number; bias: number }) {
@@ -72,7 +75,7 @@ function score(p: Plant, L: { rmse: number; mae: number; bias: number }) {
 
 function dayChart(d: Hourly, day: string, inRegistry: boolean) {
   const at = (+day.slice(8) - 1) * 24, cut = (c: (number | null)[]) => c.slice(at, at + 24);
-  const [inj, av, lo, hi, env, reg, price, status, ord, say, why] = [d.inj, d.av, d.lo, d.hi, d.env, d.reg, d.price, d.status, d.ord, d.say, d.why].map(cut);
+  const [inj, av, lo, hi, reg, price, status, ord, say, why] = [d.inj, d.av, d.lo, d.hi, d.reg, d.price, d.status, d.ord, d.say, d.why].map(cut);
   const ordered = ord.some((v) => v != null);
   if (inj.every((v) => v == null)) return h("p", { class: "empty" }, t("No hay datos para este día.", "No data for this day."));
   const max = (...c: (number | null)[][]) => Math.max(0, ...c.flat().map((v) => v ?? 0));
@@ -138,9 +141,8 @@ function dayChart(d: Hourly, day: string, inRegistry: boolean) {
         : [h("strong", {}, `${num(sum(av), 1)} MWh`), ` ${t("disponibles", "available")} (${range(num(sum(lo), 1), num(sum(hi), 1))})`],
       inRegistry && ["; ", h("strong", {}, `${num(sum(reg), 1)} MWh`), t(" en el registro", " in the registry")], "."),
     table: {
-      head: [t("Hora", "Hour"), t("Clase", "Class"), t("Disponible, MWh (banda)", "Available, MWh (band)"), t("Envolvente empírica, MWh", "Empirical envelope, MWh"),
-             t("Inyectada, MWh", "Injected, MWh"), t("Registro, MWh", "Registry, MWh"), t("Orden, MW", "Order, MW"), t("Disponible según la orden, MW", "Available per the order, MW"), t("Precio, USD/MWh", "Price, USD/MWh"), t("Motivo de la orden", "Reason of the order")],
-      rows: inj.map((_, i) => [hour(i), label(i), num(av[i], 2) + bandText(i), num(env[i], 2), num(inj[i], 2), num(reg[i], 2), num(ord[i], 1), num(say[i], 1), num(price[i], 1), reason(i)]),
+      head: [t("Hora", "Hour"), t("Clase", "Class"), t("Disponible, MWh (banda)", "Available, MWh (band)"), t("Inyectada, MWh", "Injected, MWh"), t("Registro, MWh", "Registry, MWh"), t("Orden, MW", "Order, MW"), t("Disponible según la orden, MW", "Available per the order, MW"), t("Precio, USD/MWh", "Price, USD/MWh"), t("Motivo de la orden", "Reason of the order")],
+      rows: inj.map((_, i) => [hour(i), label(i), num(av[i], 2) + bandText(i), num(inj[i], 2), num(reg[i], 2), num(ord[i], 1), num(say[i], 1), num(price[i], 1), reason(i)]),
     },
   });
 }
@@ -180,7 +182,7 @@ export async function plantView(id?: string, askedDay?: string): Promise<Child[]
     if (updateUrl) history.replaceState(null, "", `#/planta/${p!.id}/${d}`);
     slot.setAttribute("aria-busy", "true");
     try {
-      const x = months[d.slice(0, 7)] ? await hourly(p!.id, d.slice(0, 7)) : null;
+      const x = months[d.slice(0, 7)] ? await hourly(p!, d.slice(0, 7)) : null;
       if (day !== d) return; // a later choice won
       const wasOpen = slot.querySelector("details")?.open;
       slot.replaceChildren(x ? dayChart(x, d, p!.in_registry) : h("p", { class: "empty" }, t("No hay datos para este mes.", "No data for this month.")));

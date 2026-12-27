@@ -23,6 +23,8 @@ def main(argv=None):
     months, run = month_range(a.start, a.end), lambda c: a.command in (c, "all")
     if run("fetch"):
         from .ingest import fetch
+        fetch.sky(months)
+        fetch.prices(months)
         for m in months:
             print("fetch", m, flush=True)
             fetch.everything(m, not a.no_forecast)

@@ -2,8 +2,10 @@
 
 Every threshold below lives in `curtailment_cl/config.py`. Per plant only its design is fitted, as step 3 describes.
 
-This is version 2 of the model. How it was chosen, what was rejected and how it did on months kept apart is in
-[docs/MODEL_V2_PROTOCOL.md](docs/MODEL_V2_PROTOCOL.md).
+The dataset covers solar plants in all of Chile, from Arica to Los Ríos. The model is version 2, chosen on 101 plants of Antofagasta and
+Atacama: how it was chosen, what was rejected and how it did on months kept apart is in
+[docs/MODEL_V2_PROTOCOL.md](docs/MODEL_V2_PROTOCOL.md). It was then applied to the rest of the country without changing it. The rules for
+that were written before any result: [docs/NATIONAL_PROTOCOL.md](docs/NATIONAL_PROTOCOL.md).
 
 ## What is measured
 
@@ -21,7 +23,7 @@ Where it is zero, a gap between `available_mwh` and `injected_mwh` has no offici
 ## Estimator A: physics
 
 1. **Irradiance.** Hourly satellite GHI, DNI and DHI (Open-Meteo, 0.05° cells), temperature and wind (NASA POWER). Satellite data for
-   this area starts in April 2025, which sets the start of the dataset.
+   Chile starts in April 2025, which sets the start of the dataset.
 2. **Conversion.** Ten-minute steps: each hourly irradiance value is spread along the clear-sky curve inside its own hour. Hay-Davies
    transposition on a horizontal single-axis tracker with backtracking or a fixed north-facing plane; incidence losses; Faiman cell
    temperature; −0.36 %/°C. Output is clipped in every step at the plant's observed capacity (99.9th percentile of generation).
@@ -60,6 +62,13 @@ final comparison.
 | 2 | Do A and B agree in clear hours? | Fleet MAE ≤ 7 % and \|bias\| ≤ 4 % |
 | 3 | Does the total over the period match the registry, in the hours where the registry has an entry? | Total within 15 %. Single months can be outside; `gates.json` counts them |
 | 4 | Is the gap in zero-price hours a property of the system or of the model? | See below |
+
+**Zones.** An error upwards in one zone can offset one downwards in another. `findings.json` repeats gates 1 and 3 and the gaps for four
+zones (`zones`): Norte Grande (Arica y Parinacota, Tarapacá, Antofagasta), Norte Chico (Atacama, Coquimbo), Centro (Valparaíso to Maule)
+and Sur (Ñuble to Los Ríos). The gates are decided on the whole fleet.
+
+Gates 2 and 4 use a clear-sky reference to tell clear hours from cloudy ones. Its altitude and monthly turbidity come from the tables in
+pvlib for each place. It never enters the estimate.
 
 Gate 1 also reports how many plants pass on their own. Most do not: use the fleet, or a plant with its own error next to it.
 
@@ -104,7 +113,7 @@ The same instructions carry the reason that the Coordinador gives for them (`zon
 line or substation at its limit, or security. `order_zone` keeps the reason in force for most of the hour, and `findings.congestion` splits
 the gap under a limiting order by it, with a 90 % interval from resampling weeks.
 
-- **Check with prices.** The marginal cost at Polpaico 500 kV, south of the northern lines, takes no part in the split. It should be well
+- **Check with prices.** The marginal cost at Polpaico 500 kV, south of the northern lines, takes no part in the split. It is read only for plants north of it (latitude above -32). It should be well
   above zero when a line is the reason, and near zero when the whole system has a surplus.
 - **Check with meters.** `tools/check_line_flows.py` reads the metered flow of the Nueva Pan de Azúcar - Polpaico line on sample days. It
   separates hours in which the line was loaded from hours in which one of its two circuits read zero. It describes the sample only.

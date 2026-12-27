@@ -4,6 +4,9 @@ overview.json   headline figures, monthly series, gates and the thresholds they 
 plants.json     one row per plant, for the search box and the scores                    (first load)
 siting.json     busbar metrics with the month x hour shape                              (siting view)
 p/<plant_id>.json   months and hourly series of one plant                               (on demand)
+b/<busbar>.json     hourly price of one busbar, shared by its plants                    (on demand)
+
+The hourly 5-95 % limits are not written: they are the estimate plus two constants per plant, cut at 0 and at its peak.
 """
 import json
 import shutil
@@ -29,9 +32,7 @@ from .ingest.fetch import BUSBARS
 from .instructions import cause
 
 DEST = ROOT / "web" / "public" / "data"
-SERIES = {"inj": "injected_mwh", "av": "available_mwh", "lo": "available_low_mwh", "hi": "available_high_mwh",
-          "env": "envelope_mwh", "reg": "registry_mwh", "price": "price_usd_mwh",
-          "ord": "ordered_mw", "say": "stated_available_mw"}
+SERIES = {"inj": "injected_mwh", "av": "available_mwh", "reg": "registry_mwh", "ord": "ordered_mw", "say": "stated_available_mw"}
 
 
 def clean(v):
@@ -104,7 +105,7 @@ def overview(d, plants, gates, findings, flows=None):
     return {"period": findings["period"], "months": sorted(d.month.unique()), "plants": len(plants), "day": profile,
             "injected": d.injected_mwh.sum(), "registry": d.registry_mwh.sum(),
             "same_hours": {**same_hours(r), **interval(findings["registry_hours"]), "plants": r.plant_id.nunique(), "months": by_month(r, same_hours)},
-            "reference": findings["reference"], "orders": findings["orders"], "congestion": findings["congestion"], "flows": flows, "zero_price": zero, "storage_plants": plants.storage_coupled.sum(), "understated_plants": plants.capacity_understated.sum(), "excluded_hours": findings["excluded_hours"],
+            "reference": findings["reference"], "orders": findings["orders"], "congestion": findings["congestion"], "zones": findings["zones"], "flows": flows, "zero_price": zero, "storage_plants": plants.storage_coupled.sum(), "understated_plants": plants.capacity_understated.sum(), "excluded_hours": findings["excluded_hours"],
             "gates": gates, "limits": {**LIMITS, "gate3": GATE3_TOLERANCE, "fleet_share": FLEET_SHARE,
                                        "price_free": PRICE_FREE, "price_zero": PRICE_ZERO, "reduced_days": REDUCED_DAYS,
                                        "reduced_ratio": REDUCED_RATIO}}
@@ -114,7 +115,7 @@ def plant_rows(d, plants, gates):
     registry = d[d.status == "registry"].groupby("plant_id").registry_mwh.sum()
     passed = set(gates["gate1"]["passed_plant_ids"])
     return [{"id": p.plant_id, "name": p.name, "region": p.region, "commune": p.commune, "owner": p.owner,
-             "mw": p.net_capacity_mw, "peak": p.observed_capacity_mw, "mount": p.mount, "busbar": BUSBARS.get(p.busbar, p.busbar),
+             "mw": p.net_capacity_mw, "peak": p.observed_capacity_mw, "band": [p.band_low_mwh, p.band_high_mwh], "mount": p.mount, "busbar": BUSBARS.get(p.busbar, p.busbar),
              "hours": p.unrestricted_hours, "rmse": p.rmse, "mae": p.mae, "bias": p.bias, "pass": p.plant_id in passed,
              "storage": p.storage_coupled, "understated": p.capacity_understated, "in_registry": p.in_registry, "registry": registry.get(p.plant_id, 0.0)}
             for p in plants.sort_values("name").itertuples(index=False)]
@@ -135,10 +136,24 @@ def hourly(x, month):
     for key, col in SERIES.items():
         v = np.full(n, np.nan)
         v[i] = x[col].values
+        if key == "av":      # an estimate that rounds to zero still has a band: 1 kWh keeps it apart from night
+            v[i] = np.where((v[i] == 0) & (x.available_high_mwh.values > 0), 0.001, v[i])
         out[key] = v
     why = np.full(n, None, object)
     why[i] = cause(x.order_zone).map({"system": 0, "line": 1, "security": 2, "other": 3}).astype(object).where(x.order_zone.notna(), None)
     out["why"] = why
+    return {k: v for k, v in out.items() if not pd.isna(v).all()}     # a column without values is left out
+
+
+def prices(h, plants):
+    """{busbar: {month: hourly prices}}, indexed like `hourly`."""
+    bar = h.plant_id.map(plants.set_index("plant_id").busbar_code)
+    p = h.assign(bar=bar)[["bar", "month", "date", "hour", "price_usd_mwh"]].dropna().drop_duplicates(["bar", "date", "hour"])
+    out = {}
+    for (b, m), x in p.groupby(["bar", "month"]):
+        v = np.full(pd.Period(m).days_in_month * 24, np.nan)
+        v[(x.date.str[8:].astype(int).values - 1) * 24 + x.hour.values - 1] = x.price_usd_mwh
+        out.setdefault(b, {})[m] = v
     return out
 
 
@@ -180,6 +195,8 @@ def build(src=OUT, dest=DEST):
     for i, x in d.groupby("plant_id"):
         write(dest / "p" / f"{i}.json", {"months": by_month(x, plant_month),
                                          "hours": {m: hourly(v, m) for m, v in series[i].groupby("month")}})
+    for b, months in prices(h, plants).items():
+        write(dest / "b" / f"{b}.json", months)
     files = [f for f in dest.rglob("*.json")]
     print(f"web data: {len(files)} files, {sum(f.stat().st_size for f in files) / 1e6:.1f} MB in {dest}")
 

@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
-from ..config import RAW, REGIONS, ROOT, SOUTH_BUSBAR
+from ..config import RAW, ROOT, SOUTH_BUSBAR
 from .cen import CenClient
 
 MONTH_ES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre",
@@ -31,6 +31,27 @@ BUSBARS = {
     "Cachiyuyal220": "CACHIYUYAL____220", "Lagunas220": "LAGUNAS_______220", "Capricornio110": "CAPRICORNIO___110",
     "ElCobre220": "ELCOBRE_______220", "Nogales220": "NOGALES_______220", "Angamos220": "ANGAMOS_______220",
     "Bolero033": "BOLERO________220",
+    "AJahuel110": "A.JAHUEL______110", "AJahuel220": "A.JAHUEL______220", "AMelipilla220": "A.MELIP_______220",
+    "ASanta110": "A.SANTA_______110", "ASanta220": "A.SANTA_______220", "Arica066": "ARICA_________066",
+    "Batuco110": "BATUCO________110", "Buin110": "BUIN__________110", "CNavia110": "C.NAVIA_______110",
+    "Charrua066": "CHARRUA_______066", "Charrua154": "CHARRUA_______154", "Charrua220": "CHARRUA_______220",
+    "Chena110": "C.CHENA_______110", "Chillan154": "CHILLAN_______154", "Cholguan066": "CHOLGUAN______066",
+    "Cholguan220": "CHOLGUAN______220", "Colbun220": "COLBUN________220", "Condores220": "CONDORES______220",
+    "Constitucion066": "CONSTIT.______066", "DonaCarmen220": "DONA_CARMEN___220", "Duqueco220": "DUQUECO_______220",
+    "ElPenon110": "E.PENON_______110", "ElSalto110": "EL_SALTO______110", "Florida110": "FLORIDA_______110",
+    "Itahue154": "ITAHUE________154", "LPalmas220": "L.PALMAS______220", "LVegas110": "L.VEGAS_______110",
+    "LVilos220": "L.VILOS_______220", "LaNegra110": "NEGRA_________110", "Linares154": "LINARES_______154",
+    "LoAguirre220": "LO_AGUIRRE____220", "Malloa154": "MALLOA________154", "Mapal154": "MAPAL_________154",
+    "Maule154": "MAULE_________154", "Miraflores110": "MIRAFLORES____110", "Mulchen220": "MULCHEN_______220",
+    "PAlmonte110": "P.ALMONTE_____110", "PAzucar110": "P.AZUCAR______110", "PCortes154": "P.CORTES1_____154",
+    "PPeuco110": "PPEUCO________110", "Paine154": "PAINE_________154", "Parral154": "PARRAL________154",
+    "Pichirropulli220": "N.PICHIRROPUL_220", "Polpaico220": "POLPAICO______220", "Quillota110": "QUILLOTA______110",
+    "Quillota220": "QUILLOTA______220", "Quintero220": "QUINTERO______220", "Rancagua154": "RANCAGUA______154",
+    "Rapel220": "RAPEL_________220", "Renca110": "RENCA_________110", "SCristobal110": "SAN_CRISTOBAL_110",
+    "SFcoMost066": "S.F.MOSTAZAL__066", "SJavier066": "S.JAVIER______066", "SVicente154": "S.VICENTE_____154",
+    "SantaMarta220": "TAP_STA_MARTA_220", "Talca066": "TALCA1________066", "Tamaya110": "CD.TAMAYA_____110",
+    "Teno154": "TENO__________154", "Tilcoco154": "TILCOCO1______154", "Tinguiririca154": "TINGUIRIRICA__154",
+    "Torquemada110": "TORQUEMADA____110",
 }
 
 
@@ -99,54 +120,93 @@ def registry(month):
         _save(f, _get(links[-1]))
 
 
-def irradiance(cells, month):
-    """Hourly satellite irradiance (Open-Meteo), hour-ending means, UTC. Six cells per request."""
-    y, m = map(int, month.split("-"))
-    end = f"{y + (m == 12)}-{m % 12 + 1:02d}-01"
-    for i in range(0, len(cells), 6):
-        chunk = cells[i:i + 6]
-        files = [RAW / "irradiance" / month / f"{a:.2f}_{b:.2f}.json" for a, b in chunk]
-        if all(f.exists() for f in files):
+def _month_after(month):
+    return str(pd.Period(month) + 1)
+
+
+def _split(series, months, stamp):
+    """{month: series} of a long hourly answer. Each month also keeps the first day of the next one, because local days end
+    after midnight UTC. `stamp` turns a time into the text YYYY-MM-DD."""
+    for m in months:
+        keep = [i for i, t in enumerate(series["time"]) if stamp(t)[:7] == m or stamp(t) == f"{_month_after(m)}-01"]
+        yield m, {k: [v[i] for i in keep] for k, v in series.items()}
+
+
+def _todo(folder, name, months):
+    return [m for m in months if not (RAW / folder / m / name).exists()]
+
+
+class Quota:
+    """Keeps the units spent under Open-Meteo's free limits (600 a minute, 5,000 an hour), with a margin."""
+    limits = ((60, 480), (3600, 4700))
+
+    def __init__(self):
+        self.spent = []
+
+    def wait(self, units):
+        while True:
+            now = time.time()
+            self.spent = [(t, u) for t, u in self.spent if now - t < 3600]
+            late = [span for span, top in self.limits if sum(u for t, u in self.spent if now - t < span) + units > top]
+            if not late:
+                self.spent.append((now, units))
+                return
+            time.sleep(2)
+
+
+def irradiance(cells, months):
+    """Hourly satellite irradiance (Open-Meteo), hour-ending means, UTC. One request per cell for all its missing months: that costs
+    less of the free quota than one request a month: about 0.67 units each."""
+    quota = Quota()
+    for a, b in cells:
+        name = f"{a:.2f}_{b:.2f}.json"
+        todo = _todo("irradiance", name, months)
+        if not todo:
             continue
-        q = {"latitude": ",".join(f"{a:.2f}" for a, _ in chunk), "longitude": ",".join(f"{b:.2f}" for _, b in chunk),
-             "timezone": "UTC", "models": "satellite_radiation_seamless", "start_date": f"{month}-01", "end_date": end,
+        q = {"latitude": f"{a:.2f}", "longitude": f"{b:.2f}", "timezone": "UTC", "models": "satellite_radiation_seamless",
+             "start_date": f"{todo[0]}-01", "end_date": f"{_month_after(todo[-1])}-01",
              "hourly": "shortwave_radiation,direct_normal_irradiance,diffuse_radiation"}
-        d = json.loads(_get("https://satellite-api.open-meteo.com/v1/archive?" + urllib.parse.urlencode(q, safe=",")))
-        for f, x in zip(files, d if isinstance(d, list) else [d]):
-            _save(f, json.dumps(x["hourly"]).encode())
+        quota.wait(0.67 * len(todo) + 0.5)
+        d = json.loads(_get("https://satellite-api.open-meteo.com/v1/archive?" + urllib.parse.urlencode(q)))["hourly"]
+        for m, x in _split(d, todo, lambda t: t[:10]):
+            _save(RAW / "irradiance" / m / name, json.dumps(x).encode())
 
 
-def weather(cells, month):
+def weather(cells, months):
     """Hourly temperature and wind (NASA POWER), UTC, stamped at the START of the hour."""
-    y, m = map(int, month.split("-"))
-    end = f"{y + (m == 12)}{m % 12 + 1:02d}01"
-
     def one(c):
-        f = RAW / "weather" / month / f"{c[0]:.2f}_{c[1]:.3f}.json"
-        if not f.exists():
+        name = f"{c[0]:.2f}_{c[1]:.3f}.json"
+        todo = _todo("weather", name, months)
+        if todo:
             u = (f"https://power.larc.nasa.gov/api/temporal/hourly/point?parameters=T2M,WS10M&community=RE&latitude={c[0]}"
-                 f"&longitude={c[1]}&start={month.replace('-', '')}01&end={end}&format=JSON&time-standard=UTC")
-            _save(f, json.dumps(json.loads(_get(u))["properties"]["parameter"]).encode())
+                 f"&longitude={c[1]}&start={todo[0].replace('-', '')}01&end={_month_after(todo[-1]).replace('-', '')}01&format=JSON&time-standard=UTC")
+            d = json.loads(_get(u))["properties"]["parameter"]
+            times = sorted(d["T2M"])
+            flat = {"time": times, **{k: [v[t] for t in times] for k, v in d.items()}}
+            for m, x in _split(flat, todo, lambda t: f"{t[:4]}-{t[4:6]}-{t[6:8]}"):
+                _save(RAW / "weather" / m / name, json.dumps({k: dict(zip(x["time"], v)) for k, v in x.items() if k != "time"}).encode())
     with ThreadPoolExecutor(3) as pool:
         list(pool.map(one, cells))
 
 
-def marginal_cost(month, busbars, client=None):
-    y, m = map(int, month.split("-"))
-    todo = [b for b in busbars if not (RAW / "marginal_cost" / month / f"{b}.json.gz").exists()]
-    if not todo:
-        return
+def marginal_cost(months, busbars, client=None):
+    """15-minute prices. Up to six missing months of a busbar per request: the service takes about as long for one month."""
     client = client or CenClient()
-    end = f"{month}-{calendar.monthrange(y, m)[1]}"
+    jobs = []
+    for b in busbars:
+        todo = _todo("marginal_cost", f"{b}.json.gz", months)
+        jobs += [(b, todo[i:i + 6]) for i in range(0, len(todo), 6)]
 
-    def one(b):
-        rows = client.marginal_cost(b, f"{month}-01", end)
-        if len({r["fecha"] for r in rows}) < calendar.monthrange(y, m)[1]:
-            raise RuntimeError(f"{b}: {month} is not fully published yet")
-        slim = [(r["fecha"], r["hra"], r["min"], r["cmg_usd_mwh_"]) for r in rows]
-        _save(RAW / "marginal_cost" / month / f"{b}.json.gz", gzip.compress(json.dumps(slim).encode()))
-    with ThreadPoolExecutor(2) as pool:
-        list(pool.map(one, todo))
+    def one(job):
+        b, todo = job
+        rows = client.marginal_cost(b, f"{todo[0]}-01", str(pd.Period(todo[-1]).end_time.date()))
+        for m in todo:
+            slim = [(r["fecha"], r["hra"], r["min"], r["cmg_usd_mwh_"]) for r in rows if r["fecha"].startswith(m)]
+            if len({r[0] for r in slim}) < pd.Period(m).days_in_month:
+                raise RuntimeError(f"{b}: {m} is not fully published yet")
+            _save(RAW / "marginal_cost" / m / f"{b}.json.gz", gzip.compress(json.dumps(slim).encode()))
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(one, jobs))
 
 
 def forecast(month, client=None):
@@ -193,16 +253,23 @@ def orders(month, client=None):
         list(pool.map(one, todo))
 
 
-def everything(month, with_forecast=True):
-    from .parse import irradiance_cell, northern_plants, weather_cell
+def sky(months):
+    """Sun, temperature and wind at every plant."""
+    from .parse import irradiance_cell, solar_plants, weather_cell
     plants()
-    cat = northern_plants(REGIONS)
-    cells = sorted({irradiance_cell(a, b) for a, b in zip(cat.lat, cat.lon)})
+    cat = solar_plants().sort_values("net_capacity_mw", ascending=False)      # the largest plants first
+    cells = list(dict.fromkeys(irradiance_cell(a, b) for a, b in zip(cat.lat, cat.lon)))
+    weather(sorted({weather_cell(*c) for c in cells}), months)
+    irradiance(cells, months)
+
+
+def prices(months):
+    marginal_cost(months, sorted({*BUSBARS.values(), SOUTH_BUSBAR}))
+
+
+def everything(month, with_forecast=True):
     generation(month)
     registry(month)
-    irradiance(cells, month)
-    weather(sorted({weather_cell(*c) for c in cells}), month)
-    marginal_cost(month, sorted({*BUSBARS.values(), SOUTH_BUSBAR}))
     orders(month)
     if with_forecast:
         forecast(month)

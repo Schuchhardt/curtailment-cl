@@ -73,7 +73,7 @@ await page.goto(`${url}#/planta/${ref.id}/${ref.date}`);
 await page.locator(".slot summary").click();
 const cells = await page.locator(".slot tbody tr").nth(ref.hour - 1).locator("td").allTextContents();
 const band = `${fmt(ref.available_mwh, 2)} (${fmt(ref.available_low_mwh, 2)} – ${fmt(ref.available_high_mwh, 2)})`;
-assert.deepEqual([cells[1], cells[3], cells[4], cells[7]], [band, fmt(ref.injected_mwh, 2), fmt(ref.registry_mwh, 2), fmt(ref.price_usd_mwh, 1)]);
+assert.deepEqual([cells[1], cells[2], cells[3], cells[6]], [band, fmt(ref.injected_mwh, 2), fmt(ref.registry_mwh, 2), fmt(ref.price_usd_mwh, 1)]);
 await page.locator(".slot svg.plot").focus();
 await page.keyboard.press("ArrowRight");
 const steps = ref.hour - 1 - 12;

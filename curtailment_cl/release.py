@@ -31,7 +31,7 @@ def next_version(tags):
 def notes(version, first, last, rows, plants, gates):
     passed = all(gates[g]["pass"] for g in GATES)
     lines = [f"# curtailment-cl {version}", "",
-             (f"Hourly estimate of available solar energy, {plants} plants in Antofagasta and Atacama, {first} to {last} "
+             (f"Hourly estimate of available solar energy, {plants} plants in Chile, {first} to {last} "
               f"(local dates), {rows:,} plant-hours."), "", "| Gate | What it checks | Result |", "|---|---|---|"]
     lines += [f"| {g[-1]} | {WHAT[g]} | {'pass' if gates[g]['pass'] else 'FAIL'} |" for g in GATES]
     lines += ["", "All four gates pass on this dataset." if passed else

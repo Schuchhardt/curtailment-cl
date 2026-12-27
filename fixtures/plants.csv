@@ -1,12 +1,12 @@
-plant_id,name,region,commune,lat,lon,net_capacity_mw,owner,generation_name,registry_key,busbar,observed_capacity_mw,mount,effective_dc_ac,shift_minutes,unrestricted_hours,rmse,mae,bias,storage_coupled,busbar_code,in_registry,capacity_understated,comparable
-1,Plant 1,Antofagasta,Sample,-24.0,-68.6,23.526,Sample,,,Andes220,22.142,tracker,1.098,0.0,1218,3.953,3.142,0.032,False,ANDES_SNG_____220,True,False,True
-2,Plant 2,Antofagasta,Sample,-22.3,-69.5,223.127,Sample,,,Francisco220,202.373,tracker,1.184,0.0,1264,3.905,3.118,-0.091,False,SAN_FRANCISCO_220,True,False,True
-3,Plant 3,Antofagasta,Sample,-22.0,-69.6,93.935,Sample,,,MariaElena220,87.581,tracker,1.355,0.0,562,3.988,3.115,-0.14,False,M.ELENA_______220,True,False,True
-4,Plant 4,Antofagasta,Sample,-22.5,-68.8,34.739,Sample,,,Esmeralda110,31.976,fixed,1.217,0.0,950,3.925,3.139,0.053,False,ESMERALDA_____110,True,False,True
-5,Plant 5,Antofagasta,Sample,-22.6,-68.8,130.503,Sample,,,CPinto220,120.168,tracker,1.29,0.0,1141,4.018,3.267,-0.094,False,C.PINTO_______220,True,False,True
-6,Plant 6,Atacama,Sample,-26.4,-70.3,14.673,Sample,,,Maitencillo110,12.985,tracker,1.265,0.0,1476,4.0,3.185,0.018,False,MAITENCILLO___110,False,False,True
-7,Plant 7,Antofagasta,Sample,-24.0,-68.6,225.912,Sample,,,Maitencillo220,207.956,tracker,1.216,0.0,1529,4.077,3.268,-0.048,True,MAITENCILLO___220,True,False,False
-8,Plant 8,Antofagasta,Sample,-22.2,-69.5,92.383,Sample,,,Calama220,89.34,tracker,1.239,0.0,1050,4.089,3.287,0.145,True,CALAMA________220,True,False,False
-9,Plant 9,Atacama,Sample,-29.1,-70.9,10.508,Sample,,,Ohiggins220_BP1,9.803,tracker,1.062,0.0,1562,3.839,3.059,0.164,False,OHIGGINS______220,False,False,True
-10,Plant 10,Atacama,Sample,-27.1,-70.7,13.417,Sample,,,Cumbres500,11.821,tracker,1.14,0.0,1281,4.022,3.231,-0.115,False,CUMBRES_______500,False,False,True
-11,Plant 11,Atacama,Sample,-27.6,-70.2,3.855,Sample,,,Miraje220,3.589,tracker,1.301,0.0,1417,3.884,3.092,0.009,False,MIRAJE________220,False,False,True
+plant_id,name,region,commune,lat,lon,net_capacity_mw,owner,generation_name,registry_key,busbar,observed_capacity_mw,mount,effective_dc_ac,shift_minutes,unrestricted_hours,rmse,mae,bias,storage_coupled,busbar_code,in_registry,capacity_understated,comparable,zone,band_low_mwh,band_high_mwh
+1,Plant 1,Antofagasta,Sample,-24.0,-68.6,23.526,Sample,,,Andes220,22.142,tracker,1.098,0.0,1218,3.953,3.142,0.032,False,ANDES_SNG_____220,True,False,True,norte_grande,-4.545,2.721
+2,Plant 2,Antofagasta,Sample,-22.3,-69.5,223.127,Sample,,,Francisco220,202.373,tracker,1.184,0.0,1264,3.905,3.118,-0.091,False,SAN_FRANCISCO_220,True,False,True,norte_grande,-45.56,19.876
+3,Plant 3,Antofagasta,Sample,-22.0,-69.6,93.935,Sample,,,MariaElena220,87.581,tracker,1.355,0.0,562,3.988,3.115,-0.14,False,M.ELENA_______220,True,False,True,norte_grande,-22.517,9.074
+4,Plant 4,Antofagasta,Sample,-22.5,-68.8,34.739,Sample,,,Esmeralda110,31.976,fixed,1.217,0.0,950,3.925,3.139,0.053,False,ESMERALDA_____110,True,False,True,norte_grande,-12.926,5.416
+5,Plant 5,Antofagasta,Sample,-22.6,-68.8,130.503,Sample,,,CPinto220,120.168,tracker,1.29,0.0,1141,4.018,3.267,-0.094,False,C.PINTO_______220,True,False,True,norte_grande,-16.085,8.021
+6,Plant 6,Atacama,Sample,-26.4,-70.3,14.673,Sample,,,Maitencillo110,12.985,tracker,1.265,0.0,1476,4.0,3.185,0.018,False,MAITENCILLO___110,False,False,True,norte_chico,-2.354,1.058
+7,Plant 7,Antofagasta,Sample,-24.0,-68.6,225.912,Sample,,,Maitencillo220,207.956,tracker,1.216,0.0,1529,4.077,3.268,-0.048,True,MAITENCILLO___220,True,False,False,norte_grande,-82.115,32.685
+8,Plant 8,Antofagasta,Sample,-22.2,-69.5,92.383,Sample,,,Calama220,89.34,tracker,1.239,0.0,1050,4.089,3.287,0.145,True,CALAMA________220,True,False,False,norte_grande,-35.672,23.554
+9,Plant 9,Atacama,Sample,-29.1,-70.9,10.508,Sample,,,Ohiggins220_BP1,9.803,tracker,1.062,0.0,1562,3.839,3.059,0.164,False,OHIGGINS______220,False,False,True,norte_chico,-1.636,0.754
+10,Plant 10,Atacama,Sample,-27.1,-70.7,13.417,Sample,,,Cumbres500,11.821,tracker,1.14,0.0,1281,4.022,3.231,-0.115,False,CUMBRES_______500,False,False,True,norte_chico,-2.801,1.708
+11,Plant 11,Atacama,Sample,-27.6,-70.2,3.855,Sample,,,Miraje220,3.589,tracker,1.301,0.0,1417,3.884,3.092,0.009,False,MIRAJE________220,False,False,True,norte_chico,-0.519,0.374

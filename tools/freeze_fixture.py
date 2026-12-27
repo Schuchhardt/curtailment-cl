@@ -64,7 +64,8 @@ def synthetic(h, plants, seed=0):
     h["ordered_mw"], h["stated_available_mw"] = np.where(has, h.injected_mwh, np.nan), np.where(has, known, np.nan)
     h["limited_share"] = np.where(has, limited.astype(float), np.nan)
     h["order_zone"] = np.where(has & limited, np.where(h.south_price_usd_mwh > 10, "LT 500 kV Sample - Line", "Prorrata Generalizada"), None)
-    p[["observed_capacity_mw", "net_capacity_mw"]] = p[["observed_capacity_mw", "net_capacity_mw"]].mul(p.plant_id.map(factor), axis=0)
+    size = ["observed_capacity_mw", "net_capacity_mw", "band_low_mwh", "band_high_mwh"]
+    p[size] = p[size].mul(p.plant_id.map(factor), axis=0)
     # Ratios that do not change with the factor would give the plant away
     p["net_capacity_mw"] = p.observed_capacity_mw * rng.uniform(1.0, 1.15, len(p))
     p["effective_dc_ac"] = rng.uniform(1.0, 1.4, len(p))

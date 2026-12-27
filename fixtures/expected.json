@@ -199,22 +199,22 @@
   },
   "gate2": {
    "plant_hours": {
-    "hours": 45295,
-    "rmse": 4.17,
-    "mae": 3.48,
-    "bias": -1.12
+    "hours": 38281,
+    "rmse": 4.18,
+    "mae": 3.51,
+    "bias": -1.22
    },
    "fleet": {
-    "hours": 5970,
-    "rmse": 2.44,
-    "mae": 1.95,
-    "bias": -0.84
+    "hours": 6006,
+    "rmse": 2.79,
+    "mae": 2.27,
+    "bias": -1.03
    },
    "against_central_estimate": {
-    "hours": 5970,
-    "rmse": 3.47,
-    "mae": 2.93,
-    "bias": 2.73
+    "hours": 6006,
+    "rmse": 3.55,
+    "mae": 2.9,
+    "bias": 2.62
    },
    "pass": true
   },
@@ -321,7 +321,7 @@
      11.07,
      12.98
     ],
-    "gap_same_cloudiness_pct": 11.81,
+    "gap_same_cloudiness_pct": 11.85,
     "plants": 5
    },
    "placebo": {
@@ -334,13 +334,13 @@
      -0.25,
      0.13
     ],
-    "gap_same_cloudiness_pct": 0.01,
+    "gap_same_cloudiness_pct": -0.05,
     "plants": 4
    },
-   "r2_model_variables_only": 0.054,
+   "r2_model_variables_only": 0.0539,
    "r2_system_variables_only": 0.1799,
-   "r2_added_by_system": 0.1374,
-   "r2_added_by_model": 0.0115,
+   "r2_added_by_system": 0.1375,
+   "r2_added_by_model": 0.0116,
    "pass": true
   },
   "definitions": {

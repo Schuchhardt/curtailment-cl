@@ -1,7 +1,7 @@
 # curtailment-cl MCP server
 
 Lets an assistant query the curtailment-cl dataset: hourly available solar energy, estimated from physics, for solar plants in
-Antofagasta and Atacama (Chile), next to the official reduction registry of the Coordinador Eléctrico Nacional. It is read-only, runs
+all over Chile, next to the official reduction registry of the Coordinador Eléctrico Nacional. It is read-only, runs
 locally over stdio and makes no network requests.
 
 ## Install

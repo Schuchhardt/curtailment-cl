@@ -14,7 +14,35 @@
   "578": "VALLE SOLAR ESTE 2",
   "579": "VALLE SOLAR OESTE 2",
   "586": "MALAQUITA SOLAR 2",
-  "643": "PFV ANDES SOLAR IIA"
+  "643": "PFV ANDES SOLAR IIA",
+  "2044": "PMGD PFV El Ingenio",
+  "2115": "PMGD PFV El Trigal",
+  "1765": "PMGD PFV Guanaco Solar",
+  "1982": "PMGD PFV Parque La Colonia",
+  "573": "Encon Solar I",
+  "2396": "PMGD PFV Encina III",
+  "1967": "PMGD PFV GABARDO",
+  "1888": "PMGD PFV Panguilemo Aeropuerto",
+  "498": "Valle de la Luna II SpA",
+  "496": "La Quinta Solar SpA",
+  "564": "El Chinchol",
+  "641": "Canesa Solar I",
+  "629": "PV Ranguil",
+  "2058": "PMGD PFV Bulnes Barones",
+  "2039": "PMGD PFV Palmas Verano Solar",
+  "1999": "PMGD PFV Plomo Verano",
+  "2230": "PMGD PFV Parque PVP Mayos",
+  "385": "SOLAR EL AGUILA I",
+  "625": "Norte Chico I",
+  "524": "Cernicalo 1",
+  "518": "Cernicalo 2",
+  "1949": "PMGD PFV Gabriela",
+  "2038": "PFV QUILMO",
+  "2294": "PMGD PFV Quilmo Solar",
+  "2024": "PMG Cauquenes",
+  "2066": "PMGD PFV Cauquenes",
+  "2077": "PFV RAULI",
+  "1802": "RAULI"
  },
  "excluded": {
   "400": "PFV JAMA: two units reported under four overlapping series"
@@ -41,16 +69,55 @@
   2093,
   2143,
   1826,
-  394
+  394,
+  455,
+  517,
+  639,
+  1671,
+  1841,
+  1983,
+  2019,
+  2087,
+  2094,
+  2160,
+  2163,
+  2166,
+  2209,
+  2350,
+  2371,
+  2400,
+  2418,
+  2435
  ],
  "registry_key": {
   "1741": "LACRUZSOLAR",
   "455": "URIBESOLAR",
   "2347": "NUEVOQUILLAGUA2",
-  "528": null
+  "528": null,
+  "1949": null,
+  "364": "SANTIAGOSOLAR",
+  "1671": "ATACAMASOLAR2"
  },
  "registry_alias": {
   "ANDES4": "ANDESIV",
   "ANDESSOLAR3": "ANDES3"
+ },
+ "position": {
+  "1983": [
+   -22.8484,
+   -68.9444
+  ],
+  "2440": null,
+  "2116": null,
+  "2457": null,
+  "384": null
+ },
+ "generation_alias": {
+  "PMGD PFV Pirque": "Pirque",
+  "PMGD PFV GR Lemu": "LEMU",
+  "PMGD PFV Santa Rita": "Santa Rita",
+  "PMGD PFV Ayla Solar": "PMGD PFV Ayla",
+  "PMGD PFV Dona Rubena": "PMGD PFV Doña Rubena",
+  "PMGD PFV GR Rauli": "RAULI"
  }
 }

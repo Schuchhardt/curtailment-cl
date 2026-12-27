@@ -40,7 +40,7 @@ export async function methodView(): Promise<Child[]> {
           `${o.storage_plants} plants with storage are shown but left out of the gaps: their injection does not follow the sun.`)),
         o.understated_plants ? item(t("Plantas casi siempre limitadas.", "Plants limited almost always."), t(`${o.understated_plants} plantas del registro nunca mostraron el 75 % de su capacidad. Su estimación es un mínimo y no entran en los totales.`,
           `${o.understated_plants} plants in the registry never showed 75 % of their capacity. Their estimate is a lower bound and they are left out of the totals.`)) : null,
-        item(t("Alcance.", "Scope."), t("Solo energía solar, solo Antofagasta y Atacama.", "Solar only, Antofagasta and Atacama only."))),
+        item(t("Alcance.", "Scope."), t("Solo energía solar, en todo Chile. El satélite se equivoca más con nubes parciales, frecuentes del centro al sur: el resumen muestra el error de cada zona.", "Solar only, all of Chile. The satellite is less accurate under broken cloud, common from the centre to the south: the overview shows the error of each zone."))),
       h("h2", {}, t("Fuentes", "Sources")),
       h("ul", {},
         h("li", {}, t("Generación, registro de reducciones, costo marginal y catálogo de plantas: ", "Generation, curtailment registry, marginal cost and plant catalogue: "), h("a", { href: "https://www.coordinador.cl/" }, "Coordinador Eléctrico Nacional"), "."),
