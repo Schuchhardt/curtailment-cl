@@ -54,6 +54,7 @@ Deben reportarse por separado. Sumarlas mezcla dos fenómenos.
 
 - Las horas del CEN son locales y marcan el **fin** del intervalo. En febrero y marzo, hora local + 3 = UTC (la correlación con el satélite es máxima con ese desfase en tres centrales). Falta tratar el cambio de hora.
 - NASA POWER marca el **inicio** de la hora. Sin corregirlo, el RMSE contra Open-Meteo sube de 47 a 210 W/m².
+- El costo marginal numera las horas de 0 a 23; la generación, de 1 a 24.
 - Los nombres de central difieren entre registro y generación. `phase0/check_registry.py` trae la homologación.
 
 ### Fuentes
@@ -63,7 +64,7 @@ Deben reportarse por separado. Sumarlas mezcla dos fenómenos.
 | Generación horaria | [Generación Real](https://www.coordinador.cl/operacion/graficos/operacion-real/generacion-real/) | Febrero y marzo de 2026 |
 | Registro de reducciones | [Reducciones ERV 2026](https://www.coordinador.cl/operacion/documentos/reducciones-de-generacion-renovable/reducciones-erv-2026/) | 2025 y 2026 |
 | Pronóstico ERV | Programa Diario, hoja `ERV` | Solo 4 días encontrados |
-| Costo marginal | [CMg preliminar y real](https://www.coordinador.cl/mercados/graficos/descarga-datos-costos-marginales/costo-marginal-preliminar-real/) | La descarga funciona; falta validar el contenido |
+| Costo marginal | [CMg preliminar y real](https://www.coordinador.cl/mercados/graficos/descarga-datos-costos-marginales/costo-marginal-preliminar-real/) | Todo 2026, horario, 8 barras de referencia. Falta el detalle por barra de cada central |
 | Coordenadas y potencia | `api-infotecnica.coordinador.cl/v1/centrales/` | 3 centrales |
 | Irradiancia | [Open-Meteo Satellite](https://open-meteo.com/en/docs/satellite-radiation-api) | 2025–2026, un punto |
 | Irradiancia y meteorología, respaldo | [NASA POWER](https://power.larc.nasa.gov/) | Febrero y marzo de 2026 |
