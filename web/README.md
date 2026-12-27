@@ -22,7 +22,8 @@ npm test -- /tmp/shots                      # browser check of web/dist; the fol
 
 The site is public at <https://curtailment-cl.vercel.app>. Every push to `main` deploys it: Vercel builds the folder `web` with
 `npm run build:site`, which unpacks `web/data.tar.gz` and runs the normal build (`web/vercel.json`). Vercel has no access to the raw
-data, so new figures reach the site only through that file:
+data, so new figures reach the site only through that file. Pushes to `claude/*` branches do not deploy. To undo a bad deploy, use
+Instant Rollback in the Vercel project, then fix `main`.
 
 ```sh
 uv run curtailment all && uv run python -m curtailment_cl.export
