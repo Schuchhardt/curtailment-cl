@@ -175,7 +175,7 @@ tool(
     if (!n) throw new Error(`No rows for this plant in that period. ${await coverage()}`);
     const rows = await query(
       `SELECT date, hour::INTEGER AS hour, strftime(time_utc, '%Y-%m-%dT%H:%MZ') AS end_utc, status,
-         ${["injected_mwh", "available_mwh", "available_low_mwh", "available_high_mwh", "envelope_mwh", "registry_mwh", "forecast_mwh", "price_usd_mwh", "ordered_mw", "stated_available_mw", "limited_share"].map((c) => number(c)).join(", ")},
+         ${["injected_mwh", "available_mwh", "available_low_mwh", "available_high_mwh", "envelope_mwh", "model_envelope_mwh", "registry_mwh", "forecast_mwh", "price_usd_mwh", "ordered_mw", "stated_available_mw", "limited_share"].map((c) => number(c)).join(", ")},
          ${number("ghi", 0)}
        ${from} ORDER BY time_utc LIMIT $limit`,
       { ...values, limit: a.limit },

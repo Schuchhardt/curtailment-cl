@@ -59,18 +59,16 @@ def clear_sky_ghi(d):
 
 
 def gate2(d):
-    """Clear hours: do the physical and the empirical estimators agree? Error of B relative to A."""
+    """Clear hours: do the physical and the empirical estimators agree? The empirical one is an upper envelope (95 % quantile) of real
+    output, so it is compared with the same envelope of the physical estimate. `against_central_estimate` is the version 1 test."""
     x = d[(d.zenith < 80) & ~d.status.isin(["night", "outage", "reduced"])].copy()
     x["kc"] = x.ghi / clear_sky_ghi(x)
     x = x[x.kc.between(0.9, 1.15)]
-    e = (x.envelope_mwh - x.available_mwh) / x.cap * 100
-    s = score(e)
-    free = x[x.status == "unrestricted"]   # why they differ: B is an upper envelope, so it sits above real output
-    against = {n: score((free.groupby("time_utc")[c].sum() - free.groupby("time_utc").injected_mwh.sum())
-                         / free.groupby("time_utc").cap.sum() * 100) for n, c in (("model", "available_mwh"), ("envelope", "envelope_mwh"))}
-    a = x.groupby("time_utc").agg(e=("available_mwh", "sum"), b=("envelope_mwh", "sum"), c=("cap", "sum"))
-    fleet = score((a.b - a.e) / a.c * 100)
-    return {"plant_hours": s, "fleet": fleet, "against_output": against, "pass": fleet["mae"] <= LIMITS["mae"] and abs(fleet["bias"]) <= LIMITS["bias"]}
+    s = x[["envelope_mwh", "model_envelope_mwh", "available_mwh", "cap"]].groupby(x.time_utc).sum()
+    fleet = score((s.envelope_mwh - s.model_envelope_mwh) / s.cap * 100)
+    return {"plant_hours": score((x.envelope_mwh - x.model_envelope_mwh) / x.cap * 100), "fleet": fleet,
+            "against_central_estimate": score((s.envelope_mwh - s.available_mwh) / s.cap * 100),
+            "pass": fleet["mae"] <= LIMITS["mae"] and abs(fleet["bias"]) <= LIMITS["bias"]}
 
 
 def gate3(d):

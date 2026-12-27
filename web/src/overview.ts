@@ -56,8 +56,8 @@ function gates(o: Overview) {
         "The physical model and the empirical envelope share no irradiance data. Do they agree in clear hours?"), b.pass, [
         ["MAE", p(b.fleet.mae), `≤ ${num(L.mae)} %`, b.fleet.mae <= L.mae],
         [t("Sesgo", "Bias"), p(b.fleet.bias), `± ${num(L.bias)} %`, Math.abs(b.fleet.bias) <= L.bias],
-      ], t(`La envolvente es un techo (percentil 95), así que se espera que quede por encima. Contra la generación real en horas normales y despejadas, el modelo tiene un sesgo de ${num(b.against_output.model.bias, 1)} % y la envolvente de ${num(b.against_output.envelope.bias, 1)} %.`,
-           `The envelope is a ceiling (95th percentile), so it is expected to sit above. Against real output in clear, normal hours the model's bias is ${num(b.against_output.model.bias, 1)} % and the envelope's is ${num(b.against_output.envelope.bias, 1)} %.`)),
+      ], t(`Se compara techo con techo: el percentil 95 de lo generado y el mismo percentil del modelo. La versión 1 comparaba ese techo con el valor central del modelo; así, el error es ${num(b.against_central_estimate.mae, 1)} %.`,
+           `Like is compared with like: the 95th percentile of output and the same percentile of the model. Version 1 compared that ceiling with the model's central value; that way the error is ${num(b.against_central_estimate.mae, 1)} %.`)),
     gate(3, t("Reproduce el total oficial", "Reproduces the official total"),
       t("En las horas que sí tienen registro, ¿la suma física se parece a la oficial? Detecta errores de unidades; no prueba exactitud, porque el registro hereda el error de su propio pronóstico.",
         "In hours that do have a registry entry, is the physical sum close to the official one? Catches unit errors; it does not prove accuracy, because the registry inherits the error of its own forecast."), c.pass, [

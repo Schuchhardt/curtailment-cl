@@ -56,7 +56,7 @@ def test_gate3_detects_unit_error(clean, factor):
 
 
 def test_gate2_detects_8_percent_bias(clean):
-    g = gates.gate2(clean.assign(available_mwh=clean.available_mwh * 1.08))
+    g = gates.gate2(clean.assign(model_envelope_mwh=clean.model_envelope_mwh * 1.08))
     assert not g["pass"] and g["fleet"]["bias"] < -gates.LIMITS["bias"]
 
 

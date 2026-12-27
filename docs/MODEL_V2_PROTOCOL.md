@@ -15,3 +15,43 @@ Version 1 fails gates 1, 2 and 4. Improving a model after seeing where it fails 
    v2 compares like with like: the same 95 % envelope fitted to the output and to the physical estimate, with the same limits. The v1
    version of the gate stays in the report.
 8. Rejected candidates are listed next to the accepted ones.
+
+## Choices, frozen before opening the test months
+
+Scores on development months, % of capacity. Lines are cumulative inside the first block.
+
+| Candidate | Fleet MAE | Average plant MAE | Decision |
+|---|---|---|---|
+| Version 1 | 3.83 | 7.82 | |
+| Ten-minute steps with the inverter limit in each step | 3.89 | 8.09 | Kept only together with the next two: it makes shifts exact |
+| + time shift of up to 20 minutes per plant | 3.11 | 7.51 | Kept |
+| + ground cover ratio, tracker limit and tilt per plant | 3.26 | 7.00 | Kept |
+| + near months weigh more (two-month memory) | 3.00 | 6.53 | **Kept: this is version 2** |
+| One time shift for all plants, 10 minutes | 4.00 | 7.91 | Rejected |
+| Wind reduced to module height | 3.03 | 6.52 | Rejected: no gain |
+| Satellite mixed with four weather models (75, 50, 25, 0 % satellite) | 3.04, 3.00, 3.11, 3.23 | 6.50, 6.56, 6.85, 7.17 | Rejected: never better in both |
+| Satellite mixed half and half with ARPEGE, or with ECMWF | 3.08, 2.96 | 6.73, 6.55 | Rejected |
+
+Memories of 1, 1.5 and 3 months scored within 0.1 of two months. The shift may not reach one hour, and a test checks that a one-hour clock
+error is still caught.
+
+Checked and left alone:
+
+- **Limits declared by the plants** (`limitaciones-transmision`) cover 44 of the 1,752 hours in which the model reads over 25 % too high.
+- **Hours with one quarter at zero price** are not worse than the rest, so the hour classes stay.
+- **What is left of the bias** comes from about 4 % of hours in which a plant gives far less than the sun allows; the median error is close to
+  zero. Leaving those hours out would make gate 1 pass, and it would also remove real events, so they stay in.
+- **April 2025** reads high in 88 % of plants, with any irradiance source. No cause found.
+
+Complete pipeline on the development months:
+
+| | Version 1 | Version 2 |
+|---|---|---|
+| Gate 1: RMSE, MAE, bias | 4.96, 3.63, 1.08 | 4.47, 3.12, 1.68 |
+| Gate 1: months outside the limit | 1 (January 2026) | 1 (April 2025) |
+| Plants inside the limits alone | 38 of 96 | 53 of 95 |
+| Gate 2 as in version 1: MAE, bias | 7.55, 5.92 | 6.67, 3.74 |
+| Gate 2 like with like: MAE, bias | | 4.86, −2.45 |
+| Gate 3: ratio | 0.894 | 0.990 |
+| Gate 4: control plants (must include zero) | −1.26 [−1.73, −0.84] | −1.11 [−1.63, −0.68] |
+| Second look: control plants at zero price, mean error and MAE | −1.58, 12.5 | 0.25, 11.0 |

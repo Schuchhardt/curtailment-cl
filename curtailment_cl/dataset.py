@@ -12,7 +12,7 @@ from . import instructions
 from .config import DAY_GHI, MIN_TRAIN_HOURS, OUT, PRICE_FREE, PRICE_ZERO, RAW, REDUCED_DAYS, REDUCED_RATIO
 from .ingest import parse
 from .model.envelope import envelope, geometry
-from .model.physics import MOUNTS, fit_scale, specific_power, sun_position
+from .model.physics import Calibration, candidates, output, sun_position
 
 STATUS = ("night", "outage", "reduced", "registry", "unrestricted", "low_price", "zero_price", "no_price", "no_irradiance")
 
@@ -30,32 +30,42 @@ def classify(d):
                      ["night", "outage", "no_irradiance", "registry", "reduced", "no_price", "unrestricted", "low_price"], "zero_price")
 
 
-def estimate(d, sun, skip=False):
-    """`skip` marks hours that must not calibrate the plant (partial outages). Leave-one-month-out estimates. The month being estimated never takes part in its own calibration.
-    The registry only selects which hours are unrestricted; its values are not used."""
-    units = {m: specific_power(d, sun, m) for m in MOUNTS}
+def estimate(d, sun, units, skip=False):
+    """Leave-one-month-out estimates: (physical, envelope of the output, envelope of the physical estimate, capacity, design). The month being estimated never takes part in its own
+    calibration. The registry only selects which hours are unrestricted; its values are not used.
+    `skip` marks hours that must not calibrate the plant (partial outages)."""
     X, up = geometry(sun, d.index), sun.apparent_zenith < 90
     working = d.groupby("date").injected_mwh.transform("sum") > 0
     known = d[["ghi", "dni", "dhi", "T2M", "WS10M"]].notna().all(axis=1)
     free = known & ~pd.Series(skip, d.index) & (d.ghi > DAY_GHI) & working & (d.registry_mwh.fillna(0) <= 0) & (d.price_usd_mwh > PRICE_FREE)
     month = d.date.str[:7]
-    a, b, fits = pd.Series(np.nan, d.index), pd.Series(0.0, d.index), []
+    train = {n: u[free] for n, u in units.items()}
+    a, b, fits, done = pd.Series(np.nan, d.index), pd.Series(0.0, d.index), [], {}
     for m in sorted(month.unique()):
-        test, train = month == m, free & (month != m)
-        cap = d.injected_mwh[month != m].quantile(0.999)
+        test = month == m
+        cap = d.injected_mwh[~test].quantile(0.999)
         if not cap > 0:
             continue
-        if train.sum() >= MIN_TRAIN_HOURS:
-            mount, k = fit_scale({x: u[train].values for x, u in units.items()}, d.injected_mwh[train].values, cap)
-            a[test] = np.minimum(k * units[mount][test], cap)
-            fits.append((mount, k / cap))
-        t = up & working & (month != m)
+        if (free & ~test).sum() >= MIN_TRAIN_HOURS:
+            if cap not in done:
+                done = {cap: Calibration(train, d.injected_mwh[free].values, month[free].values, cap)}
+            design, k = done[cap].fit(m)
+            a[test] = cap * output(units[design][test], k)
+            fits.append((*design, k))
+        t = up & working & ~test
         if t.sum() > 500:
             b[test & up] = envelope(d.injected_mwh, X, t, test & up, cap)
-    mounts = [x for x, _ in fits]
-    mount = max(set(mounts), key=mounts.count) if fits else None
-    k = float(np.median([k for m, k in fits if m == mount])) if fits else np.nan
-    return a.where(known), b, d.injected_mwh.quantile(0.999), mount, k
+    c = pd.Series(0.0, d.index)     # the same envelope fitted to the estimate, on the same hours: gate 2 compares the two
+    for m in sorted(month.unique()):
+        test = month == m
+        t = up & working & ~test & a.notna()
+        if t.sum() > 500:
+            c[test & up] = envelope(a, X, t, test & up, a.max())
+    f = pd.DataFrame(fits, columns=["mount", "shape", "shift_minutes", "effective_dc_ac"])
+    mount = f.mount.mode()[0] if fits else None
+    f = f[f.mount == mount]
+    design = {"mount": mount, "effective_dc_ac": round(float(f.effective_dc_ac.median()), 3), "shift_minutes": float(f.shift_minutes.median())}
+    return a.where(known), b, c, d.injected_mwh.quantile(0.999), design
 
 
 def one_plant(p, months, registry, forecast):
@@ -80,11 +90,12 @@ def one_plant(p, months, registry, forecast):
     if d.injected_mwh.max() < 0.5:
         return None
     sun = sun_position(d.index, p["lat"], p["lon"])
-    d["available_mwh"], d["envelope_mwh"], cap, mount, ratio = estimate(d, sun)
+    units = candidates(d.fillna({"T2M": 15, "WS10M": 3}).fillna({"ghi": 0, "dni": 0, "dhi": 0}), p["lat"], p["lon"])
+    d["available_mwh"], d["envelope_mwh"], d["model_envelope_mwh"], cap, design = estimate(d, sun, units)
     if d.available_mwh.isna().all():
         return None
     # The hours of a partial outage are only known once there is an estimate: find them, calibrate again without them
-    d["available_mwh"], d["envelope_mwh"], cap, mount, ratio = estimate(d, sun, classify(d) == "reduced")
+    d["available_mwh"], d["envelope_mwh"], d["model_envelope_mwh"], cap, design = estimate(d, sun, units, classify(d) == "reduced")
     if d.available_mwh.isna().all():
         return None
     d["status"] = classify(d)
@@ -95,8 +106,7 @@ def one_plant(p, months, registry, forecast):
     d["available_low_mwh"] = (d.available_mwh + q[0]).clip(0, cap).where(d.available_mwh > 0, 0)
     d["available_high_mwh"] = (d.available_mwh + q[1]).clip(0, cap).where(d.available_mwh > 0, 0)
     d.insert(0, "plant_id", p["plant_id"])
-    info = {"plant_id": p["plant_id"], "observed_capacity_mw": round(cap, 3), "mount": mount,
-            "effective_dc_ac": round(ratio, 3), "unrestricted_hours": len(e), "rmse": (e**2).mean() ** 0.5,
+    info = {"plant_id": p["plant_id"], "observed_capacity_mw": round(cap, 3), **design, "unrestricted_hours": len(e), "rmse": (e**2).mean() ** 0.5,
             "mae": e.abs().mean(), "bias": e.mean()}
     return d.rename_axis("time_utc").reset_index(), info
 
@@ -165,7 +175,7 @@ def _job(job, months, registry):
 
 
 COLUMNS = ["plant_id", "time_utc", "date", "hour", "status", "injected_mwh", "available_mwh", "available_low_mwh",
-           "available_high_mwh", "envelope_mwh", "registry_mwh", "forecast_mwh", "price_usd_mwh", "ghi", "dni", "dhi",
+           "available_high_mwh", "envelope_mwh", "model_envelope_mwh", "registry_mwh", "forecast_mwh", "price_usd_mwh", "ghi", "dni", "dhi",
            "T2M", "WS10M", "zenith", *instructions.COLUMNS]
 
 

@@ -1,6 +1,8 @@
 """Every threshold used by the pipeline. Declared here so that none is tuned silently."""
 from pathlib import Path
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
 OUT = ROOT / "data"
@@ -8,7 +10,12 @@ TZ = "America/Santiago"
 REGIONS = ("Antofagasta", "Atacama")
 
 # Physics (textbook values, shared by all plants)
-MAX_ANGLE, GCR, GAMMA, ALBEDO, FIXED_TILT = 55, 0.35, -0.0036, 0.25, 20
+GAMMA, ALBEDO, STEPS = -0.0036, 0.25, 6     # STEPS: ten-minute steps in one hour
+# Designs tried for each plant: (ground cover ratio, largest angle) of a tracker, (tilt,) of a fixed array facing north
+SHAPES = {"tracker": [(g, a) for g in (0.25, 0.35, 0.5) for a in (50, 55, 60)], "fixed": [(10,), (20,), (30,)]}
+SHIFTS = (-20, -10, 0, 10, 20)              # minutes
+RATIOS = np.geomspace(0.6, 3.2, 57)         # MW of DC per MW of inverter
+MONTHS_MEMORY = 2                           # a month this many months away weighs 1/e when a plant is calibrated
 
 # Hour classes
 DAY_GHI = 50              # W/m2

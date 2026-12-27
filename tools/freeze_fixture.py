@@ -59,6 +59,7 @@ def synthetic(h, plants, seed=0):
     h["registry_mwh"] = np.where(h.status == "registry", entry, np.where(listed, 0.0, np.nan))
     h["forecast_mwh"] = np.where(h.forecast_mwh.notna(), forecast, np.nan)
     h["envelope_mwh"] = np.clip(known * 1.05 + noise[2], 0, cap)
+    h["model_envelope_mwh"] = known * 1.05
     has = h.ordered_mw.notna()
     h["ordered_mw"], h["stated_available_mw"] = np.where(has, h.injected_mwh, np.nan), np.where(has, known, np.nan)
     h["limited_share"] = np.where(has, limited.astype(float), np.nan)
@@ -66,6 +67,7 @@ def synthetic(h, plants, seed=0):
     # Ratios that do not change with the factor would give the plant away
     p["net_capacity_mw"] = p.observed_capacity_mw * rng.uniform(1.0, 1.15, len(p))
     p["effective_dc_ac"] = rng.uniform(1.0, 1.4, len(p))
+    p["shift_minutes"] = 0.0
     p["capacity_understated"], p["comparable"] = False, ~p.storage_coupled
     p["plant_id"] = p.plant_id.map(ids)
     p["name"] = [f"Plant {i}" for i in p.plant_id]

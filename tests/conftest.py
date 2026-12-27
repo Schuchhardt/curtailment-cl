@@ -8,7 +8,7 @@ import pvlib
 import pytest
 
 from curtailment_cl import dataset, gates
-from curtailment_cl.model.physics import specific_power, sun_position
+from curtailment_cl.model.physics import candidates, output, sun_position
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures"
 
@@ -45,13 +45,14 @@ def clean(joined):
     low = np.where(d.status == "registry", 0.4, 1.0)
     d["injected_mwh"] = (d.available_mwh * low + noise[0]).clip(lower=0)
     d["registry_mwh"] = np.where(d.status == "registry", d.available_mwh * 0.6, d.registry_mwh * 0)
+    d["model_envelope_mwh"] = d.available_mwh
     d["envelope_mwh"] = (d.available_mwh + noise[1]).clip(lower=0)
     return d
 
 
 @pytest.fixture(scope="session")
 def plant():
-    """A made-up tracker plant, 50 MW inverter and 65 MW DC, five months, some cloudy days: (d, sun).
+    """A made-up tracker plant, 50 MW inverter and 65 MW DC, five months, some cloudy days: (d, sun, candidates).
     `d` has the columns that estimate() and classify() read."""
     lat, lon, cap, dc = -26.0, -70.0, 50.0, 65.0
     end = pd.date_range("2026-01-01 04:00", "2026-06-01 03:00", freq="h")
@@ -64,5 +65,6 @@ def plant():
     d.loc[cloudy, "dni"] *= 0.3
     d.loc[cloudy, "ghi"] *= 0.6
     sun = sun_position(end, lat, lon)
-    d["injected_mwh"] = np.minimum(dc * specific_power(d, sun, "tracker"), cap)
-    return d, sun
+    units = candidates(d, lat, lon)
+    d["injected_mwh"] = cap * output(units["tracker", (0.35, 55), 0], dc / cap)
+    return d, sun, units
