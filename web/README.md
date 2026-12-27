@@ -17,3 +17,9 @@ npm test -- /tmp/shots                      # browser check of web/dist; the fol
 - Every text sits in the code in both languages: `t("español", "English")`. Data reaches the page only as text nodes (`src/dom.ts`).
 - Chart colours: registry orange, physical estimate blue, injected green, control plants grey, in both themes (`src/style.css`).
 - No dataset? The main README has a sample that needs no key ("Probar sin key, con la muestra").
+
+## Deploy
+
+`tools/deploy_vercel.sh` uploads `web/dist`, data included, to a Vercel project. It stops if any address of the project is open to
+everyone, because the findings wait for the Coordinador's review. To make the site public after that, turn off Vercel Authentication in
+the project settings; later deploys then need `RELEASE_APPROVED=true`.
