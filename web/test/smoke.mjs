@@ -111,6 +111,30 @@ await page.locator("#hours").focus();
 await page.keyboard.press("End");
 await page.getByText("24 h a day", { exact: false }).first().waitFor();
 
+// Map of plants (the sample has no positions, so the test places its plants): loads when near, holds every plant, and a dot opens its plant with the keyboard and with the mouse
+const map = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: "es-CL" });
+map.on("pageerror", (e) => problems.push(String(e)));
+const outside = [];
+map.on("request", (r) => { if (!r.url().startsWith(url)) outside.push(r.url()); });
+const everyone = await (await fetch(`${url}data/plants.json`)).json();
+await map.route("**/positions.json", async (route) => {
+  const zones = await (await route.fetch()).json(), known = new Set(Object.values(zones).flatMap((z) => Object.keys(z.plants)));
+  everyone.filter((p) => !known.has(String(p.id))).forEach((p, i) => { zones.norte_grande.plants[p.id] = [-20 - i / 2, -69.5]; });
+  await route.fulfill({ json: zones });
+});
+await map.goto(url);
+await map.locator(".dots").scrollIntoViewIfNeeded();
+await map.locator(".dots svg.plot").waitFor();
+assert.equal(await map.locator(".dots .plant").count(), everyone.length);
+await map.locator(".dots svg.plot").focus();
+await map.keyboard.press("ArrowRight");
+const first = await map.locator(".dots .tip strong").textContent();
+await map.keyboard.press("Enter");
+await map.locator(".plant-head h2").waitFor();
+assert.equal(await map.locator(".plant-head h2").textContent(), first);
+assert.match(await map.locator("#sky a").getAttribute("href"), /^https:\/\/www\.google\.com\/maps\/.*center=-\d/);
+assert.deepEqual(outside, []);      // nothing reaches Google before the reader asks
+
 // Monthly files add up to findings.by_plant for every plant (kWh rounding only)
 for (const [id, [reg, gap, zero]] of Object.entries(ref.by_plant)) {
   const months = Object.values((await (await fetch(`${url}data/p/${id}.json`)).json()).months);

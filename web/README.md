@@ -19,6 +19,11 @@ npm test -- /tmp/shots                      # browser check of web/dist; the fol
 - Motion only illustrates: it stops with “reduce motion”, loops can be paused, and every chart keeps its table.
 - The home equivalence uses 2,074 kWh a year per home (Ministerio de Energía, 2018). Zone outlines: Natural Earth, public domain.
 - Every text sits in the code in both languages: `t("español", "English")`. Data reaches the page only as text nodes (`src/dom.ts`).
+- Maps (`src/sky.ts`): `public/positions.json` holds positions and zone outlines. It is versioned, apart from the export; rewrite it with
+  `uv run --with shapely tools/plant_positions.py` when plants are added (it reads the plants of `web/data.tar.gz`, so run `npm run pack` first).
+- Satellite view of a plant: set `GOOGLE_MAPS_API_KEY` in `.env.local` at the root of the repository (outside git) or, in Vercel, as an environment
+  variable of the project. `vite.config.ts` lets only the names that start with `GOOGLE_MAPS_` reach the page. The key is visible in the page: restrict it to the Maps Embed API and to the site's domain. Google is contacted
+  only when the reader opens the view. Without a key the page shows only a link to Google Maps.
 - Chart colours: registry orange, physical estimate blue, injected green, control plants grey, surplus yellow, lines pink, in both themes (`src/style.css`).
 - No dataset? The main README has a sample that needs no key ("Probar sin key, con la muestra").
 

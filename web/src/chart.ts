@@ -11,21 +11,25 @@ export interface Drawing {
 }
 export interface ChartOptions {
   title: string; note?: Child; legend?: { color: string; label: string; kind: "bar" | "line" | "band" | "whisker" }[];
-  height: number; count: number; step?: number; start?: number;
+  /** Fixed, or by width when the drawing is arranged differently on a phone. */
+  height: number | ((width: number) => number); count: number; step?: number; start?: number;
   draw: (width: number, height: number) => Drawing;
   tip: (i: number) => { head: string; rows: TipRow[] };
   table: { head: string[]; rows: Child[][] };
   footer?: Child;
+  /** Mouse click, second tap or Enter on an item. */
+  open?: (i: number) => void;
 }
 
 export function chart(o: ChartOptions): HTMLElement {
+  const tall = (w: number) => (typeof o.height === "number" ? o.height : o.height(w));
   const tip = h("div", { class: "tip", hidden: true });
   const live = h("p", { class: "sr", "aria-live": "polite" });
   const svg = s("svg", {
-    class: "plot", height: o.height, tabindex: 0, role: "img",
-    "aria-label": `${o.title}. ${t("Use las flechas para recorrer los valores; la tabla está debajo.", "Use the arrow keys to step through values; the table is below.")}`,
+    class: o.open ? "plot opens" : "plot", height: tall(0), tabindex: 0, role: "img",
+    "aria-label": `${o.title}. ${t("Use las flechas para recorrer los valores; la tabla está debajo.", "Use the arrow keys to step through values; the table is below.")}${o.open ? t(" Enter abre el elegido.", " Enter opens the chosen one.") : ""}`,
   });
-  const box = h("div", { class: "plot-box", style: `height:${o.height}px` }, svg, tip);
+  const box = h("div", { class: "plot-box", style: `height:${tall(0)}px` }, svg, tip);
   let d: Drawing, width = 0, current = -1;
 
   function select(i: number, speak = false) {
@@ -41,7 +45,7 @@ export function chart(o: ChartOptions): HTMLElement {
     const w = tip.offsetWidth;
     const right = m.x + 14 + w <= width;
     tip.style.left = `${Math.max(0, Math.min(right ? m.x + 14 : m.x - 14 - w, width - w))}px`;
-    tip.style.top = `${Math.max(0, Math.min(m.y, o.height) - 20)}px`;
+    tip.style.top = `${Math.max(0, Math.min(m.y, tall(width)) - 20)}px`;
     if (speak) live.textContent = `${head}. ${rows.map((r) => `${r.label}: ${r.value}`).join(". ")}`;
   }
   const at = (e: PointerEvent) => {
@@ -49,13 +53,16 @@ export function chart(o: ChartOptions): HTMLElement {
     select(d.hit(e.clientX - r.left, e.clientY - r.top));
   };
   svg.addEventListener("pointermove", at);
-  svg.addEventListener("pointerdown", at);
+  let before = -1;      // a first tap shows the item, a second one opens it
+  svg.addEventListener("pointerdown", (e) => { before = current; at(e); if (e.pointerType === "mouse") before = current; });
+  if (o.open) svg.addEventListener("click", () => { if (current >= 0 && current === before) o.open!(current); });
   svg.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && select(-1));
   svg.addEventListener("blur", () => select(-1));
   svg.addEventListener("keydown", (e) => {
     const step = o.step ?? 1;
     const move = { ArrowRight: step, ArrowLeft: -step, ArrowDown: step > 1 ? 1 : 0, ArrowUp: step > 1 ? -1 : 0 }[e.key];
     if (e.key === "Escape") return select(-1);
+    if (e.key === "Enter" && o.open && current >= 0) return o.open(current);
     if (!move) return;
     e.preventDefault();
     const next = current < 0 ? (o.start ?? 0) : current + move;
@@ -66,7 +73,9 @@ export function chart(o: ChartOptions): HTMLElement {
     if (!w || w === width) return;
     width = w;
     svg.setAttribute("width", String(w));
-    d = o.draw(w, o.height);
+    svg.setAttribute("height", String(tall(w)));
+    box.style.height = `${tall(w)}px`;
+    d = o.draw(w, tall(w));
     svg.replaceChildren(...d.body);
     select(-1);
   }).observe(box);

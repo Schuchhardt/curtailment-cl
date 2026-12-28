@@ -3,6 +3,8 @@ phase1/data/
 .venv/
 __pycache__/
 .env
+.env.*
+!.env.example
 data/raw/
 mcp/dist/
 .pytest_cache/

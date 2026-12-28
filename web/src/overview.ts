@@ -2,6 +2,7 @@ import { chart, column, monthlyBars, scale, smooth, table, ticks, yAxis } from "
 import { gwh, h, monthName, monthShort, num, pct, range, s, t, type Child } from "./dom";
 import { calm, deep } from "./depth";
 import { measuresAgree, northShare, outOf100, reasons, trust, twoMeasures, whenMap, whereMap } from "./simple";
+import { plantDots } from "./sky";
 import { overview, type Contrast, type Overview } from "./data";
 
 export const badge = (ok: boolean) =>
@@ -261,6 +262,7 @@ function zones(o: Overview): Child {
   return h("section", { id: "zones" }, h("h2", {}, north > 0.5 ? t(`¿Dónde? El ${pct(north)} de lo anotado está en el norte`, `Where? ${pct(north)} of what was recorded is in the north`) : t("¿Dónde?", "Where?")),
     h("p", { class: "lead" }, t("Energía que el Coordinador anotó como reducida en plantas solares, por zona, de norte a sur.", "Energy the grid operator recorded as curtailed at solar plants, by zone, from north to south.")),
     whereMap(o, ZONES),
+    plantDots(ZONES),
     deep(t("error, sesgo y brechas de cada zona, con intervalos", "error, bias and gaps of each zone, with intervals"),
     h("p", {}, t("Un error hacia arriba en una zona puede compensar otro hacia abajo en otra, así que el total no basta. Estos son los mismos cálculos para cada zona, con los mismos límites.",
       "An error upwards in one zone can offset one downwards in another, so the total is not enough. These are the same calculations for each zone, with the same limits.")),
