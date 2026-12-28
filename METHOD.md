@@ -6,8 +6,8 @@ The dataset covers solar plants in all of Chile, from Arica to Los Ríos. The mo
 ([docs/CLOUD_PROTOCOL.md](docs/CLOUD_PROTOCOL.md)). Version 3 was version 2 on the whole country. Version 2 was chosen on 101 plants of Antofagasta and
 Atacama: how it was chosen, what was rejected and how it did on months kept apart is in
 [docs/MODEL_V2_PROTOCOL.md](docs/MODEL_V2_PROTOCOL.md). It was then applied to the rest of the country without changing it. The rules for
-that were written before any result: [docs/NATIONAL_PROTOCOL.md](docs/NATIONAL_PROTOCOL.md). The rules for the next model
-change, and for the December 2026 test, are in [docs/MODEL_V4_PROTOCOL.md](docs/MODEL_V4_PROTOCOL.md).
+that were written before any result: [docs/NATIONAL_PROTOCOL.md](docs/NATIONAL_PROTOCOL.md). Version 4 also had to meet
+the stricter rules of [docs/MODEL_V4_PROTOCOL.md](docs/MODEL_V4_PROTOCOL.md), which govern the December 2026 test.
 
 ## What is measured
 
