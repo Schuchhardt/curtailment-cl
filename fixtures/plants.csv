@@ -1,9 +1,12 @@
 plant_id,name,region,commune,lat,lon,net_capacity_mw,owner,zone,generation_name,registry_key,busbar,observed_capacity_mw,mount,effective_dc_ac,shift_minutes,band_low_mwh,band_high_mwh,unrestricted_hours,rmse,mae,bias,storage_coupled,busbar_code,in_registry,capacity_understated,comparable
-1,Plant 1,Atacama,Sample,-26.3,-70.2,74.842,Sample,norte_chico,,,Andes220,67.6,tracker,1.138,0.0,-9.488,7.86,1205,3.908,3.116,0.027,False,ANDES_SNG_____220,True,False,True
-2,Plant 2,Antofagasta,Sample,-25.1,-70.3,14.08,Sample,norte_grande,,,Francisco220,13.1,tracker,1.15,0.0,-3.849,1.348,1084,3.964,3.177,0.011,False,SAN_FRANCISCO_220,True,False,True
-3,Plant 3,Metropolitana,Sample,-33.6,-71.2,2.151,Sample,centro,,,MariaElena220,1.955,tracker,1.305,0.0,-0.315,0.16,2692,3.965,3.145,0.01,False,M.ELENA_______220,False,False,True
-4,Plant 4,Tarapacá,Sample,-20.8,-69.5,59.544,Sample,norte_grande,,,Esmeralda110,57.954,tracker,1.257,0.0,-30.38,9.678,1130,3.955,3.162,0.244,True,ESMERALDA_____110,True,False,False
-5,Plant 5,Atacama,Sample,-26.3,-70.0,259.697,Sample,norte_chico,,,CPinto220,243.102,tracker,1.281,0.0,-72.759,31.331,1225,4.051,3.226,0.002,False,C.PINTO_______220,True,False,True
-6,Plant 6,O’Higgins,Sample,-34.5,-70.8,3.665,Sample,centro,,,Maitencillo110,3.66,tracker,1.121,0.0,-0.738,0.391,2593,4.088,3.28,-0.075,False,MAITENCILLO___110,False,False,True
-7,Plant 7,Antofagasta,Sample,-23.9,-69.8,117.505,Sample,norte_grande,,,Maitencillo220,113.407,tracker,1.016,0.0,-15.918,10.362,1373,4.091,3.26,-0.032,False,MAITENCILLO___220,True,False,True
-8,Plant 8,Valparaíso,Sample,-32.7,-71.2,12.644,Sample,centro,,,Calama220,11.284,tracker,1.037,0.0,-1.999,0.996,2562,3.919,3.124,-0.026,False,CALAMA________220,False,False,True
+1,Plant 1,Atacama,Sample,-27.0,-69.9,151.152,Sample,norte_chico,,,Andes220,140.739,tracker,1.153,0.0,-35.068,14.49,1143,3.948,3.167,-0.108,False,ANDES_SNG_____220,True,False,True
+2,Plant 2,Tarapacá,Sample,-20.3,-69.7,11.51,Sample,norte_grande,,,Francisco220,10.762,tracker,1.274,0.0,-1.886,1.433,762,3.867,3.07,0.056,False,SAN_FRANCISCO_220,True,False,True
+3,Plant 3,Atacama,Sample,-26.2,-70.1,31.294,Sample,norte_chico,,,MariaElena220,31.006,tracker,1.047,0.0,-10.505,4.003,1138,4.088,3.284,0.128,False,M.ELENA_______220,True,False,True
+4,Plant 4,Valparaíso,Sample,-33.1,-71.3,1.938,Sample,centro,,,Esmeralda110,1.714,fixed,1.189,0.0,-0.162,0.118,2424,3.95,3.169,-0.068,False,ESMERALDA_____110,False,False,True
+5,Plant 5,O’Higgins,Sample,-34.2,-71.1,3.78,Sample,centro,,,CPinto220,3.343,tracker,1.084,0.0,-0.551,0.262,2557,3.872,3.066,0.003,False,C.PINTO_______220,False,False,True
+6,Plant 6,Coquimbo,Sample,-29.1,-70.9,116.513,Sample,norte_chico,,,Maitencillo110,113.726,tracker,1.133,0.0,-12.714,9.504,1306,3.97,3.166,0.028,False,MAITENCILLO___110,True,False,True
+7,Plant 7,Antofagasta,Sample,-22.2,-69.6,276.657,Sample,norte_grande,,,Maitencillo220,248.063,tracker,1.026,0.0,-41.83,27.521,1174,4.0,3.238,0.059,False,MAITENCILLO___220,True,False,True
+8,Plant 8,Antofagasta,Sample,-22.2,-69.5,243.725,Sample,norte_grande,,,Calama220,220.844,tracker,1.104,0.0,-40.282,21.124,1614,4.021,3.212,0.084,True,CALAMA________220,True,False,False
+9,Plant 9,Maule,Sample,-35.7,-71.4,7.451,Sample,centro,,,Ohiggins220_BP1,7.004,fixed,1.199,0.0,-0.788,1.339,2567,3.905,3.108,-0.204,False,OHIGGINS______220,False,False,True
+10,Plant 10,Coquimbo,Sample,-30.5,-71.2,100.097,Sample,norte_chico,,,Cumbres500,97.678,tracker,1.175,0.0,-42.701,18.391,946,3.92,2.978,-0.034,True,CUMBRES_______500,True,False,False
+11,Plant 11,Coquimbo,Sample,-30.1,-71.2,13.771,Sample,norte_chico,,,Miraje220,12.008,fixed,1.221,0.0,-1.258,1.3,1561,4.036,3.222,-0.278,False,MIRAJE________220,False,False,True

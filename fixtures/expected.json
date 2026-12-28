@@ -7,9 +7,12 @@
   5,
   6,
   7,
-  8
+  8,
+  9,
+  10,
+  11
  ],
- "rows": 116696,
+ "rows": 160250,
  "months": [
   "2025-04",
   "2025-05",
@@ -36,148 +39,148 @@
  "gates": {
   "gate1": {
    "fleet": {
-    "hours": 1447,
-    "rmse": 2.5,
-    "mae": 1.97,
-    "bias": 0.04
+    "hours": 1735,
+    "rmse": 2.27,
+    "mae": 1.77,
+    "bias": 0.02
    },
    "fleet_midday": {
-    "hours": 560,
-    "rmse": 2.3,
-    "mae": 1.81,
-    "bias": 0.04
+    "hours": 632,
+    "rmse": 2.13,
+    "mae": 1.68,
+    "bias": -0.02
    },
    "fleet_with_reduced_days": {
-    "hours": 1452,
-    "rmse": 2.57,
-    "mae": 1.99,
-    "bias": 0.06
+    "hours": 1749,
+    "rmse": 2.55,
+    "mae": 1.91,
+    "bias": 0.28
    },
    "months": {
     "2025-04": {
-     "hours": 99,
-     "rmse": 2.4,
-     "mae": 1.78,
-     "bias": 0.29
+     "hours": 108,
+     "rmse": 2.2,
+     "mae": 1.69,
+     "bias": 0.08
     },
     "2025-05": {
-     "hours": 163,
-     "rmse": 2.32,
-     "mae": 1.85,
-     "bias": 0.06
-    },
-    "2025-06": {
-     "hours": 77,
-     "rmse": 2.43,
-     "mae": 1.95,
-     "bias": -0.13
-    },
-    "2025-07": {
-     "hours": 73,
-     "rmse": 2.64,
-     "mae": 2.08,
-     "bias": 0.32
-    },
-    "2025-08": {
-     "hours": 30,
-     "rmse": 3.4,
-     "mae": 2.74,
-     "bias": 0.85
-    },
-    "2025-09": {
-     "hours": 21,
-     "rmse": 2.68,
-     "mae": 2.06,
-     "bias": -0.82
-    },
-    "2025-10": {
-     "hours": 37,
-     "rmse": 3.13,
-     "mae": 2.6,
-     "bias": -0.51
-    },
-    "2025-11": {
-     "hours": 42,
-     "rmse": 2.21,
-     "mae": 1.88,
-     "bias": 0.58
-    },
-    "2025-12": {
-     "hours": 32,
-     "rmse": 3.31,
-     "mae": 2.51,
-     "bias": 0.06
-    },
-    "2026-01": {
-     "hours": 16,
-     "rmse": 2.22,
-     "mae": 1.64,
-     "bias": -0.64
-    },
-    "2026-02": {
-     "hours": 34,
-     "rmse": 2.42,
-     "mae": 1.85,
-     "bias": 0.19
-    },
-    "2026-03": {
-     "hours": 46,
-     "rmse": 2.39,
-     "mae": 2.06,
-     "bias": 0.04
-    },
-    "2026-04": {
-     "hours": 66,
-     "rmse": 2.56,
-     "mae": 2.03,
-     "bias": -0.33
-    },
-    "2026-05": {
-     "hours": 150,
-     "rmse": 2.25,
-     "mae": 1.8,
-     "bias": -0.1
-    },
-    "2026-06": {
-     "hours": 208,
-     "rmse": 2.45,
-     "mae": 1.94,
-     "bias": 0.05
-    },
-    "2026-07": {
-     "hours": 169,
-     "rmse": 2.41,
-     "mae": 1.88,
-     "bias": 0.09
-    },
-    "2026-08": {
-     "hours": 88,
-     "rmse": 2.48,
-     "mae": 1.95,
+     "hours": 188,
+     "rmse": 2.28,
+     "mae": 1.77,
      "bias": 0.14
     },
+    "2025-06": {
+     "hours": 86,
+     "rmse": 2.44,
+     "mae": 1.84,
+     "bias": 0.1
+    },
+    "2025-07": {
+     "hours": 86,
+     "rmse": 2.62,
+     "mae": 2.02,
+     "bias": -0.12
+    },
+    "2025-08": {
+     "hours": 47,
+     "rmse": 2.25,
+     "mae": 1.79,
+     "bias": -0.05
+    },
+    "2025-09": {
+     "hours": 33,
+     "rmse": 1.88,
+     "mae": 1.4,
+     "bias": -0.16
+    },
+    "2025-10": {
+     "hours": 46,
+     "rmse": 1.63,
+     "mae": 1.32,
+     "bias": 0.29
+    },
+    "2025-11": {
+     "hours": 53,
+     "rmse": 2.26,
+     "mae": 1.77,
+     "bias": -0.02
+    },
+    "2025-12": {
+     "hours": 98,
+     "rmse": 2.89,
+     "mae": 2.3,
+     "bias": 0.03
+    },
+    "2026-01": {
+     "hours": 68,
+     "rmse": 2.35,
+     "mae": 1.84,
+     "bias": 0.04
+    },
+    "2026-02": {
+     "hours": 50,
+     "rmse": 2.54,
+     "mae": 2.16,
+     "bias": 0.07
+    },
+    "2026-03": {
+     "hours": 60,
+     "rmse": 2.41,
+     "mae": 2.02,
+     "bias": 0.71
+    },
+    "2026-04": {
+     "hours": 69,
+     "rmse": 2.41,
+     "mae": 1.97,
+     "bias": 0.13
+    },
+    "2026-05": {
+     "hours": 166,
+     "rmse": 2.42,
+     "mae": 1.92,
+     "bias": -0.29
+    },
+    "2026-06": {
+     "hours": 214,
+     "rmse": 2.03,
+     "mae": 1.58,
+     "bias": -0.13
+    },
+    "2026-07": {
+     "hours": 168,
+     "rmse": 2.01,
+     "mae": 1.64,
+     "bias": 0.17
+    },
+    "2026-08": {
+     "hours": 94,
+     "rmse": 1.94,
+     "mae": 1.57,
+     "bias": -0.1
+    },
     "2026-09": {
-     "hours": 39,
-     "rmse": 3.18,
-     "mae": 2.47,
-     "bias": -0.41
+     "hours": 42,
+     "rmse": 1.66,
+     "mae": 1.22,
+     "bias": -0.17
     },
     "2026-10": {
-     "hours": 22,
-     "rmse": 2.28,
-     "mae": 1.85,
-     "bias": 0.46
+     "hours": 24,
+     "rmse": 2.18,
+     "mae": 1.74,
+     "bias": -0.73
     },
     "2026-11": {
      "hours": 35,
-     "rmse": 2.59,
-     "mae": 1.99,
-     "bias": -0.16
+     "rmse": 2.24,
+     "mae": 1.74,
+     "bias": 0.41
     }
    },
-   "injected_over_estimate": 1.0,
-   "plants_tested": 8,
-   "plants_passed": 8,
+   "injected_over_estimate": 0.999,
+   "plants_tested": 11,
+   "plants_passed": 11,
    "median_plant_mae": 3.17,
    "passed_plant_ids": [
     1,
@@ -187,155 +190,189 @@
     5,
     6,
     7,
-    8
+    8,
+    9,
+    10,
+    11
    ],
    "pass": true
   },
   "gate2": {
    "plant_hours": {
-    "hours": 34015,
-    "rmse": 4.12,
-    "mae": 3.43,
-    "bias": -1.21
+    "hours": 42969,
+    "rmse": 4.09,
+    "mae": 3.38,
+    "bias": -0.99
    },
    "fleet": {
-    "hours": 5956,
-    "rmse": 3.08,
-    "mae": 2.54,
-    "bias": -1.27
+    "hours": 6073,
+    "rmse": 2.59,
+    "mae": 2.1,
+    "bias": -0.94
    },
    "against_central_estimate": {
-    "hours": 5956,
-    "rmse": 3.68,
-    "mae": 2.94,
-    "bias": 2.69
+    "hours": 6073,
+    "rmse": 3.52,
+    "mae": 2.96,
+    "bias": 2.75
    },
    "pass": true
   },
   "gate3": {
    "months": {
     "2025-04": {
-     "registry_gwh": 28.9,
-     "physical_gwh": 29.3
+     "registry_gwh": 29.0,
+     "physical_gwh": 28.9
     },
     "2025-05": {
-     "registry_gwh": 21.3,
-     "physical_gwh": 21.2
+     "registry_gwh": 21.6,
+     "physical_gwh": 21.8
     },
     "2025-06": {
-     "registry_gwh": 20.1,
-     "physical_gwh": 20.4
+     "registry_gwh": 24.2,
+     "physical_gwh": 24.4
     },
     "2025-07": {
-     "registry_gwh": 29.9,
-     "physical_gwh": 29.9
+     "registry_gwh": 30.6,
+     "physical_gwh": 30.6
     },
     "2025-08": {
-     "registry_gwh": 47.4,
-     "physical_gwh": 47.6
+     "registry_gwh": 49.6,
+     "physical_gwh": 49.7
     },
     "2025-09": {
-     "registry_gwh": 47.7,
-     "physical_gwh": 48.7
+     "registry_gwh": 56.6,
+     "physical_gwh": 57.0
     },
     "2025-10": {
-     "registry_gwh": 63.1,
-     "physical_gwh": 64.1
+     "registry_gwh": 77.9,
+     "physical_gwh": 79.3
     },
     "2025-11": {
-     "registry_gwh": 62.5,
-     "physical_gwh": 64.0
+     "registry_gwh": 71.4,
+     "physical_gwh": 73.0
     },
     "2025-12": {
-     "registry_gwh": 58.7,
-     "physical_gwh": 60.0
+     "registry_gwh": 71.3,
+     "physical_gwh": 72.5
     },
     "2026-01": {
-     "registry_gwh": 64.3,
-     "physical_gwh": 65.6
+     "registry_gwh": 79.4,
+     "physical_gwh": 80.9
     },
     "2026-02": {
-     "registry_gwh": 53.0,
-     "physical_gwh": 53.8
+     "registry_gwh": 61.8,
+     "physical_gwh": 63.0
     },
     "2026-03": {
-     "registry_gwh": 47.9,
-     "physical_gwh": 48.2
+     "registry_gwh": 64.3,
+     "physical_gwh": 65.1
     },
     "2026-04": {
-     "registry_gwh": 25.4,
-     "physical_gwh": 25.5
+     "registry_gwh": 50.7,
+     "physical_gwh": 50.8
     },
     "2026-05": {
-     "registry_gwh": 15.6,
-     "physical_gwh": 15.8
+     "registry_gwh": 19.8,
+     "physical_gwh": 20.0
     },
     "2026-06": {
-     "registry_gwh": 6.8,
-     "physical_gwh": 6.8
+     "registry_gwh": 8.8,
+     "physical_gwh": 8.7
     },
     "2026-07": {
-     "registry_gwh": 10.3,
-     "physical_gwh": 10.2
+     "registry_gwh": 16.1,
+     "physical_gwh": 16.0
     },
     "2026-08": {
-     "registry_gwh": 15.6,
-     "physical_gwh": 15.6
+     "registry_gwh": 27.7,
+     "physical_gwh": 27.8
     },
     "2026-09": {
-     "registry_gwh": 27.1,
-     "physical_gwh": 26.9
+     "registry_gwh": 31.8,
+     "physical_gwh": 32.2
     },
     "2026-10": {
-     "registry_gwh": 31.6,
-     "physical_gwh": 32.1
+     "registry_gwh": 57.1,
+     "physical_gwh": 57.8
     },
     "2026-11": {
-     "registry_gwh": 42.0,
-     "physical_gwh": 42.5
+     "registry_gwh": 72.2,
+     "physical_gwh": 73.4
     }
    },
-   "registry_gwh": 719.4,
-   "physical_gwh": 728.3,
+   "registry_gwh": 922.0,
+   "physical_gwh": 932.9,
    "ratio": 1.012,
    "months_outside_tolerance": 0,
    "monthly_correlation": 1.0,
-   "plants": 4,
+   "plants": 5,
    "tolerance": 0.15,
    "pass": true
   },
   "gate4": {
    "curtailable": {
-    "gap_pct_capacity": 12.56,
+    "gap_pct_capacity": 12.44,
     "interval_90": [
-     11.64,
-     13.75
+     11.22,
+     13.43
     ],
     "interval_90_weekly_blocks": [
-     11.52,
-     13.4
+     11.2,
+     14.12
     ],
-    "gap_same_cloudiness_pct": 12.45,
-    "plants": 4
+    "gap_same_cloudiness_pct": 12.69,
+    "plants": 5
    },
    "placebo": {
-    "gap_pct_capacity": -0.03,
+    "gap_pct_capacity": 0.15,
     "interval_90": [
-     -0.15,
-     0.1
+     0.01,
+     0.33
     ],
     "interval_90_weekly_blocks": [
-     -0.21,
-     0.15
+     0.04,
+     0.27
     ],
-    "gap_same_cloudiness_pct": -0.13,
+    "gap_same_cloudiness_pct": 0.16,
+    "plants": 4
+   },
+   "placebo_held_out": {
+    "gap_pct_capacity": 0.12,
+    "interval_90": [
+     -0.01,
+     0.34
+    ],
+    "interval_90_weekly_blocks": [
+     -0.04,
+     0.24
+    ],
+    "gap_same_cloudiness_pct": 0.1,
     "plants": 3
    },
-   "r2_model_variables_only": 0.0756,
-   "r2_system_variables_only": 0.2018,
-   "r2_added_by_system": 0.1383,
-   "r2_added_by_model": 0.012,
-   "pass": true
+   "placebo_by_zone": {
+    "centro": {
+     "gap_pct_capacity": 0.18,
+     "interval_90": [
+      0.05,
+      0.35
+     ],
+     "plants": 3
+    },
+    "norte_chico": {
+     "gap_pct_capacity": 0.02,
+     "interval_90": [
+      -0.39,
+      0.27
+     ],
+     "plants": 1
+    }
+   },
+   "r2_model_variables_only": 0.0572,
+   "r2_system_variables_only": 0.1887,
+   "r2_added_by_system": 0.1393,
+   "r2_added_by_model": 0.0079,
+   "pass": false
   },
   "definitions": {
    "unrestricted": "daylight, no registry entry, busbar price above 10 USD/MWh"

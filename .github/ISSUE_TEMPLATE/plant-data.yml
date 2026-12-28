@@ -1,0 +1,48 @@
+name: Corregir una central / Correct a plant
+description: Un dato de una central está mal o falta. / Something about a plant is wrong or missing.
+title: "[Central] "
+labels: ["plant data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Este formulario es **público**. No incluyas información confidencial ni datos personales.
+        *This form is **public**. Do not include confidential or personal information.*
+  - type: input
+    id: plant
+    attributes:
+      label: Central / Plant
+      description: Nombre, y el enlace a su página en el visor si lo tienes. / Name, and the link to its page in the viewer if you have it.
+      placeholder: "PFV …, https://curtailment-cl.vercel.app/#/planta/…"
+    validations:
+      required: true
+  - type: dropdown
+    id: field
+    attributes:
+      label: Qué dato / Which data
+      multiple: true
+      options:
+        - Ubicación / Location
+        - Potencia / Capacity
+        - Batería / Battery
+        - Seguidor o fijo, inclinación / Tracker or fixed, tilt
+        - Generación asignada a otra central / Generation matched to another plant
+        - Registro asignado a otra central / Registry entry matched to another plant
+        - Falla, mantención o pruebas en ciertas fechas / Outage, maintenance or tests on certain dates
+        - Otro / Other
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: Qué dice y qué debería decir / What it says and what it should say
+      description: Incluye fechas si el dato cambió en el tiempo. / Include dates if it changed over time.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Fuente / Source
+      description: Un enlace público es lo ideal. Si lo sabes por tu trabajo, dilo sin adjuntar documentos internos. / A public link is best. If you know it from your work, say so without attaching internal documents.
+    validations:
+      required: true

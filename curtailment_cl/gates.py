@@ -1,10 +1,10 @@
 """The four validation gates. Pure functions over the dataset, so that CI runs them on a frozen sample."""
 import numpy as np
 import pandas as pd
-import pvlib
 import statsmodels.api as sm
 
 from .config import FLEET_SHARE, GATE3_TOLERANCE, LIMITS, PRICE_FREE
+from .model import physics
 
 
 def score(error_pct):
@@ -53,12 +53,10 @@ def gate1(d):
 
 
 def clear_sky_ghi(d):
-    """Clear-sky irradiance with the altitude and the monthly turbidity that pvlib tabulates for each place."""
+    """Clear-sky irradiance at every plant and hour."""
     out = pd.Series(np.nan, d.index)
     for _, x in d.groupby("plant_id"):
-        mid = pd.DatetimeIndex(x.time_utc) - pd.to_timedelta(30, unit="min")
-        loc = pvlib.location.Location(x.lat.iloc[0], x.lon.iloc[0], altitude=max(pvlib.location.lookup_altitude(x.lat.iloc[0], x.lon.iloc[0]), 0))
-        out.loc[x.index] = loc.get_clearsky(mid.tz_localize("UTC"), model="ineichen").ghi.values
+        out.loc[x.index] = physics.clear_sky_ghi(x.time_utc, x.lat.iloc[0], x.lon.iloc[0])
     return out
 
 
@@ -126,18 +124,22 @@ def matched_gap_interval(x, n=200, seed=0, block=1, high=30, cell=("plant_id", "
 
 def gate4(d, n=200):
     """Is the unregistered gap a model artefact? Small distributed plants (PMGD) face the same sun and the same model but
-    receive no curtailment orders: they are the placebo. A real effect shows in the curtailable plants only."""
+    receive no curtailment orders: they are the placebo. A real effect shows in the curtailable plants only. The placebo has to
+    hold twice: on all of them, and on the half (odd plant id) that took no part in learning the cloud curve."""
     x = d[d.comparable & d.status.isin(["zero_price", "unrestricted"]) & (d.available_mwh > 0.15 * d.cap)].copy()
     x["y"], x["month"] = (x.available_mwh - x.injected_mwh) / x.cap * 100, x.date.str[:7]
     slim = x[["plant_id", "date", "month", "hour", "status", "price_usd_mwh", "y"]].assign(
         sky=(x.ghi / clear_sky_ghi(x)).clip(0, 1.2).round(1))
     out = {}
-    for name, sel in (("curtailable", x.in_registry), ("placebo", ~x.in_registry)):
+    for name, sel in (("curtailable", x.in_registry), ("placebo", ~x.in_registry), ("placebo_held_out", ~x.in_registry & (x.plant_id % 2 == 1))):
         s = slim[sel]
         out[name] = {"gap_pct_capacity": round(matched_gap(s), 2), "interval_90": matched_gap_interval(s, n),
                      "interval_90_weekly_blocks": matched_gap_interval(s, n, block=7),   # reported, not used to pass
                      "gap_same_cloudiness_pct": round(matched_gap(s, cell=("plant_id", "month", "hour", "sky")), 2),   # idem
                      "plants": int(s.plant_id.nunique())}
+    # Reported, not used to pass: a group can include zero because its zones err in opposite directions
+    out["placebo_by_zone"] = {z: {"gap_pct_capacity": round(matched_gap(s), 2), "interval_90": matched_gap_interval(s, n), "plants": int(s.plant_id.nunique())}
+                              for z, s in slim[~x.in_registry].groupby(x.zone[~x.in_registry])}
     s = x[x.in_registry]
     kt = s.ghi / clear_sky_ghi(s)
     model = pd.DataFrame({"clearness": kt, "zenith": s.zenith, "zenith2": s.zenith**2, "temp": s.T2M}).fillna(1)
@@ -149,9 +151,9 @@ def gate4(d, n=200):
     full = r2(pd.concat([model, system], axis=1))
     out["r2_model_variables_only"], out["r2_system_variables_only"] = round(r2(model), 4), round(r2(system), 4)
     out["r2_added_by_system"], out["r2_added_by_model"] = round(full - r2(model), 4), round(full - r2(system), 4)
-    c, p = out["curtailable"], out["placebo"]
-    out["pass"] = bool(c["interval_90"][0] > 0 and p["interval_90"][0] <= 0 <= p["interval_90"][1]
-                       and c["interval_90"][0] > p["interval_90"][1]
+    c, controls = out["curtailable"], (out["placebo"], out["placebo_held_out"])
+    out["pass"] = bool(c["interval_90"][0] > 0 and all(p["interval_90"][0] <= 0 <= p["interval_90"][1]
+                                                       and c["interval_90"][0] > p["interval_90"][1] for p in controls)
                        and out["r2_added_by_system"] > out["r2_added_by_model"])
     return out
 

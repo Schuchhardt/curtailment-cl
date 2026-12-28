@@ -34,7 +34,7 @@ export interface Overview {
     gate1: { fleet: Score; months: Record<string, Score>; plants_tested: number; plants_passed: number; median_plant_mae: number; pass: boolean };
     gate2: { plant_hours: Score; fleet: Score; against_central_estimate: Score; pass: boolean };
     gate3: { registry_gwh: number; physical_gwh: number; ratio: number; plants: number; months: Record<string, unknown>; months_outside_tolerance: number; pass: boolean };
-    gate4: { curtailable: Contrast; placebo: Contrast; r2_added_by_system: number; r2_added_by_model: number; pass: boolean };
+    gate4: { curtailable: Contrast; placebo: Contrast; placebo_held_out: Contrast; placebo_by_zone: Record<string, Contrast>; r2_added_by_system: number; r2_added_by_model: number; pass: boolean };
   };
   limits: { rmse: number; mae: number; bias: number; gate3: number; fleet_share: number; price_free: number; price_zero: number;
             reduced_days: number; reduced_ratio: number };

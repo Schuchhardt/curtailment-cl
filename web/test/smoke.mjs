@@ -81,8 +81,11 @@ assert.equal(values[2], `${fmt(ref.zero, 0)} GWh`);
 await page.goto(`${url}#/planta/${ref.id}/${ref.date}`);
 await page.locator(".slot summary").click();
 const cells = await page.locator(".slot tbody tr").nth(ref.hour - 1).locator("td").allTextContents();
-const band = `${fmt(ref.available_mwh, 2)} (${fmt(ref.available_low_mwh, 2)} – ${fmt(ref.available_high_mwh, 2)})`;
-assert.deepEqual([cells[1], cells[2], cells[3], cells[6]], [band, fmt(ref.injected_mwh, 2), fmt(ref.registry_mwh, 2), fmt(ref.price_usd_mwh, 1)]);
+// The site rebuilds the band from values stored to the kWh, so its edges can round to the next hundredth; the estimate is exact
+const [best, ...edges] = cells[1].match(/[\d.,]+/g), near = (text, v) => Math.abs(+text.replaceAll(".", "").replace(",", ".") - v) < 0.011;
+assert.equal(best, fmt(ref.available_mwh, 2));
+assert(edges.length === 2 && near(edges[0], ref.available_low_mwh) && near(edges[1], ref.available_high_mwh), `band: ${cells[1]}`);
+assert.deepEqual([cells[2], cells[3], cells[6]], [fmt(ref.injected_mwh, 2), fmt(ref.registry_mwh, 2), fmt(ref.price_usd_mwh, 1)]);
 await page.locator(".slot svg.plot").focus();
 await page.keyboard.press("ArrowRight");
 const steps = ref.hour - 1 - 12;
