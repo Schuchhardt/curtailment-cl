@@ -18,7 +18,7 @@ SHIFTS = (-20, -10, 0, 10, 20)              # minutes
 RATIOS = np.geomspace(0.6, 3.2, 57)         # MW of DC per MW of inverter
 # The satellite sees more sun than arrives under cloud. Share of its irradiance that is kept, by clearness (its GHI over a clear-sky GHI).
 # One curve for the whole country, learned in docs/CLOUD_PROTOCOL.md from unrestricted hours of development plants
-CLOUD_CLEARNESS, CLOUD_FACTOR = (0.2, 0.4, 0.55, 0.7, 0.85, 1.0), (0.572, 0.628, 0.785, 0.885, 0.992, 1.0)
+CLOUD_CLEARNESS, CLOUD_FACTOR = (0.2, 0.4, 0.55, 0.7, 0.85, 1.0), (0.581, 0.634, 0.789, 0.893, 0.994, 1.0)
 MONTHS_MEMORY = 2                           # a month this many months away weighs 1/e when a plant is calibrated
 
 # Hour classes

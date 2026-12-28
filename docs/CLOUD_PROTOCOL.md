@@ -53,3 +53,36 @@ Not used to choose: the control gap at zero price goes from −2.19 (−2.74 to 
 7.5 to 9.3. By zone the control gap is not zero everywhere: Norte Chico reads 2.13 (1.17 to 3.16) and Sur −0.72 (−1.14 to −0.28).
 
 Not tested: a mix with weather models in cloudy zones. The free quota of the source did not allow it; version 2 rejected it for the north.
+
+## Amendment, with the test part still closed
+
+`docs/MODEL_V4_PROTOCOL.md`, on the branch `claude/brave-bardeen-0bkg4g`, was written before this protocol and is stricter in two points. This work did
+not know it when the curve was first frozen. The two sets of rules can be met together, so the stricter one is followed in each point:
+
+- **The absolute bias and the bias at midday may not get worse**, for the fleet and for the average plant.
+- **Half of the control plants takes no part in learning the curve:** those with an odd plant id (half B). The curve was learned again without them, on
+  178 plants. No factor moves by more than 0.008. It replaces the first one in `config.py`. Each plant is still calibrated on its own other months.
+
+The choice of the form of the curve was made before this, on scores that included half B. That cannot be undone.
+
+Development part, % of capacity, unrestricted hours:
+
+| | Version 2 | With the curve | Version 2, half B | With the curve, half B |
+|---|---|---|---|---|
+| Fleet MAE | 3.22 | 2.57 | 3.26 | 2.40 |
+| Fleet bias | 1.94 | 1.22 | 2.08 | 1.28 |
+| Fleet bias at midday | 2.69 | 1.47 | 2.35 | 1.17 |
+| Average plant MAE | 7.10 | 6.31 | 7.25 | 6.41 |
+| Average plant absolute bias | 2.14 | 1.48 | 2.23 | 1.54 |
+| Average plant absolute bias at midday | 3.01 | 1.98 | 2.90 | 1.83 |
+| April 2025, fleet bias | 5.15 | 4.77 | 4.45 | 3.95 |
+| Control gap at zero price | −2.26 (−2.83 to −1.79) | 0.15 (−0.17 to 0.45) | −2.45 (−3.07 to −1.93) | −0.01 (−0.32 to 0.32) |
+
+By zone, the control gap of half B includes zero in Norte Grande and Centro. It does not in Norte Chico (2.07, 1.28 to 3.30), where the curve makes it
+worse (0.71 before), nor in Sur (−0.64, −1.15 to −0.05).
+
+**April 2025 stays outside the limit of gate 1 on development plants.** The curve is not expected to make gate 1 pass.
+
+**Edge of the data.** April 2025 is calibrated with later months only. Months May to October 2025 of 81 development plants were calibrated again
+that way, with version 2: the bias goes from 0.66 to 1.00 and the MAE from 2.29 to 3.06. The bias rises in May (1.93 to 3.28) and June (1.03 to 1.52)
+and falls in July to October. So the edge makes the estimate less accurate and may be part of April, but it does not always push upwards.
