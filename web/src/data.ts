@@ -59,7 +59,7 @@ const cache = new Map<string, Promise<unknown>>();
 function load<T>(path: string): Promise<T> {
   let p = cache.get(path) as Promise<T> | undefined;
   if (!p) {
-    p = fetch(`data/${path}`).then((r) => {
+    p = fetch(path).then((r) => {
       if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
       return r.json() as Promise<T>;
     });
@@ -68,15 +68,18 @@ function load<T>(path: string): Promise<T> {
   }
   return p;
 }
-export const overview = () => load<Overview>("overview.json");
-export const plants = () => load<Plant[]>("plants.json");
-export const siting = () => load<Busbar[]>("siting.json");
+export interface ZoneMap { outline: [lon: number, lat: number][]; plants: Record<string, [lat: number, lon: number]> }
+/** Written by tools/plant_positions.py, apart from the export. */
+export const positions = () => load<Record<string, ZoneMap>>("positions.json");
+export const overview = () => load<Overview>("data/overview.json");
+export const plants = () => load<Plant[]>("data/plants.json");
+export const siting = () => load<Busbar[]>("data/siting.json");
 type Stored = Pick<Hourly, "status" | "inj"> & Partial<Hourly>;   // a column without values is left out of the file
-const plantFile = (id: number) => load<{ months: Record<string, PlantMonth>; hours: Record<string, Stored> }>(`p/${id}.json`);
+const plantFile = (id: number) => load<{ months: Record<string, PlantMonth>; hours: Record<string, Stored> }>(`data/p/${id}.json`);
 export const plantMonths = (id: number) => plantFile(id).then((x) => x.months);
 /** One month of a plant, with the price of its busbar. The band is the estimate plus two constants, cut at 0 and at the peak. */
 export async function hourly(p: Plant, month: string): Promise<Hourly | null> {
-  const [file, prices] = await Promise.all([plantFile(p.id), p.busbar ? load<Record<string, Column>>(`b/${p.busbar}.json`) : {} as Record<string, Column>]);
+  const [file, prices] = await Promise.all([plantFile(p.id), p.busbar ? load<Record<string, Column>>(`data/b/${p.busbar}.json`) : {} as Record<string, Column>]);
   const x = file.hours[month];
   if (!x) return null;
   const none: Column = x.inj.map(() => null), av = x.av ?? none;
