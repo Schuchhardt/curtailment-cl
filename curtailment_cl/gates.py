@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
-from .config import FLEET_SHARE, GATE3_TOLERANCE, LIMITS, PRICE_FREE
+from .config import FLEET_SHARE, GATE3_TOLERANCE, LIMITS, PRICE_FREE, ZONES
 from .model import physics
 
 
@@ -158,7 +158,54 @@ def gate4(d, n=200):
     return out
 
 
+def zone_gate1(x):
+    """Gate 1 on the plants of one zone. The last evening is already next month in UTC: those few hours are not a month."""
+    g = gate1(x)
+    g["months"] = {m: s for m, s in g["months"].items() if m <= x.date.max()[:7]}
+    return {**g, "pass": within(g["fleet"]) and all(within(s) for s in g["months"].values())}
+
+
+def by_zone(d, n=200):
+    """The same four gates, with the same limits, on the plants of each zone alone (docs/MODEL_V4_PROTOCOL.md, section 4). A gate that a
+    zone has no plants to decide has not been passed: `undecided` says why. They do not change the result of the country."""
+    out = {}
+    for z in ZONES:
+        x = d[d.zone == z]
+        if x.empty:
+            continue
+        g, undecided = {"gate1": zone_gate1(x), "gate2": gate2(x)}, {}
+        c = x[x.comparable]
+        if (c.status == "registry").any():
+            g["gate3"] = gate3(x)
+        else:
+            undecided["gate3"] = "no comparable plant with a registry entry"
+        # A contrast needs hours of both prices in the plants of the registry, in the controls and in the half held out
+        y = c[c.available_mwh > 0.15 * c.cap]
+        groups = {"plants in the registry": y.in_registry, "control plants": ~y.in_registry,
+                  "control plants held out": ~y.in_registry & (y.plant_id % 2 == 1)}
+        lacking = [k for k, sel in groups.items() if not contrast_exists(y[sel])]
+        if lacking:
+            undecided["gate4"] = f"no contrast between zero and high prices: {', '.join(lacking)}"
+        else:
+            g["gate4"] = gate4(x, n)
+            del g["gate4"]["placebo_by_zone"]
+            for k in ("curtailable", "placebo", "placebo_held_out"):     # few plants: a finer cell may have no pair, and JSON has no NaN
+                g["gate4"][k] = {m: None if isinstance(v, float) and np.isnan(v) else v for m, v in g["gate4"][k].items()}
+        del g["gate1"]["passed_plant_ids"]
+        passed = {k: k in g and g[k]["pass"] for k in ("gate1", "gate2", "gate3", "gate4")}
+        out[z] = {**g, "undecided": undecided, "passed": passed, "pass": all(passed.values())}
+    return out
+
+
+def contrast_exists(x, high=30):
+    """Is there any plant, month and hour of day with both a zero-price and a high-price hour? Same cells as matched_gap."""
+    cell = ["plant_id", "hour"]
+    a = x[x.status == "zero_price"]
+    b = x[(x.status == "unrestricted") & (x.price_usd_mwh > high)]
+    return not a[cell].assign(m=a.date.str[:7]).merge(b[cell].assign(m=b.date.str[:7]).drop_duplicates()).empty
+
+
 def run(h, plants, n=200):
     d = join(h, plants)
-    return {"gate1": gate1(d), "gate2": gate2(d), "gate3": gate3(d), "gate4": gate4(d, n),
+    return {"gate1": gate1(d), "gate2": gate2(d), "gate3": gate3(d), "gate4": gate4(d, n), "zones": by_zone(d, n),
             "definitions": {"unrestricted": f"daylight, no registry entry, busbar price above {PRICE_FREE} USD/MWh"}}

@@ -101,3 +101,36 @@ the result, so it is a description and not a proposal to change the gate.
 in the centre and south, so it may fix gate 4 and leave gate 1 failing. April 2025 is also the first month of the data: it is the
 only one calibrated with later months alone, the nearest ones with a lower sun. April 2026 has months on both sides and reads 3.08.
 Whether the edge explains the difference is not tested; it needs the irradiance, which the export does not have.
+
+### Repeated on version 4
+
+This test was run before version 4, on a branch that was not merged, so `main` published version 4 without it. `web/data.tar.gz` now holds
+version 4, and the same tool on it gives:
+
+| Unrestricted hours | Tail under an order | The rest under an order | Ratio |
+|---|---|---|---|
+| All plants | 1.18 % of 34,835 | 0.95 % of 1,430,497 | 1.24 |
+| Plants in the registry | 9.14 % of 4,509 | 14.73 % of 92,397 | 0.62 |
+| Hours with an order known | 43.1 % of 957 | 44.5 % of 30,582 | 0.97 |
+
+Same answer: not contaminated. Without the hours under an order, April 2025 goes from 4.94 to 4.83, still outside.
+
+## The four gates by zone (section 4)
+
+`curtailment gates` now writes them to `gates.json` under `zones`, with the same limits and conditions. A gate that a zone has no plants to
+decide is listed under `undecided` and counts as not passed. The code came after the national version 4 result was known; the rule it
+implements did not.
+
+**The published dataset predates this code, so gate 2 and the regression of gate 4 by zone are pending**: they need irradiance and the
+envelopes, which only the full dataset has. Gates 1 and 3 by zone were already published. The contrasts of gate 4 come from the web export with
+`tools/zone_contrasts.py`, which gives the published national figures to the last digit. Gap at zero price, % of capacity, 90 % interval:
+
+| | Gate 1 | Gate 2 | Gate 3 | Plants in the registry | Control plants | Controls held out | Contrasts of gate 4 |
+|---|---|---|---|---|---|---|---|
+| Norte Grande | fails (April 2025) | pending | passes | 3.22 (2.35 to 4.07) | 0.18 (−0.39 to 0.72) | 0.08 (−0.78 to 0.87) | met |
+| Norte Chico | fails (April 2025) | pending | passes | 3.24 (1.97 to 4.26) | 0.75 (0.30 to 1.19) | 0.73 (0.26 to 1.18) | **not met** |
+| Centro | fails (April 2025) | pending | passes | 10.47 (9.08 to 12.20) | −0.22 (−0.52 to 0.07) | −0.18 (−0.46 to 0.10) | met |
+| Sur | passes | pending | undecided | −0.46 (−3.88 to 3.07), one plant | −0.51 (−0.89 to −0.14) | −0.50 (−0.98 to −0.02) | **not met** |
+
+**No zone passes the four gates, whatever the pending parts say**, so no zone carries its own finding. Norte Grande and Centro are short of it by
+gate 1, in one month, and by what is pending. The gap of Centro rests on five plants.

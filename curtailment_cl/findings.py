@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 
 from .config import FLEET_SHARE, NORTH_OF, REDUCED_RATIO, ZONES
-from .gates import draw_days, gate1, gate3, join, score, within
+from .gates import draw_days, gate3, join, score, within, zone_gate1
 from .instructions import cause
 
 UNREAD = ("ghi", "dni", "dhi", "T2M", "WS10M", "zenith", "envelope_mwh", "model_envelope_mwh")     # only the gates read these
@@ -206,14 +206,13 @@ def congestion(d, n=1000):
 
 def zones(d):
     """The same figures by zone. Errors of opposite sign in two zones can cancel out in the total, so each one shows its own.
-    Gate 1 is the one that needs no registry; gate 3 only where the zone has plants in it."""
+    Gate 1 is the one that needs no registry; gate 3 only where the zone has plants in it. The four gates by zone are in gates.json."""
     out = {}
     for z in ZONES:
         x = d[d.zone == z]
         if x.empty:
             continue
-        g, first = gate1(x), x.drop_duplicates("plant_id")
-        g["months"] = {m: s for m, s in g["months"].items() if m <= x.date.max()[:7]}   # the last evening is already next month in UTC
+        g, first = zone_gate1(x), x.drop_duplicates("plant_id")
         listed = x[x.comparable & x.in_registry]
         out[z] = {"plants": len(first), "capacity_mw": round(first.cap.sum(), 1), "injected_gwh": round(x.injected_mwh.sum() / 1e3, 1),
                   "registry_gwh_all": round(x.registry_mwh.sum() / 1e3, 1), "listed_plants": int(first.in_registry.sum()),

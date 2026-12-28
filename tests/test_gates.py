@@ -1,4 +1,7 @@
 """The gates reproduce the frozen result, and each one can fail when a known fault is injected."""
+import json
+
+import numpy as np
 import pytest
 
 from curtailment_cl import gates
@@ -98,3 +101,39 @@ def test_reason_split(joined):
         assert abs(parts["line"] / sum(parts.values()) - v["line_share"]) < 0.02
         for k, g in parts.items():
             assert abs(sum(v["months_gwh"][k].values()) - g) < 0.3
+
+
+def split(d):
+    """The clean sample as two zones, each with plants of both kinds, and a real gap at zero price in the plants of the registry."""
+    d = d[d.comparable].copy()
+    rank = d.groupby("in_registry").plant_id.rank("dense").astype(int)
+    d["zone"] = np.where(rank % 2 == 0, "norte_grande", "sur")
+    d["plant_id"] = d.plant_id * 2 + 1      # odd ids: every control counts as held out
+    zero = (d.status == "zero_price") & d.in_registry
+    return d.assign(injected_mwh=d.injected_mwh.where(~zero, d.injected_mwh * 0.85))
+
+
+def test_zones_use_the_four_gates_on_their_own_plants(clean):
+    z = gates.by_zone(split(clean), n=20)
+    assert set(z) == {"norte_grande", "sur"}
+    assert all(v["pass"] and not v["undecided"] and set(v["passed"]) == {"gate1", "gate2", "gate3", "gate4"} for v in z.values())
+
+
+def test_opposite_errors_pass_together_and_fail_apart(clean):
+    """The reason for the zones: an error of 5 % of capacity upwards in one and downwards in the other leaves the mean of both near zero."""
+    d = split(clean)
+    sign = np.where(d.zone == "sur", 1, -1)
+    d["available_mwh"] = d.available_mwh + 0.05 * sign * d.cap * (d.status == "unrestricted")
+    z = gates.by_zone(d, n=20)
+    assert abs(gates.gate1(d)["fleet"]["bias"]) < gates.LIMITS["bias"]
+    assert z["sur"]["gate1"]["fleet"]["bias"] > 4 and z["norte_grande"]["gate1"]["fleet"]["bias"] < -4
+    assert not any(v["passed"]["gate1"] or v["pass"] for v in z.values())
+
+
+def test_a_gate_that_cannot_be_decided_is_not_passed(clean):
+    d = split(clean)
+    d = d[(d.zone == "norte_grande") | ~d.in_registry]      # one zone keeps its control plants only
+    z = gates.by_zone(d, n=20)
+    assert set(z["sur"]["undecided"]) == {"gate3", "gate4"} and "gate4" not in z["sur"]
+    assert not z["sur"]["passed"]["gate3"] and not z["sur"]["pass"] and z["norte_grande"]["pass"]
+    json.dumps(z, allow_nan=False, default=float)

@@ -70,7 +70,9 @@ final comparison.
 
 **Zones.** An error upwards in one zone can offset one downwards in another. `findings.json` repeats gates 1 and 3 and the gaps for four
 zones (`zones`): Norte Grande (Arica y Parinacota, Tarapacá, Antofagasta), Norte Chico (Atacama, Coquimbo), Centro (Valparaíso to Maule)
-and Sur (Ñuble to Los Ríos). The gates are decided on the whole fleet.
+and Sur (Ñuble to Los Ríos). `gates.json` holds the four gates of each zone under `zones`, with the same limits, on its own plants. A gate that a
+zone cannot decide counts as not passed. The wording for the country is decided on the whole fleet; a zone would need its own four gates to
+carry a finding, and none has them: see the end of [docs/MODEL_V4_PROTOCOL.md](docs/MODEL_V4_PROTOCOL.md).
 
 Gates 2 and 4 use a clear-sky reference to tell clear hours from cloudy ones. Its altitude and monthly turbidity come from the tables in
 pvlib for each place. The cloud curve uses the same reference.
@@ -132,6 +134,8 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
 - **Gate 1.** It fails in one month of twenty: April 2025 (bias 4.94). Correcting for cloud did not help that month. Norte Grande, Norte Chico and
   Centro also fail on their own in April 2025, and only then; Sur passes. It is the first month of the data, calibrated with later months alone, which is
   less accurate; that explains a part at most. The limit was not moved.
+- **The hours of gate 1 are not mixed with curtailed ones.** Hours in which the estimate reads far too high are under a limiting order
+  about as often as the rest (0.62 to 1.24 times, against a threshold of 3; `tools/diagnose_gate1.py`), so the bias belongs to the model. Only 39 plants have orders; for the rest the test says nothing.
 - **The estimate reads high at midday.** In unrestricted hours 11 to 16 the fleet bias is 2.7 % of capacity (3.6 % in version 3).
 - **Gate 4 passes for the country and not in each zone.** The control plants show −0.14 % of capacity (−0.38 to 0.17), and the half that was
   kept out of the cloud curve −0.10 (−0.36 to 0.19). On their own, those of Norte Chico read 0.75 (0.30 to 1.19) and those of Sur −0.51 (−0.89 to −0.14).

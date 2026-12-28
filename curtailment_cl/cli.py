@@ -39,6 +39,8 @@ def main(argv=None):
         dataset.write_json("gates.json", g)
         for k in ("gate1", "gate2", "gate3", "gate4"):
             print(k, "PASS" if g[k]["pass"] else "FAIL")
+        for z, v in g["zones"].items():
+            print(z, " ".join(f"{k} {'PASS' if ok else 'UNDECIDED' if k in v['undecided'] else 'FAIL'}" for k, ok in v["passed"].items()))
     if run("findings"):
         from . import dataset, findings
         dataset.write_json("findings.json", findings.run(*dataset.read()))
