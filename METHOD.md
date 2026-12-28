@@ -169,8 +169,10 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
   1.123 to 1.163, because of Meseta de los Andes. Seven months of twenty stay outside that limit. The cloud curve was not learned again; the results in
   `docs/CLOUD_PROTOCOL.md` are from before this correction. A rough check of the seven sites, on unrestricted hours of June 2025 to November 2026, included hours of its test part.
   The rest of the catalogue is not fully verified: 93 plants have no mapped solar plant within 500 m nor one of the same name nearby.
-- **Source of the output in that run.** The page with the real generation did not deliver its files, so the hourly output came from the data already
-  published by the viewer, which has the same values rounded to 0.01 MWh or finer. Price busbars and the days of the day-ahead sample were kept as published.
+- **Source of the output in that run.** The page with the real generation did not deliver its files that day, so the hourly output came from the data
+  already published by the viewer, which has the same values rounded to 0.01 MWh or finer. Later the same day the page delivered the twenty months, and they
+  match that output in all plants. The only difference is hour 1 of the two days the clock moved forward, an hour that does not exist: the page gives zero and the
+  dataset leaves it empty. Price busbars and the days of the day-ahead sample were kept as published.
 - **Repeated rows.** The generation file of December 2025 lists 32 series twice on the 31st, with equal values. They count once.
 
 ## Siting
