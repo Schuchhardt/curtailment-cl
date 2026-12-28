@@ -1,0 +1,28 @@
+name: Error en una cifra, el sitio o el código / Error in a figure, the site or the code
+description: Algo está mal o no funciona. / Something is wrong or does not work.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Este formulario es **público**. No pegues claves de API ni el contenido de tu `.env`.
+        *This form is **public**. Do not paste API keys or the contents of your `.env`.*
+  - type: input
+    id: where
+    attributes:
+      label: Dónde / Where
+      description: Enlace a la página, o el archivo o comando. / Link to the page, or the file or command.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Qué pasa y qué esperabas / What happens and what you expected
+      description: Si es una cifra, di cuál y cómo llegaste a otra. / For a figure, say which one and how you got a different one.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Cómo reproducirlo / How to reproduce it
+      description: Pasos, mensaje de error, navegador o sistema operativo. / Steps, error message, browser or operating system.

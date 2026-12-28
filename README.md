@@ -101,6 +101,10 @@ La descarga se guarda en `data/raw/` y se retoma si se corta. Lo más lento es e
 | SEN | *national grid* | Sistema Eléctrico Nacional |
 | PMGD | *small distributed plant* | Pequeño medio de generación distribuida |
 
+## Corregir o contribuir
+
+¿Conoces una central y ves un dato malo? [Corrígelo con este formulario](https://github.com/Schuchhardt/curtailment-cl/issues/new?template=plant-data.yml); no hace falta programar. Para lo demás, mira [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Citar
 
 Usa el botón **Cite this repository** de GitHub ([CITATION.cff](CITATION.cff)). Código bajo [MIT](LICENSE); datos bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fuentes originales: Coordinador Eléctrico Nacional, Open-Meteo y NASA POWER, que deben citarse también.
@@ -147,5 +151,7 @@ A single plant does worse: median MAE of 5.9 %. 502 of 723 meet the three limits
 **Limitations.** Accuracy per plant is well below fleet accuracy, so read each plant's own error first. The satellite sees more sun than arrives under cloud; one curve for the whole country takes out most of that error, not all, so the viewer shows the error of each zone. Plants with batteries are flagged and left out of gates 3 and 4. In summer there are almost no unrestricted midday hours to check against. A gap at zero price may have causes other than curtailment. The official registry is the day-ahead forecast minus generation, so it inherits that forecast's error.
 
 **Public viewer: <https://curtailment-cl.vercel.app>.** It shows the figures with their bands and the four gates. This is an independent project, not affiliated with the grid operator, which is invited to review and correct it. The hourly Parquet dataset is not published as a release yet.
+
+**Correct or contribute.** If you know a plant and see wrong data, [use this form](https://github.com/Schuchhardt/curtailment-cl/issues/new?template=plant-data.yml); no coding needed. For anything else see [CONTRIBUTING.md](CONTRIBUTING.md#contributing).
 
 **Cite.** See [CITATION.cff](CITATION.cff). Code MIT, data CC BY 4.0. Original sources: Coordinador Eléctrico Nacional, Open-Meteo, NASA POWER.
