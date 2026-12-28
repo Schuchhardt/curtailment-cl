@@ -1,8 +1,9 @@
 # Method
 
-Every threshold below lives in `curtailment_cl/config.py`. Per plant only its design is fitted, as step 3 describes.
+Every threshold below lives in `curtailment_cl/config.py`. Per plant only its design is fitted, as step 4 describes; one curve for cloud is shared by all.
 
-The dataset covers solar plants in all of Chile, from Arica to Los Ríos. The model is version 2, chosen on 101 plants of Antofagasta and
+The dataset covers solar plants in all of Chile, from Arica to Los Ríos. The model is version 4: version 2 plus a correction under cloud
+([docs/CLOUD_PROTOCOL.md](docs/CLOUD_PROTOCOL.md)). Version 3 was version 2 on the whole country. Version 2 was chosen on 101 plants of Antofagasta and
 Atacama: how it was chosen, what was rejected and how it did on months kept apart is in
 [docs/MODEL_V2_PROTOCOL.md](docs/MODEL_V2_PROTOCOL.md). It was then applied to the rest of the country without changing it. The rules for
 that were written before any result: [docs/NATIONAL_PROTOCOL.md](docs/NATIONAL_PROTOCOL.md).
@@ -24,14 +25,17 @@ Where it is zero, a gap between `available_mwh` and `injected_mwh` has no offici
 
 1. **Irradiance.** Hourly satellite GHI, DNI and DHI (Open-Meteo, 0.05° cells), temperature and wind (NASA POWER). Satellite data for
    Chile starts in April 2025, which sets the start of the dataset.
-2. **Conversion.** Ten-minute steps: each hourly irradiance value is spread along the clear-sky curve inside its own hour. Hay-Davies
+2. **Cloud.** The satellite sees more sun than arrives under cloud. GHI, DNI and DHI are multiplied by a factor that depends only on clearness
+   (satellite GHI over a clear-sky GHI): 0.58 at 20 %, 0.63 at 40 %, 0.79 at 55 %, 0.89 at 70 %, 0.99 at 85 % and 1 from 100 %. It is one curve for
+   all plants, learned on unrestricted hours of 178 plants. The published `ghi`, `dni` and `dhi` are the satellite's own.
+3. **Conversion.** Ten-minute steps: each hourly irradiance value is spread along the clear-sky curve inside its own hour. Hay-Davies
    transposition on a horizontal single-axis tracker with backtracking or a fixed north-facing plane; incidence losses; Faiman cell
    temperature; −0.36 %/°C. Output is clipped in every step at the plant's observed capacity (99.9th percentile of generation).
-3. **Design.** For each plant, by least absolute error on *unrestricted hours of the other months*: the effective DC capacity (it absorbs
+4. **Design.** For each plant, by least absolute error on *unrestricted hours of the other months*: the effective DC capacity (it absorbs
    module capacity, bifacial gain, soiling and wiring losses); tracker (ground cover ratio 0.25, 0.35 or 0.5; limit 50°, 55° or 60°) or
    fixed (tilt 10°, 20° or 30°); and a time shift of −20 to 20 minutes, which stands for slope, horizon and clock offsets. Near months
    weigh more: a month two months away weighs 1/e, because soiling, repairs and new modules change a plant.
-4. **Band.** 5th to 95th percentile of the plant's own error in unrestricted hours, added to the estimate.
+5. **Band.** 5th to 95th percentile of the plant's own error in unrestricted hours, added to the estimate.
 
 The month being estimated never takes part in its own scale or its own observed capacity. The band does use every month.
 
@@ -68,7 +72,7 @@ zones (`zones`): Norte Grande (Arica y Parinacota, Tarapacá, Antofagasta), Nort
 and Sur (Ñuble to Los Ríos). The gates are decided on the whole fleet.
 
 Gates 2 and 4 use a clear-sky reference to tell clear hours from cloudy ones. Its altitude and monthly turbidity come from the tables in
-pvlib for each place. It never enters the estimate.
+pvlib for each place. The cloud curve uses the same reference.
 
 Gate 1 also reports how many plants pass on their own. Most do not: use the fleet, or a plant with its own error next to it.
 
@@ -84,7 +88,8 @@ prove accuracy.
 
 - *Placebo.* Small distributed plants (PMGD) see the same sun through the same model but do not appear in the registry. Gap in
   zero-price hours minus gap in hours above 30 USD/MWh, within the same plant, month and hour of day. It must be above zero for the plants
-  in the registry, not distinguishable from zero for the rest, and the two 90 % intervals (days resampled) must not overlap.
+  in the registry, not distinguishable from zero for the rest, and the two 90 % intervals (days resampled) must not overlap. Since version 4
+  the same is also required of the half of the control plants (odd plant id) that took no part in the cloud curve. `placebo_by_zone` is reported only.
 - *Regression.* Price must explain more of the gap than clearness, zenith and temperature do, each added after the other.
 
 The placebo was added after the design document and after a first look at 2026 data. It makes the gate harder, not easier.
@@ -123,15 +128,14 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
 
 - **What gate 1 cannot see.** An error of 8 % in energy is only 3 to 4 % of capacity in the hours tested, so it passes. Gate 3 would also
   let it pass.
-- **Gate 1.** It fails in one month of twenty: April 2025 (bias 4.82). On its own, each zone also fails in one or two months, not always the
-  same ones. The limit was not moved.
-- **The estimate reads high at midday.** In unrestricted hours 11 to 16 the fleet bias is 3.6 % of capacity. The median error is near zero: the
-  bias comes from hours in which plants give far less than the sun allows.
-- **Gate 4.** The control plants inject more at zero price than the estimate says: −2.16 % of capacity, 90 % interval −2.65 to −1.75. The error
-  sits in Centro and Sur; in the two northern zones the energy gap of the control plants includes zero. The likely cause is cloud: the model
-  reads high under cloud and low under a clear sky, and zero-price hours are clearer. Two checks that do not decide the gate are in
-  `gates.json`: within the same cloudiness the control gap is −0.08 %, and intervals from resampling seven days in a row, because errors
-  last several days, still exclude zero.
+- **Gate 1.** It fails in one month of twenty: April 2025 (bias 4.94). Correcting for cloud did not help that month. Norte Grande, Norte Chico and
+  Centro also fail on their own in April 2025, and only then; Sur passes. It is the first month of the data, calibrated with later months alone, which is
+  less accurate; that explains a part at most. The limit was not moved.
+- **The estimate reads high at midday.** In unrestricted hours 11 to 16 the fleet bias is 2.7 % of capacity (3.6 % in version 3).
+- **Gate 4 passes for the country and not in each zone.** The control plants show −0.14 % of capacity (−0.38 to 0.17), and the half that was
+  kept out of the cloud curve −0.10 (−0.36 to 0.19). On their own, those of Norte Chico read 0.75 (0.30 to 1.19) and those of Sur −0.51 (−0.89 to −0.14).
+- **The control gap in energy is not zero.** It is 82 GWh (21 to 145), of which hours with a control in the same month and hour give 0.1 GWh. The total
+  subtracts one mean bias for all hours, and the bias of zero-price hours is not that mean. Read the 373 GWh of the plants in the registry with that in mind.
 - **The control group is no longer next to the plants it controls.** In the two northern zones it has 123 plants; in Centro and Sur, 519. The
   plants in the registry are mostly northern. Read the zone table before the total.
 - **Plants limited almost always.** The estimate is clipped at the plant's highest output. A plant in the registry that never reached 75 % of its

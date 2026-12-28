@@ -96,3 +96,25 @@ On the test blocks, April to November 2026, on the same hours for both versions 
 3. Absolute bias at midday (hours 11 to 16) does not get worse: fleet, and average plant.
 
 Any failure keeps version 2. The control gap is reported, all controls and half B, and does not decide.
+
+## Result on the test part, opened once
+
+378 plants, April to November 2026, % of capacity. **All six conditions are met, so the curve replaces version 2.**
+
+| | Before | With the curve |
+|---|---|---|
+| 1. MAE, mean of the four zones | 3.83 | 3.04 |
+| 1. MAE, average plant | 6.97 | 5.94 |
+| 2. Absolute bias, fleet | 2.07 | 1.59 |
+| 2. Absolute bias, average plant | 2.29 | 1.44 |
+| 3. Absolute bias at midday, fleet | 3.05 | 2.27 |
+| 3. Absolute bias at midday, average plant | 2.92 | 1.90 |
+| MAE by zone: Norte Grande, Norte Chico, Centro, Sur | 3.71, 4.27, 3.41, 3.93 | 3.47, 3.80, 2.31, 2.59 |
+| Control gap, all | −2.31 (−3.04 to −1.50) | −0.93 (−1.28 to −0.40) |
+| Control gap, half B | −2.02 (−2.83 to −1.30) | −0.64 (−1.04 to −0.17) |
+
+**The control gap is smaller and still not zero on this part.** It is due to Centro (−1.35, −1.78 to −0.74); the other three zones include zero.
+
+Whole dataset, 723 plants and 20 months: gate 1 fails (April 2025, bias 4.94; it was 4.82), gates 2 and 3 pass, gate 4 passes. The pass of gate 4 is on
+data that includes the development part, where the control gap is near zero, so it is weaker evidence than the test part. No difference is called
+curtailment. The final test, with nothing left to choose, is December 2026.

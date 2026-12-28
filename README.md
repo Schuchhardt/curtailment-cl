@@ -3,33 +3,33 @@
 **Cuánta energía solar pudo generar cada central solar de Chile, hora a hora, calculado desde la física y contrastado con el registro oficial de reducciones.** [English below](#english)
 
 <!-- results:es:start -->
-**723 centrales, 12,2 GW, 2025-04 a 2026-11.** En las horas sin restricción, el modelo reproduce la generación de la flota con un error medio de 2,8 % de la capacidad.
+**723 centrales, 12,2 GW, 2025-04 a 2026-11.** En las horas sin restricción, el modelo reproduce la generación de la flota con un error medio de 2,3 % de la capacidad.
 
 | Error en horas sin restricción, % de la capacidad | Horas | RMSE | MAE | Sesgo |
 |---|---|---|---|---|
 | Límite | | 11,0 | 7,0 | ±4,0 |
-| Flota | 1.970 | 3,7 | 2,8 | 2,0 |
-| Flota, solo mediodía (horas 11 a 16) | 803 | 4,8 | 4,0 | 3,6 |
-| Norte Grande (Arica a Antofagasta): 76 centrales | 1.598 | 4,9 | 3,5 | 1,9 |
-| Norte Chico (Atacama y Coquimbo): 117 centrales | 1.655 | 5,0 | 3,6 | 2,3 |
-| Centro (Valparaíso a Maule): 435 centrales | 2.768 | 4,2 | 3,3 | 2,3 |
-| Sur (Ñuble a Los Ríos): 95 centrales | 2.603 | 4,6 | 3,6 | 2,0 |
+| Flota | 1.960 | 3,2 | 2,3 | 1,6 |
+| Flota, solo mediodía (horas 11 a 16) | 796 | 3,9 | 3,1 | 2,7 |
+| Norte Grande (Arica a Antofagasta): 76 centrales | 1.598 | 4,6 | 3,3 | 1,7 |
+| Norte Chico (Atacama y Coquimbo): 117 centrales | 1.653 | 4,6 | 3,2 | 1,8 |
+| Centro (Valparaíso a Maule): 435 centrales | 2.768 | 3,3 | 2,4 | 1,5 |
+| Sur (Ñuble a Los Ríos): 95 centrales | 2.603 | 3,7 | 2,7 | 1,2 |
 
-Una central suelta se equivoca más: MAE mediano de 6,9 %. 368 de 723 cumplen los tres límites por sí solas.
+Una central suelta se equivoca más: MAE mediano de 5,9 %. 502 de 723 cumplen los tres límites por sí solas.
 
 | Compuerta | Resultado |
 |---|---|
-| 1. El modelo reproduce la generación sin restricción | **no pasa** (1 de 20 meses fuera del límite: 2025-04 (sesgo 4,82 %)) |
-| 2. Los dos estimadores coinciden en horas despejadas | pasa (MAE 3,7 %, sesgo -1,0 %; criterio redefinido en la versión 2: con el anterior no pasa) |
+| 1. El modelo reproduce la generación sin restricción | **no pasa** (1 de 20 meses fuera del límite: 2025-04 (sesgo 4,94 %)) |
+| 2. Los dos estimadores coinciden en horas despejadas | pasa (MAE 4,0 %, sesgo -1,9 %; criterio redefinido en la versión 2: con el anterior no pasa) |
 | 3. El total calza con el registro donde el registro existe | pasa |
-| 4. La brecha depende del sistema y no del modelo | **no pasa** (centrales de control: -2,16 [-2,65; -1,75] % de la capacidad; debía incluir el cero) |
+| 4. La brecha depende del sistema y no del modelo | pasa (centrales de control: -0,14 [-0,38; 0,17] % de la capacidad; debía incluir el cero) |
 
 **Como no pasan las cuatro, ninguna diferencia se presenta como vertimiento.**
 <!-- results:es:end -->
 
 ## El método en cinco líneas
 
-1. Irradiancia satelital horaria en cada central, más temperatura y viento.
+1. Irradiancia satelital horaria en cada central, corregida bajo las nubes, más temperatura y viento.
 2. Un modelo físico la convierte en la energía que la central pudo inyectar.
 3. El diseño de cada central (seguidor o fijo, inclinación y potencia de los paneles) se ajusta con horas sin restricción, siempre de otros meses.
 4. Se compara con la generación real y con el registro del Coordinador, con banda de incertidumbre.
@@ -78,7 +78,7 @@ La descarga se guarda en `data/raw/` y se retoma si se corta. Lo más lento es e
 ## Limitaciones
 
 - **Por central el modelo es bastante menos preciso que por flota.** Mira el error de la central antes de usar su cifra.
-- **El satélite se equivoca más con nubes parciales**, frecuentes del centro al sur. El visor muestra el error de cada zona por separado.
+- **El satélite ve más sol del que llega bajo las nubes.** El modelo lo corrige con una curva común a todo el país, que quita la mayor parte del error y no todo. El visor muestra el error de cada zona por separado.
 - **Las centrales con batería** se publican marcadas y quedan fuera de las compuertas 3 y 4.
 - **En verano a mediodía casi no hay horas sin restricción** con que comprobar la estimación.
 - **Una brecha con precio cero puede tener otras causas:** decisión de la central, límite local de red, pruebas o una falla corta. Las instrucciones de despacho que publica el Coordinador muestran cuándo había una orden de limitar, no siempre por qué.
@@ -116,35 +116,35 @@ El trabajo previo, central por central, está en [fases 0 y 1](docs/FASES_0_Y_1.
 **How much solar energy each solar plant in Chile could have generated, hour by hour, computed from physics and compared with the official curtailment registry.**
 
 <!-- results:en:start -->
-**723 plants, 12.2 GW, 2025-04 to 2026-11.** In unrestricted hours the model reproduces fleet generation with a mean error of 2.8 % of capacity.
+**723 plants, 12.2 GW, 2025-04 to 2026-11.** In unrestricted hours the model reproduces fleet generation with a mean error of 2.3 % of capacity.
 
 | Error in unrestricted hours, % of capacity | Hours | RMSE | MAE | Bias |
 |---|---|---|---|---|
 | Limit | | 11.0 | 7.0 | ±4.0 |
-| Fleet | 1,970 | 3.7 | 2.8 | 2.0 |
-| Fleet, midday only (hours 11 to 16) | 803 | 4.8 | 4.0 | 3.6 |
-| Far north (Arica to Antofagasta): 76 plants | 1,598 | 4.9 | 3.5 | 1.9 |
-| Near north (Atacama and Coquimbo): 117 plants | 1,655 | 5.0 | 3.6 | 2.3 |
-| Centre (Valparaíso to Maule): 435 plants | 2,768 | 4.2 | 3.3 | 2.3 |
-| South (Ñuble to Los Ríos): 95 plants | 2,603 | 4.6 | 3.6 | 2.0 |
+| Fleet | 1,960 | 3.2 | 2.3 | 1.6 |
+| Fleet, midday only (hours 11 to 16) | 796 | 3.9 | 3.1 | 2.7 |
+| Far north (Arica to Antofagasta): 76 plants | 1,598 | 4.6 | 3.3 | 1.7 |
+| Near north (Atacama and Coquimbo): 117 plants | 1,653 | 4.6 | 3.2 | 1.8 |
+| Centre (Valparaíso to Maule): 435 plants | 2,768 | 3.3 | 2.4 | 1.5 |
+| South (Ñuble to Los Ríos): 95 plants | 2,603 | 3.7 | 2.7 | 1.2 |
 
-A single plant does worse: median MAE of 6.9 %. 368 of 723 meet the three limits on their own.
+A single plant does worse: median MAE of 5.9 %. 502 of 723 meet the three limits on their own.
 
 | Gate | Result |
 |---|---|
-| 1. The model reproduces unrestricted generation | **fails** (1 of 20 months outside the limit: 2025-04 (bias 4.82 %)) |
-| 2. Both estimators agree in clear hours | passes (MAE 3.7 %, bias -1.0 %; test redefined in version 2: it fails the earlier one) |
+| 1. The model reproduces unrestricted generation | **fails** (1 of 20 months outside the limit: 2025-04 (bias 4.94 %)) |
+| 2. Both estimators agree in clear hours | passes (MAE 4.0 %, bias -1.9 %; test redefined in version 2: it fails the earlier one) |
 | 3. The total matches the registry where the registry has an entry | passes |
-| 4. The gap depends on the system, not on the model | **fails** (control plants: -2.16 [-2.65; -1.75] % of capacity; it had to include zero) |
+| 4. The gap depends on the system, not on the model | passes (control plants: -0.14 [-0.38; 0.17] % of capacity; it had to include zero) |
 
 **Since not all four pass, no difference is presented as curtailment.**
 <!-- results:en:end -->
 
-**Method in five lines.** (1) Hourly satellite irradiance at each plant, plus temperature and wind. (2) A physical model turns it into the energy the plant could have injected. (3) The design of each plant (tracker or fixed, tilt, panel capacity) is fitted on unrestricted hours, always from other months. (4) The result is compared with measured generation and with the official registry, with an uncertainty band. (5) Four gates say how far to trust it; if one fails, the difference is called an unexplained gap, not curtailment. Full description in [METHOD.md](METHOD.md).
+**Method in five lines.** (1) Hourly satellite irradiance at each plant, corrected under cloud, plus temperature and wind. (2) A physical model turns it into the energy the plant could have injected. (3) The design of each plant (tracker or fixed, tilt, panel capacity) is fitted on unrestricted hours, always from other months. (4) The result is compared with measured generation and with the official registry, with an uncertainty band. (5) Four gates say how far to trust it; if one fails, the difference is called an unexplained gap, not curtailment. Full description in [METHOD.md](METHOD.md).
 
 **Use it.** [Web viewer](web/README.md), [MCP server](mcp/README.md), [catalogue of the grid operator's APIs](docs/API_CATALOGUE.md), and `data/siting.json` for where and when energy costs close to nothing. To rebuild everything, follow the commands above; you need a free API key from the [Coordinador's portal](https://portal.api.coordinador.cl).
 
-**Limitations.** Accuracy per plant is well below fleet accuracy, so read each plant's own error first. The satellite is less accurate under broken cloud, common from the centre to the south, so the viewer shows the error of each zone. Plants with batteries are flagged and left out of gates 3 and 4. In summer there are almost no unrestricted midday hours to check against. A gap at zero price may have causes other than curtailment. The official registry is the day-ahead forecast minus generation, so it inherits that forecast's error.
+**Limitations.** Accuracy per plant is well below fleet accuracy, so read each plant's own error first. The satellite sees more sun than arrives under cloud; one curve for the whole country takes out most of that error, not all, so the viewer shows the error of each zone. Plants with batteries are flagged and left out of gates 3 and 4. In summer there are almost no unrestricted midday hours to check against. A gap at zero price may have causes other than curtailment. The official registry is the day-ahead forecast minus generation, so it inherits that forecast's error.
 
 **Public viewer: <https://curtailment-cl.vercel.app>.** It shows the figures with their bands and the four gates. This is an independent project, not affiliated with the grid operator, which is invited to review and correct it. The hourly Parquet dataset is not published as a release yet.
 

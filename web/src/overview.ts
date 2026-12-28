@@ -40,7 +40,8 @@ function gates(o: Overview) {
   const { gate1: a, gate2: b, gate3: c, gate4: d } = o.gates, L = o.limits;
   const months = Object.values(a.months), good = months.filter((m) => m.rmse <= L.rmse && m.mae <= L.mae && Math.abs(m.bias) <= L.bias).length;
   const p = (v: number, k = 1) => `${num(v, k)} %`, ci = (x: Contrast) => `${num(x.gap_pct_capacity, 2)} % (${range(num(x.interval_90[0], 2), num(x.interval_90[1], 2))})`;
-  const [cl] = d.curtailable.interval_90, [pl, ph] = d.placebo.interval_90;
+  const [cl] = d.curtailable.interval_90, [pl, ph] = d.placebo.interval_90, [hl, hh] = d.placebo_held_out.interval_90;
+  const apart = Object.entries(d.placebo_by_zone).filter(([, x]) => x.interval_90[0] > 0 || x.interval_90[1] < 0).map(([k, x]) => `${t(ZONES[k][0], ZONES[k][1])} ${ci(x)}`).join("; ");
   return h("ol", { class: "gates" },
     gate(1, t("Reproduce las horas normales", "Reproduces normal hours"),
       t("Cuando nada limita a las plantas, ¿la estimación coincide con lo que inyectaron? Error de la flota, en % de su capacidad.",
@@ -65,15 +66,17 @@ function gates(o: Overview) {
       ], t(`${num(c.physical_gwh, 1)} GWh contra ${num(c.registry_gwh, 1)} GWh en ${c.plants} plantas comparables, sin descontar el sesgo del modelo; la cifra de arriba sí lo descuenta. Mes a mes, ${c.months_outside_tolerance} de ${Object.keys(c.months).length} quedan fuera del 15 %.`,
            `${num(c.physical_gwh, 1)} GWh against ${num(c.registry_gwh, 1)} GWh in ${c.plants} comparable plants, not corrected for model bias; the figure at the top is. Month by month, ${c.months_outside_tolerance} of ${Object.keys(c.months).length} are outside 15 %.`)),
     gate(4, t("La brecha sin registro no es error del modelo", "The unregistered gap is not model error"),
-      t("Las plantas pequeñas que no reciben órdenes de reducción sirven de control: usan el mismo modelo, así que no deberían mostrar brecha. La mayoría está del centro al sur, con más nubes que las del registro: vea la tabla por zona. Brecha en % de la capacidad, con intervalo de 90 %.",
-        "Small plants that receive no curtailment orders are the control group: same model, so they should show no gap. Most are in the centre and south, with more cloud than those in the registry: see the zone table. Gap in % of capacity, with a 90 % interval."), d.pass, [
+      t("Las plantas pequeñas que no reciben órdenes de reducción sirven de control: usan el mismo modelo, así que no deberían mostrar brecha. Brecha en % de la capacidad, con intervalo de 90 %.",
+        "Small plants that receive no curtailment orders are the control group: same model, so they should show no gap. Gap in % of capacity, with a 90 % interval."), d.pass, [
         [t("Plantas con registro", "Plants in the registry"), ci(d.curtailable), t("mayor que 0", "above 0"), cl > 0],
         [t("Plantas de control", "Control plants"), ci(d.placebo), t("incluye el 0", "includes 0"), pl <= 0 && 0 <= ph],
-        [t("Intervalos separados", "Intervals apart"), cl > ph ? t("sí", "yes") : t("se traslapan", "they overlap"), t("sí", "yes"), cl > ph],
+        [t("Mitad que no se usó para corregir las nubes", "Half not used to correct for cloud"), ci(d.placebo_held_out), t("incluye el 0", "includes 0"), hl <= 0 && 0 <= hh],
+        [t("Intervalos separados", "Intervals apart"), cl > Math.max(ph, hh) ? t("sí", "yes") : t("se traslapan", "they overlap"), t("sí", "yes"), cl > Math.max(ph, hh)],
         [t("Explica más el sistema (precio) que el modelo (nubes, sol, temperatura)", "The system (price) explains more than the model (cloud, sun, temperature)"),
           t(`R² +${num(d.r2_added_by_system, 3)} contra +${num(d.r2_added_by_model, 3)}`, `R² +${num(d.r2_added_by_system, 3)} against +${num(d.r2_added_by_model, 3)}`),
           t("sí", "yes"), d.r2_added_by_system > d.r2_added_by_model],
-      ]));
+      ], apart ? t(`Vale para el país. Por separado, las plantas de control de algunas zonas no incluyen el cero: ${apart}.`,
+        `It holds for the country. On their own, the control plants of some zones do not include zero: ${apart}.`) : undefined));
 }
 
 /** Mean day of one month: the dome is what the sun allowed, the solid part what was delivered. One scale for every month. */
