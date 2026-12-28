@@ -86,3 +86,13 @@ worse (0.71 before), nor in Sur (−0.64, −1.15 to −0.05).
 **Edge of the data.** April 2025 is calibrated with later months only. Months May to October 2025 of 81 development plants were calibrated again
 that way, with version 2: the bias goes from 0.66 to 1.00 and the MAE from 2.29 to 3.06. The bias rises in May (1.93 to 3.28) and June (1.03 to 1.52)
 and falls in July to October. So the edge makes the estimate less accurate and may be part of April, but it does not always push upwards.
+
+## Rule for the test part, written before opening it
+
+On the test blocks, April to November 2026, on the same hours for both versions (unrestricted in version 2), the curve replaces version 2 only if:
+
+1. MAE improves: mean of the four zone fleets, and average plant.
+2. Absolute bias does not get worse: fleet, and average plant.
+3. Absolute bias at midday (hours 11 to 16) does not get worse: fleet, and average plant.
+
+Any failure keeps version 2. The control gap is reported, all controls and half B, and does not decide.
