@@ -1,5 +1,7 @@
-import { chart, column, linePath, monthlyBars, scale, table, ticks, yAxis } from "./chart";
+import { chart, column, monthlyBars, scale, smooth, table, ticks, yAxis } from "./chart";
 import { gwh, h, monthName, monthShort, num, pct, range, s, t, type Child } from "./dom";
+import { calm, deep } from "./depth";
+import { measuresAgree, northShare, outOf100, reasons, trust, twoMeasures, whenMap, whereMap } from "./simple";
 import { overview, type Contrast, type Overview } from "./data";
 
 export const badge = (ok: boolean) =>
@@ -77,7 +79,8 @@ function gates(o: Overview) {
 }
 
 /** Mean day of one month: the dome is what the sun allowed, the solid part what was delivered. One scale for every month. */
-function dayDome(o: Overview, m: string, top: number) {
+interface Stage { upTo: (hour: number | null) => void }
+function dayDome(o: Overview, m: string, top: number, stage: (x: Stage) => void) {
   const d = o.day[m], gw = (v: number) => `${num(v / 1e3, 2)} GW`, hour = (i: number) => `${i}:00–${i + 1}:00`;
   const sum = (c: number[]) => c.reduce((a, v) => a + v, 0) / 1e3;
   const gap = sum(d.available) - sum(d.injected);
@@ -85,33 +88,54 @@ function dayDome(o: Overview, m: string, top: number) {
     title: t(`Un día medio de ${monthName(m)}, en GW: ${o.zero_price.curtailable.plants} plantas del registro`, `An average day in ${monthName(m)}, in GW: ${o.zero_price.curtailable.plants} plants in the registry`),
     note: t(`${num(sum(d.available), 1)} GWh disponibles y ${num(sum(d.injected), 1)} inyectados. Diferencia: ${num(gap, 1)} GWh (banda: ${range(num(d.low / 1e3, 1), num(d.high / 1e3, 1))}).`,
       `${num(sum(d.available), 1)} GWh available and ${num(sum(d.injected), 1)} injected. Difference: ${num(gap, 1)} GWh (band: ${range(num(d.low / 1e3, 1), num(d.high / 1e3, 1))}).`),
-    height: 330, count: 24, start: 12,
+    height: 350, count: 24, start: 12,
     draw(w, height) {
-      const tk = ticks(0, top), y = scale(0, tk.at(-1)!, height - 30, 14), x = scale(5, 22, 34, w - 8);
+      const tk = ticks(0, top), y = scale(0, tk.at(-1)!, height - 30, 34), x = scale(5, 22, 34, w - 8);
       const at = Array.from({ length: 24 }, (_, i) => i).filter((i) => i >= 5 && i < 22);
       const pts = (c: number[]) => at.map((i) => [x(i + 0.5), y(c[i])] as const);
-      const area = (c: number[]) => `${linePath(pts(c))}L${x(21.5)} ${y(0)}L${x(5.5)} ${y(0)}Z`;
+      const could = smooth(pts(d.available)), area = (c: number[]) => `${smooth(pts(c)).d}L${x(21.5)} ${y(0)}L${x(5.5)} ${y(0)}Z`;
       // Label where the difference is widest, away from the edges of the dome
-      const peak = [11, 12, 13, 14, 15].reduce((a, i) => (d.available[i] - d.injected[i] > d.available[a] - d.injected[a] ? i : a));
+      const peak = (w < 480 ? [12, 13] : [11, 12, 13, 14, 15]).reduce((a, i) => (d.available[i] - d.injected[i] > d.available[a] - d.injected[a] ? i : a));
       const mid = y(d.injected[peak]) - y(d.available[peak]);
+      // The day so far: both areas are cut at the hour, and the sun rides on what it allows
+      const cut = s("rect", { x: 0, y: 0, width: w, height }), sun = s("g", { class: "sun", visibility: "hidden" }, s("circle", { r: 20, class: "glow" }), s("circle", { r: 11 }));
+      const clock = s("text", { class: "direct", y: 12, visibility: "hidden", "text-anchor": "middle" });
+      const labels = [
+        mid > 30 ? s("text", { class: "direct on-sun", x: x(peak + 0.5), y: y((d.available[peak] + d.injected[peak]) / 2), dy: "0.32em", "text-anchor": "middle" }, t("No llegó a la red", "Did not reach the grid")) : null,
+        s("text", { class: "direct on-deep", x: x(13), y: y(0) - 16, "text-anchor": "middle" }, t("Llegó a la red", "Reached the grid"))].filter((e) => e !== null);
+      const id = "day-so-far";
+      stage({ upTo(k) {
+        const on = k === null ? "hidden" : "visible";
+        sun.setAttribute("visibility", on); clock.setAttribute("visibility", on);
+        for (const e of labels) e.setAttribute("visibility", k === null ? "visible" : "hidden");
+        cut.setAttribute("width", String(k === null ? w : x(k)));
+        if (k === null) return;
+        const now = Math.max(5, Math.min(21, Math.floor(k)));
+        sun.setAttribute("transform", `translate(${x(k)} ${could.at(x(k))})`);
+        clock.setAttribute("x", String(Math.max(110, Math.min(w - 90, x(k)))));
+        clock.textContent = t(`${now} h: el sol da ${num(d.available[now] / 1e3, 1)} GW, llegan ${num(d.injected[now] / 1e3, 1)}`, `${now}:00: sun gives ${num(d.available[now] / 1e3, 1)} GW, ${num(d.injected[now] / 1e3, 1)} arrive`);
+      } });
       return {
         body: [
           ...yAxis(tk, y, 34, w, (v) => num(v / 1e3, v % 1000 ? 1 : 0)),
-          s("path", { d: area(d.available), fill: "var(--sun)" }),
-          s("path", { d: area(d.injected), fill: "var(--deep)" }),
-          s("path", { class: "line", d: linePath(pts(d.available)), stroke: "var(--ink)" }),
-          mid > 30 ? s("text", { class: "direct on-sun", x: x(peak + 0.5), y: y((d.available[peak] + d.injected[peak]) / 2), dy: "0.32em", "text-anchor": "middle" }, t("Disponible, sin inyectar", "Available, not injected")) : null,
-          s("text", { class: "direct on-deep", x: x(13), y: y(0) - 16, "text-anchor": "middle" }, t("Inyectado", "Injected")),
+          ...[["fade-sun", "--sun"], ["fade-got", "--injected"]].map(([k, c]) => s("linearGradient", { id: k, x1: 0, y1: 0, x2: 0, y2: 1 },
+            s("stop", { offset: 0, "stop-color": `var(${c})`, "stop-opacity": 0.75 }), s("stop", { offset: 1, "stop-color": `var(${c})`, "stop-opacity": 0.25 }))),
+          s("clipPath", { id }, cut),
+          s("g", { "clip-path": `url(#${id})` },
+            s("path", { d: area(d.available), fill: "url(#fade-sun)" }),
+            s("path", { d: area(d.injected), fill: "var(--surface)" }), s("path", { d: area(d.injected), fill: "url(#fade-got)" }),
+            s("path", { class: "line", d: could.d, stroke: "var(--sun)" }), s("path", { class: "line", d: smooth(pts(d.injected)).d, stroke: "var(--injected)" })),
+          ...labels, sun, clock,
           ...[6, 9, 12, 15, 18, 21].map((k) => s("text", { class: "tick", x: x(k), y: height - 10, "text-anchor": "middle" }, `${k} h`)),
-        ].filter((e) => e !== null),
+        ],
         hit: (px) => Math.max(5, Math.min(21, Math.floor(5 + ((px - 34) / (w - 42)) * 17))),
-        mark: (i) => ({ x: x(i + 0.5), y: 50, el: s("g", {}, s("line", { class: "cross", x1: x(i + 0.5), x2: x(i + 0.5), y1: 14, y2: y(0) }),
+        mark: (i) => ({ x: x(i + 0.5), y: 50, el: s("g", {}, s("line", { class: "cross", x1: x(i + 0.5), x2: x(i + 0.5), y1: 34, y2: y(0) }),
           ...[d.available[i], d.injected[i]].map((v) => s("circle", { class: "dot", cx: x(i + 0.5), cy: y(v), r: 4, fill: "var(--ink)" }))) }),
       };
     },
     tip: (i) => ({ head: hour(i), rows: [
       { color: "var(--sun)", label: t("Disponible estimado", "Estimated available"), value: gw(d.available[i]) },
-      { color: "var(--deep)", label: t("Inyectado", "Injected"), value: gw(d.injected[i]) }] }),
+      { color: "var(--injected)", label: t("Inyectado", "Injected"), value: gw(d.injected[i]) }] }),
     table: { head: [t("Hora", "Hour"), t("Disponible estimado, MW", "Estimated available, MW"), t("Inyectado, MW", "Injected, MW")],
              rows: d.available.map((v, i) => [hour(i), num(v), num(d.injected[i])]) },
   });
@@ -120,10 +144,44 @@ function dayDome(o: Overview, m: string, top: number) {
 function dome(o: Overview): HTMLElement {
   const months = Object.keys(o.day), top = Math.max(...months.flatMap((m) => [...o.day[m].available, ...o.day[m].injected]));
   const box = h("div", {}), out = h("output", { for: "month" });
-  const show = (i: number) => { box.replaceChildren(dayDome(o, months[i], top)); out.value = monthName(months[i]); slider.setAttribute("aria-valuetext", monthName(months[i])); };
-  const slider = h("input", { id: "month", type: "range", min: 0, max: months.length - 1, step: 1, value: months.length - 1, input: () => show(+slider.value) });
+  let stage: Stage | null = null, frame = 0, timer = 0;
+  const stop = () => {
+    cancelAnimationFrame(frame); clearInterval(timer); timer = 0;
+    stage?.upTo(null);
+    tour.textContent = t("Recorrer los meses", "Go through the months");
+  };
+  const show = (i: number) => {
+    box.replaceChildren(dayDome(o, months[i], top, (x) => { stage = x; x.upTo(null); }));
+    slider.value = String(i); out.value = monthName(months[i]); slider.setAttribute("aria-valuetext", monthName(months[i]));
+  };
+  const slider = h("input", { id: "month", type: "range", min: 0, max: months.length - 1, step: 1, value: months.length - 1, input: () => { stop(); show(+slider.value); } });
+  /** One day in four seconds, then the finished picture. */
+  function playDay() {
+    stop();
+    let from = 0;
+    const tick = (now: number) => {
+      if (!box.isConnected) return;
+      from ||= now;
+      const k = 5.5 + ((now - from) / 4000) * 16;
+      if (k >= 21.5) return stage?.upTo(null);
+      stage?.upTo(k);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+  }
+  const tour = h("button", { click: () => {
+    if (timer) return stop();
+    stop();
+    let i = +slider.value >= months.length - 1 ? 0 : +slider.value + 1;
+    show(i);
+    tour.textContent = t("Pausar", "Pause");
+    timer = window.setInterval(() => { if (!box.isConnected || ++i >= months.length) return stop(); show(i); }, 700);
+  } });
+  stop();
   show(months.length - 1);
-  return h("div", { class: "dome" }, box, h("div", { class: "scrub" }, h("label", { for: "month" }, t("Mueva el mes: ", "Move the month: "), out), slider));
+  if (!calm()) requestAnimationFrame(() => requestAnimationFrame(playDay));   // once the chart has its width
+  return h("div", { class: "dome" }, box, h("div", { class: "scrub" }, h("label", { for: "month" }, t("Mueva el mes: ", "Move the month: "), out), slider),
+    h("div", { class: "play" }, !calm() && h("button", { click: playDay }, t("Ver pasar el día", "Watch the day go by")), months.length > 1 && tour));
 }
 
 const CAUSES = [["system", "Sobra energía en todo el sistema", "Surplus in the whole system"], ["line", "Una línea o subestación está al límite", "A line or substation is at its limit"]] as const;
@@ -143,7 +201,11 @@ function congestion(o: Overview): Child {
   const all = months.map((m) => [of("system", m), of("line", m)]);
   const tk = ticks(Math.min(0, ...all.map((v) => v.reduce((a, x) => a + Math.min(x, 0), 0))), Math.max(...all.map((v) => v.reduce((a, x) => a + Math.max(x, 0), 0))));
   return h("section", { id: "causes" }, h("h2", {}, R.line_share < 0.5 && Z.line_share < 0.5 ? t("Cuando se limita a una planta, suele ser porque sobra energía", "When a plant is limited, it is mostly because of surplus energy") : t("Por qué se limita a las plantas", "Why plants are limited")),
-    h("p", { class: "lead" }, t(
+    h("p", { class: "lead" }, t("Cada vez que se limita a una planta, el Coordinador escribe el motivo. Casi todos caben en dos.",
+      "Every time a plant is limited, the grid operator writes down why. Almost all the reasons fit in two.")),
+    reasons(o),
+    deep(t("motivos por mes, líneas citadas, precios y flujos", "reasons by month, lines named, prices and flows"),
+    h("p", {}, t(
       "Cada orden que limita a una planta trae un motivo escrito por el Coordinador. Sumamos la brecha física de esas horas según ese motivo.",
       "Every order that limits a plant carries a reason stated by the grid operator. This adds up the physical gap of those hours by that reason.")),
     h("div", { class: "two" },
@@ -183,7 +245,7 @@ function congestion(o: Overview): Child {
         `On ${o.flows.line_days} sample days we compared the meters of the ${o.flows.line} line with the orders that name it. Of ${num(o.flows.line_hours)} hours, in ${num(o.flows.full_hours)} it was loaded, with about ${num(o.flows.full_median_mw)} MW on its two circuits. In ${num(o.flows.one_circuit_out_hours)} one of the two circuits read zero and about ${num(o.flows.one_circuit_out_median_mw)} MW went through.`))),
     h("p", { class: "note" }, t(
       "El motivo es el que declara el Coordinador; aquí no se recalculan los flujos de la red. La brecha es la de este modelo, con sus límites. Los porcentajes llevan un intervalo de 90 %.",
-      "The reason is the one stated by the operator; network flows are not recomputed here. The gap is this model's, with its limits. Shares carry a 90 % interval.")));
+      "The reason is the one stated by the operator; network flows are not recomputed here. The gap is this model's, with its limits. Shares carry a 90 % interval."))));
 }
 
 const ZONES: Record<string, [es: string, en: string, regions: string]> = {
@@ -195,7 +257,11 @@ function zones(o: Overview): Child {
   const mark = (ok: boolean) => h("span", { class: ok ? "ok" : "no", role: "img", "aria-label": ok ? t("cumple", "met") : t("no cumple", "not met") }, ok ? "✓" : "✕");
   const e = (v: number, lim: number) => h("span", {}, mark(Math.abs(v) <= lim), ` ${num(v, 1)} %`);
   const gap = (g?: { gap_gwh: number; interval_90_gwh: [number, number] }) => (g ? [h("b", {}, num(g.gap_gwh)), ` (${range(num(g.interval_90_gwh[0]), num(g.interval_90_gwh[1]))})`] : "–");
-  return h("section", { id: "zones" }, h("h2", {}, t("Zona por zona", "Zone by zone")),
+  const north = northShare(o);
+  return h("section", { id: "zones" }, h("h2", {}, north > 0.5 ? t(`¿Dónde? El ${pct(north)} de lo anotado está en el norte`, `Where? ${pct(north)} of what was recorded is in the north`) : t("¿Dónde?", "Where?")),
+    h("p", { class: "lead" }, t("Energía que el Coordinador anotó como reducida en plantas solares, por zona, de norte a sur.", "Energy the grid operator recorded as curtailed at solar plants, by zone, from north to south.")),
+    whereMap(o, ZONES),
+    deep(t("error, sesgo y brechas de cada zona, con intervalos", "error, bias and gaps of each zone, with intervals"),
     h("p", {}, t("Un error hacia arriba en una zona puede compensar otro hacia abajo en otra, así que el total no basta. Estos son los mismos cálculos para cada zona, con los mismos límites.",
       "An error upwards in one zone can offset one downwards in another, so the total is not enough. These are the same calculations for each zone, with the same limits.")),
     table(t("Resultados por zona", "Results by zone"), [t("Zona", "Zone"), t("Plantas (GW)", "Plants (GW)"), t("Error medio (MAE)", "Mean error (MAE)"), t("Sesgo", "Bias"), t("Meses dentro del límite", "Months within limits"),
@@ -204,7 +270,7 @@ function zones(o: Overview): Child {
         h("span", {}, mark(!z.months_outside.length), ` ${z.months - z.months_outside.length} / ${z.months}`), z.registry_hours ? num(z.registry_hours.registry_gwh) : "–",
         gap(z.registry_hours && { gap_gwh: z.registry_hours.physical_gap_bias_corrected_gwh, interval_90_gwh: z.registry_hours.interval_90_gwh }), gap(z.gap.curtailable), gap(z.gap.placebo)])),
     h("p", { class: "note" }, t("Error de la flota de cada zona en horas sin restricción, en % de su capacidad. Entre paréntesis, intervalos de 90 %. Las brechas descuentan el sesgo de su propia zona, por eso no suman exactamente el total.",
-      "Error of each zone's fleet in unrestricted hours, % of its capacity. In brackets, 90 % intervals. Gaps are net of their own zone's bias, so they do not add up exactly to the total.")));
+      "Error of each zone's fleet in unrestricted hours, % of its capacity. In brackets, 90 % intervals. Gaps are net of their own zone's bias, so they do not add up exactly to the total."))));
 }
 
 function orders(r: Overview["orders"]): Child {
@@ -252,9 +318,16 @@ export async function overviewView(): Promise<Child[]> {
   return [
     h("div", { class: "hero" }, h("div", { class: "intro" }, h("h1", {}, t("¿Cuánta energía solar pudo entregar Chile?", "How much solar energy could Chile have delivered?")),
     h("p", { class: "lead" }, t(
-      `Este sitio estima con física y datos satelitales cuánta energía pudo entregar, hora a hora, cada una de ${o.plants} plantas solares, de Arica a Los Ríos. La compara con lo que inyectaron y con el registro oficial de reducciones del Coordinador Eléctrico Nacional; la diferencia es una brecha de medición y no dice nada sobre intenciones.`,
-      `This site uses physics and satellite data to estimate how much energy each of ${o.plants} solar plants, from Arica to Los Ríos, could have delivered, hour by hour. It compares that with what they injected and with the grid operator's official curtailment registry; the difference is a measurement gap and says nothing about intent.`)), gateBanner(o)), dome(o)),
-    h("section", {}, h("h2", {}, t(`Cifras, ${range(from, to)}`, `Figures, ${range(from, to)}`)),
+      `Hay días en que el sol alcanza para generar más electricidad de la que llega a la red. Calculamos esa diferencia hora por hora en ${o.plants} plantas solares, con física y datos satelitales, y la comparamos con el registro oficial. Es una brecha de medición: no dice nada sobre intenciones.`,
+      `Some days there is enough sun to generate more electricity than reaches the grid. We work out that difference hour by hour at ${o.plants} solar plants, with physics and satellite data, and compare it with the official registry. It is a measurement gap and says nothing about intent.`)),
+      h("div", { class: "glass" }, gateBanner(o), h("dl", { class: "facts" }, [
+        [t("Plantas", "Plants"), num(o.plants)], [t("Capacidad", "Capacity"), `${num(Object.values(o.zones).reduce((a, z) => a + z.capacity_mw, 0) / 1e3, 1)} GW`], [t("Período", "Period"), t(`${o.months.length} meses`, `${o.months.length} months`)],
+      ].map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v)))))), dome(o)),
+    outOf100(o),
+    h("section", { id: "figures" }, h("h2", {}, measuresAgree(o) ? t("Dos formas de medir dan casi lo mismo", "Two ways of measuring give almost the same") : t("Dos formas de medir lo mismo", "Two ways of measuring the same thing")),
+      h("p", { class: "lead" }, t(`Energía que no se entregó entre ${from} y ${to}. Un GWh es un millón de kWh, la unidad de la cuenta de la luz.`, `Energy not delivered from ${from} to ${to}. One GWh is a million kWh, the unit on a power bill.`)),
+      twoMeasures(o),
+      deep(t("cifras con sus bandas y evolución mensual", "figures with their bands, and month by month"),
       h("dl", { class: "figures main" },
         figure(t("Registro oficial", "Official registry"), gwh(S.registry), "GWh", null,
           t(`Reducciones anotadas en ${S.plants} plantas comparables.`, `Reductions recorded in ${S.plants} comparable plants.`)),
@@ -271,10 +344,8 @@ export async function overviewView(): Promise<Child[]> {
           t(`${o.plants} plantas, todas las horas.`, `${o.plants} plants, all hours.`))),
       h("p", { class: "note" }, t(
         "Las brechas descuentan el sesgo que el modelo muestra en horas normales. La banda de estas cifras es un intervalo de 90 % obtenido al remuestrear semanas. No cubre un error sistemático en los mediodías de verano, donde casi no hay horas normales con que comprobar el modelo.",
-        "Gaps are net of the bias the model shows in normal hours. The band of these figures is a 90 % interval from resampling weeks. It does not cover a systematic error at summer middays, when there are almost no normal hours to check the model against."))),
-    zones(o),
-    congestion(o),
-    h("section", { class: "charts" },
+        "Gaps are net of the bias the model shows in normal hours. The band of these figures is a 90 % interval from resampling weeks. It does not cover a systematic error at summer middays, when there are almost no normal hours to check the model against.")),
+    h("div", { class: "charts" },
       monthlyBars({
         title: t("Registro oficial y brecha física por mes", "Official registry and physical gap by month"),
         note: t(`GWh, en las horas con registro de ${S.plants} plantas comparables. La banda mensual suma los límites de cada hora y es más ancha que un intervalo de 90 %.`, `GWh, in hours with a registry entry, ${S.plants} comparable plants. The monthly band adds up hourly limits and is wider than a 90 % interval.`),
@@ -292,15 +363,21 @@ export async function overviewView(): Promise<Child[]> {
                    band: (m) => [C.months[m].low / 1e3, C.months[m].high / 1e3] },
                  { label: t("Plantas de control", "Control plants"), color: "var(--muted)", value: (m) => (P.months[m]?.gap ?? 0) / 1e3,
                    band: (m) => [(P.months[m]?.low ?? 0) / 1e3, (P.months[m]?.high ?? 0) / 1e3] }],
-      })),
-    orders(o.orders),
-    reference(o.reference),
-    h("section", { id: "gates" }, h("h2", {}, t("Las cuatro pruebas de validación", "The four validation gates")),
+      })))),
+    whenMap(o),
+    congestion(o),
+    zones(o),
+    h("section", { id: "gates" }, h("h2", {}, t("¿Se puede confiar en este cálculo? Cuatro pruebas", "Can this calculation be trusted? Four gates")),
+      h("p", { class: "lead" }, t("Nos pusimos cuatro exámenes, con límites que no se mueven según el resultado. Publicamos también los que no pasamos.", "We set four exams, with limits that do not move with the results. The ones we fail are published too.")),
+      trust(o),
+      deep(t("criterios, límites y qué quedó fuera", "criteria, limits and what was left out"),
       h("p", {}, t("Los límites están declarados en el código y no se ajustan al resultado. Las que fallan se publican igual que las que pasan.",
                    "The limits are declared in the code and are not adjusted to the outcome. Those that fail are published just like those that pass.")),
       gates(o),
       h("p", { class: "note" }, t(
         `Fuera del cálculo quedaron ${num(o.excluded_hours.outage ?? 0)} horas-planta sin inyección en todo el día y ${num(o.excluded_hours.reduced ?? 0)} con la planta parcialmente disponible. ${pct(o.storage_plants / o.plants)} de las plantas tienen baterías y no entran en las brechas; tampoco ${o.understated_plants} que casi siempre están limitadas y nunca mostraron su capacidad completa. El resto son las comparables.`,
-        `Left out: ${num(o.excluded_hours.outage ?? 0)} plant-hours with no output all day and ${num(o.excluded_hours.reduced ?? 0)} with the plant partly available. ${pct(o.storage_plants / o.plants)} of the plants have storage and are not part of the gaps; nor are ${o.understated_plants} that are limited almost always and never showed their full capacity. The rest are the comparable ones.`))),
+        `Left out: ${num(o.excluded_hours.outage ?? 0)} plant-hours with no output all day and ${num(o.excluded_hours.reduced ?? 0)} with the plant partly available. ${pct(o.storage_plants / o.plants)} of the plants have storage and are not part of the gaps; nor are ${o.understated_plants} that are limited almost always and never showed their full capacity. The rest are the comparable ones.`)))),
+    (o.orders || o.reference) && h("section", { id: "more" }, h("h2", {}, t("Para quien quiera revisar más", "For those who want to check further")),
+      deep(t("órdenes de despacho y pronóstico oficial, dos contrastes externos", "dispatch orders and official forecast, two outside checks"), orders(o.orders), reference(o.reference))),
   ];
 }

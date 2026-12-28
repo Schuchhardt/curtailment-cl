@@ -14,6 +14,10 @@ npm test -- /tmp/shots                      # browser check of web/dist; the fol
 - The export stops if `gates.json` or `findings.json` were made from other hourly data.
 - First load is `overview.json` or `plants.json` plus the code. Hourly data is one file per plant, read on demand.
 - `npm test` needs Playwright with Chromium (local or global) and `uv`: it compares values on screen with the parquet files.
+- Two depths of reading (`src/depth.ts`): the simple pictures (`src/simple.ts`) are always on screen; the technical detail folds under each one, and the
+  “Abrir todo el detalle técnico” button under the title opens all of it. Numbers of both layers come from the same files.
+- Motion only illustrates: it stops with “reduce motion”, loops can be paused, and every chart keeps its table.
+- The home equivalence uses 2,074 kWh a year per home (Ministerio de Energía, 2018). Zone outlines: Natural Earth, public domain.
 - Every text sits in the code in both languages: `t("español", "English")`. Data reaches the page only as text nodes (`src/dom.ts`).
 - Chart colours: registry orange, physical estimate blue, injected green, control plants grey, surplus yellow, lines pink, in both themes (`src/style.css`).
 - No dataset? The main README has a sample that needs no key ("Probar sin key, con la muestra").

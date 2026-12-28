@@ -118,6 +118,24 @@ export function linePath(p: (readonly [number, number] | null)[]) {
   return p.reduce((d, q, i) => (q ? `${d}${p[i - 1] ? "L" : "M"}${q[0].toFixed(1)} ${q[1].toFixed(1)}` : d), "");
 }
 
+/** Smooth curve through every point that never rises above or dips below its neighbours (monotone cubic). `at` reads it at any x. */
+export function smooth(p: (readonly [number, number])[]) {
+  const n = p.length, k = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0]));
+  const m = p.map((_, i) => (i === 0 ? k[0] : i === n - 1 ? k[n - 2] : k[i - 1] * k[i] <= 0 ? 0 : (2 * k[i - 1] * k[i]) / (k[i - 1] + k[i])));
+  const f = (v: number) => v.toFixed(1);
+  const d = p.reduce((s, q, i) => {
+    if (!i) return `M${f(q[0])} ${f(q[1])}`;
+    const o = p[i - 1], w = (q[0] - o[0]) / 3;
+    return `${s}C${f(o[0] + w)} ${f(o[1] + m[i - 1] * w)} ${f(q[0] - w)} ${f(q[1] - m[i] * w)} ${f(q[0])} ${f(q[1])}`;
+  }, "");
+  const at = (x: number) => {
+    const i = Math.max(0, Math.min(n - 2, p.findIndex((q) => q[0] > x) - 1)), last = x >= p[n - 1][0] ? n - 2 : i;
+    const [a, b] = [p[last], p[last + 1]], w = b[0] - a[0], u = Math.max(0, Math.min(1, (x - a[0]) / w));
+    return (2 * u ** 3 - 3 * u ** 2 + 1) * a[1] + (u ** 3 - 2 * u ** 2 + u) * w * m[last] + (3 * u ** 2 - 2 * u ** 3) * b[1] + (u ** 3 - u ** 2) * w * m[last + 1];
+  };
+  return { d, at };
+}
+
 export interface BarSeries { label: string; color: string; value: (m: string) => number; band?: (m: string) => [number, number] }
 /** Two series of monthly columns, with the uncertainty band as a whisker. */
 export function monthlyBars(o: { title: string; note: Child; months: string[]; series: BarSeries[]; unit: string;

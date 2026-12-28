@@ -63,6 +63,15 @@ for (const [size, viewport] of Object.entries({ phone: { width: 390, height: 844
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: "es-CL" });
 page.on("pageerror", (e) => problems.push(String(e)));
 await page.goto(url);
+// The technical layer starts folded, one button opens all of it and the choice is remembered
+assert.equal(await page.locator("details.deep[open]").count(), 0);
+assert(await page.locator("details.deep").count() >= 3);
+await page.locator("#depth").click();
+assert.equal(await page.locator("details.deep:not([open])").count(), 0);
+await page.reload();
+await page.locator("details.deep[open]").first().waitFor();
+await page.locator("#depth").click();
+assert.equal(await page.locator("details.deep[open]").count(), 0);
 const values = await page.locator(".figure .value").allTextContents();
 assert.equal(values[0], `${fmt(ref.registry, 0)} GWh`);
 assert.equal(values[1], `${fmt(ref.gap, 0)} GWh`);
@@ -109,6 +118,12 @@ for (const [id, [reg, gap, zero]] of Object.entries(ref.by_plant)) {
   for (const [a, b] of [[sum((m) => m.registry), reg], [sum((m) => m.with.gap), gap], [sum((m) => m.without.gap), zero]])
     assert(Math.abs(a - b) < 0.011, `plant ${id}: ${a} vs ${b}`);
 }
+// Without motion the pictures are complete and nothing keeps moving
+const still = await browser.newPage({ reducedMotion: "reduce" });
+await still.goto(url);
+await still.waitForSelector("main:not([aria-busy]) h1");
+await still.waitForLoadState("networkidle");
+assert.equal(await still.evaluate(() => document.getAnimations().length), 0);
 const evil = await browser.newPage();
 await evil.route("**/plants.json", async (route) => {
   const body = await (await route.fetch()).json();

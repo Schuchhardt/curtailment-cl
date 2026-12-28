@@ -1,3 +1,4 @@
+import { deep, onView } from "./depth";
 import { chart, linePath, scale, table, ticks, yAxis } from "./chart";
 import { busbar, h, monthName, monthShort, num, pct, range, s, t, type Child } from "./dom";
 import { siting, type Busbar } from "./data";
@@ -66,6 +67,27 @@ function costCurve(b: Busbar, n: number) {
   });
 }
 
+/** A 24-hour clock: the darker the hour, the more often it costs almost nothing. The outer arc is the best run of `n` hours. */
+function clock(b: Busbar, n: number): Child {
+  const months = Object.values(b.heat!);
+  const share = Array.from({ length: 24 }, (_, k) => { const v = months.map((m) => m[k]).filter((x): x is number => x != null); return v.length ? v.reduce((a, x) => a + x, 0) / v.length : 0; });
+  const run = (from: number) => Array.from({ length: n }, (_, i) => share[(from + i) % 24]).reduce((a, v) => a + v, 0);
+  const start = share.reduce((best, _, k) => (run(k) > run(best) + 1e-9 ? k : best), 0), end = (start + n) % 24, mean = run(start) / n;
+  const at = (k: number, r: number) => { const a = (k / 24) * 2 * Math.PI - Math.PI / 2; return `${(150 + r * Math.cos(a)).toFixed(1)} ${(150 + r * Math.sin(a)).toFixed(1)}`; };
+  const ring = (k0: number, k1: number, r0: number, r1: number) => `M${at(k0, r1)}A${r1} ${r1} 0 ${k1 - k0 > 12 ? 1 : 0} 1 ${at(k1, r1)}L${at(k1, r0)}A${r0} ${r0} 0 ${k1 - k0 > 12 ? 1 : 0} 0 ${at(k0, r0)}Z`;
+  const span = n === 24 ? t("todo el día", "all day") : t(`de ${start} a ${end}\u00a0h`, `from ${start}:00 to ${end}:00`);
+  return h("div", { class: "two clock" },
+    onView(s("svg", { viewBox: "0 0 300 300", role: "img", "aria-label": t(`Reloj de 24 horas. Las mejores ${n} horas seguidas: ${span}.`, `24-hour clock. The best ${n} hours in a row: ${span}.`) },
+      ...share.map((v, k) => s("path", { class: "cell-in", style: `--i:${k}`, d: ring(k + 0.06, k + 0.94, 66, 116), fill: shade(v) }, s("title", {}, `${k}:00–${k + 1}:00: ${pct(v)}`))),
+      n === 24 ? s("circle", { class: "best", cx: 150, cy: 150, r: 123, fill: "none" }) : s("path", { class: "best", d: `M${at(start, 123)}A123 123 0 ${n > 12 ? 1 : 0} 1 ${at(start + n, 123)}`, fill: "none" }),
+      ...[0, 6, 12, 18].map((k) => { const [x, y] = at(k, 139).split(" "); return s("text", { class: "tick", x, y, dy: "0.32em", "text-anchor": "middle" }, String(k)); }),
+      s("text", { class: "clock-n", x: 150, y: 146, "text-anchor": "middle" }, `${n} h`), s("text", { class: "tick", x: 150, y: 168, "text-anchor": "middle" }, span))),
+    h("div", { class: "plain" }, h("h3", {}, n === 24 ? t("Funcionando todo el día", "Running all day") : t(`Si necesita ${n} ${n === 1 ? "hora" : "horas seguidas"}, la mejor ventana es ${span}`, `If you need ${n} ${n === 1 ? "hour" : "hours in a row"}, the best window is ${span}`)),
+      h("p", {}, t(`En esas horas la energía estuvo casi gratis unos ${num(mean * 10)} de cada 10 días. Mientras más marcado el color, más días ocurrió.`, `In those hours energy was almost free on about ${num(mean * 10)} of every 10 days. The stronger the colour, the more days it happened.`)),
+      h("ul", { class: "ramp" }, [t("Nunca", "Never"), "< 20 %", "20–40 %", "40–60 %", "60–80 %", "≥ 80 %"].map((x, i) => h("li", {}, h("i", { style: `background:var(--seq${i})` }), x))),
+      h("p", { class: "note" }, t("Promedio de los meses con datos, con el mismo peso para cada uno. Casi gratis: hasta 1 USD/MWh.", "Average of the months with data, each with the same weight. Almost free: up to 1 USD/MWh."))));
+}
+
 export async function sitingView(asked?: string): Promise<Child[]> {
   const rows = await siting();
   if (!rows.length) return [h("h1", {}, t("Dónde y cuándo", "Where and when")), h("p", { class: "empty" }, t("Aún no hay precios por barra.", "No busbar prices yet."))];
@@ -98,8 +120,9 @@ export async function sitingView(asked?: string): Promise<Child[]> {
       list.length > 12 ? h("button", { click: () => { all = !all; drawRanking(); } }, all ? t("Mostrar solo las 12 primeras", "Show only the first 12") : t(`Mostrar las ${list.length} barras`, `Show all ${list.length} busbars`)) : "");
   }
   function drawDetail() {
+    const open = detail.querySelector<HTMLDetailsElement>("details.deep")?.open;
     const b = chosen, year = n * 365 * mw, c = cost(b);
-    detail.replaceChildren(h("h2", {}, busbar(b.id)),
+    detail.replaceChildren(h("h2", {}, busbar(b.id)), ...(b.heat ? [clock(b, n) as Node] : []),
       h("dl", { class: "figures" },
         h("div", { class: "figure" }, h("dt", {}, t(`Energía para ${num(mw, mw % 1 ? 1 : 0)} MW, ${n} h al día`, `Energy for ${num(mw, mw % 1 ? 1 : 0)} MW, ${n} h a day`)),
           h("dd", {}, h("span", { class: "value" }, num(c, 1), " ", h("small", {}, "USD/MWh")),
@@ -114,9 +137,10 @@ export async function sitingView(asked?: string): Promise<Child[]> {
               `Repeating yesterday's 8 cheapest hours. With perfect foresight: ${num(b.cost[8], 1)} USD/MWh.`))))),
       h("p", { class: "note" }, t(`${num(b.days)} días con precio, ${range(monthName(b.from), monthName(b.to))}.`, `${num(b.days)} days with prices, ${range(monthName(b.from), monthName(b.to))}.`), " ",
         !b.whole_years && t("No son años completos: las cifras anuales y los promedios dan más peso a las estaciones con más meses.", "These are not whole years: annual figures and averages give more weight to the seasons with more months.")),
-      h("div", { class: "charts" },
+      deep(t("precio por mes y hora, y costo según las horas de uso", "price by month and hour, and cost by hours of use"), h("div", { class: "charts" },
         b.heat ? heatmap(b) : h("p", { class: "empty" }, t("El detalle por mes y hora no está disponible para esta barra.", "Month and hour detail is not available for this busbar.")),
-        costCurve(b, n)));
+        costCurve(b, n))));
+    if (open !== undefined) detail.querySelector<HTMLDetailsElement>("details.deep")!.open = open;
   }
   function pick(b: Busbar) {
     chosen = b;

@@ -1,4 +1,5 @@
-import { h, num, pct, t, type Child } from "./dom";
+import { onView } from "./depth";
+import { h, num, pct, s, t, type Child } from "./dom";
 import { overview } from "./data";
 
 export async function methodView(): Promise<Child[]> {
@@ -7,6 +8,7 @@ export async function methodView(): Promise<Child[]> {
   const item = (a: string, b: string) => h("li", {}, h("strong", {}, a), " ", b);
   return [
     h("div", { class: "hero" }, h("h1", {}, t("Método y límites", "Method and limits"))),
+    h("section", {}, h("h2", {}, t("La idea en cuatro pasos", "The idea in four steps")), steps([g.gate1, g.gate2, g.gate3, g.gate4].map((x) => x.pass))),
     h("section", { class: "prose" },
       h("h2", {}, t("Cómo se calcula", "How it is calculated")),
       h("ol", {},
@@ -49,4 +51,19 @@ export async function methodView(): Promise<Child[]> {
         h("li", {}, t("Límites de error: Norma Técnica de Coordinación y Operación (CNE), art. 2-93.", "Error limits: Norma Técnica de Coordinación y Operación (CNE), art. 2-93."))),
       h("p", {}, h("a", { href: "https://github.com/Schuchhardt/curtailment-cl" }, t("Código y método completo", "Code and full method")))),
   ];
+}
+
+function steps(gates: boolean[]) {
+  const card = (n: number, title: string, text: string, ...art: SVGElement[]) => h("li", { style: `--i:${n}` },
+    s("svg", { viewBox: "0 0 160 90", "aria-hidden": "true" }, ...art), h("h3", {}, `${n}. ${title}`), h("p", {}, text));
+  const panel = (y: number) => s("path", { class: "art-panel", d: `M58 ${y}h44l10 26H48z` });
+  return onView(h("ol", { class: "steps" },
+    card(1, t("Medimos el sol", "We measure the sun"), t("Un satélite dice cuánta luz cayó en cada planta, cada hora.", "A satellite tells how much light fell on each plant, every hour."),
+      s("circle", { class: "art-sun", cx: 80, cy: 45, r: 17 }), s("path", { class: "art-rays", d: "M80 14v8M80 68v8M49 45h8M103 45h8M58 23l6 6M96 61l6 6M102 23l-6 6M64 61l-6 6" })),
+    card(2, t("Calculamos lo posible", "We work out what was possible"), t("Con esa luz y el tipo de paneles, la física dice cuánta electricidad podían dar.", "From that light and the kind of panels, physics tells how much electricity they could give."),
+      s("path", { class: "art-rays", d: "M66 10l6 22M88 10l6 22" }), panel(40), s("path", { class: "art-line", d: "M80 66v14M68 80h24" })),
+    card(3, t("Restamos lo entregado", "We subtract what was delivered"), t("Lo que la planta sí envió a la red es un dato publicado. La diferencia es la brecha.", "What the plant did send to the grid is published data. The difference is the gap."),
+      s("path", { fill: "var(--sun)", d: "M20 80C45 78 45 12 80 12S115 78 140 80z", stroke: "var(--ink)" }), s("path", { fill: "var(--injected)", d: "M20 80C45 78 50 40 80 40S115 78 140 80z" })),
+    card(4, t("Nos ponemos a prueba", "We test ourselves"), t("Comparamos con el registro oficial y con plantas que deberían dar cero. Si algo falla, lo decimos.", "We compare with the official registry and with plants that should give zero. If something fails, we say so."),
+      ...[0, 1, 2, 3].map((i) => s("rect", { class: "art-box", x: 14 + i * 35, y: 32, width: 27, height: 27, rx: 6 })), ...gates.map((ok, i) => s("path", { class: "art-line", d: ok ? `M${21 + i * 35} 46l5 6 9-12` : `M${22 + i * 35} 40l11 11m0-11l-11 11` })))));
 }
