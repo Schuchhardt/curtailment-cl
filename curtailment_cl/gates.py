@@ -1,10 +1,10 @@
 """The four validation gates. Pure functions over the dataset, so that CI runs them on a frozen sample."""
 import numpy as np
 import pandas as pd
-import pvlib
 import statsmodels.api as sm
 
 from .config import FLEET_SHARE, GATE3_TOLERANCE, LIMITS, PRICE_FREE
+from .model import physics
 
 
 def score(error_pct):
@@ -53,12 +53,10 @@ def gate1(d):
 
 
 def clear_sky_ghi(d):
-    """Clear-sky irradiance with the altitude and the monthly turbidity that pvlib tabulates for each place."""
+    """Clear-sky irradiance at every plant and hour."""
     out = pd.Series(np.nan, d.index)
     for _, x in d.groupby("plant_id"):
-        mid = pd.DatetimeIndex(x.time_utc) - pd.to_timedelta(30, unit="min")
-        loc = pvlib.location.Location(x.lat.iloc[0], x.lon.iloc[0], altitude=max(pvlib.location.lookup_altitude(x.lat.iloc[0], x.lon.iloc[0]), 0))
-        out.loc[x.index] = loc.get_clearsky(mid.tz_localize("UTC"), model="ineichen").ghi.values
+        out.loc[x.index] = physics.clear_sky_ghi(x.time_utc, x.lat.iloc[0], x.lon.iloc[0])
     return out
 
 
