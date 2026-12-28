@@ -155,6 +155,17 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
 - **Not covered.** Of the solar plants in operation in the catalogue: 13 without a usable position, among them Libélula (133 MW); Jama (two units under
   overlapping series); 7 without a generation series or a busbar; and 18 whose series is close to zero or too short to calibrate. The build
   prints this list, and the registry names that match no plant.
+- **Corrected positions.** The catalogue places seven plants away from their panels: Guanchoi (46 km), Conejo Solar (15), Meseta de los Andes
+  (13), Santa Teresita (11), Argomedo (10), Azabache (6) and Parque Santa Cruz (3). `overrides.json` moves them to the site that
+  [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) gives under the same name, with panels visible in satellite images; Guanchoi
+  is the midpoint of its two halves. The seven sites were chosen before looking at the errors. All 723 plants were computed again on 28
+  December 2026: the other 716 gave the same values as before. The median error of a plant went from 6.86 to 6.85 %, the plants within the three
+  limits from 368 to 369, and the ratio of gate 3 from 1.087 to 1.090. The four gates give the same result for the country, but **the centre
+  zone no longer meets the 15 % of gate 3**: its ratio went from 1.131 to 1.155, because of Meseta de los Andes. The months outside that limit went from 7 to 8. A
+  rough check made before, on unrestricted hours of June 2025 to November 2026, included hours of the test part of the cloud protocol.
+  The rest of the catalogue is not fully verified: 93 plants have no mapped solar plant within 500 m nor one of the same name nearby.
+- **Source of the output in that run.** The page with the real generation did not deliver its files, so the hourly output came from the data already
+  published by the viewer, which has the same values rounded to 0.01 MWh or finer. Price busbars and the days of the day-ahead sample were kept as published.
 - **Repeated rows.** The generation file of December 2025 lists 32 series twice on the 31st, with equal values. They count once.
 
 ## Siting

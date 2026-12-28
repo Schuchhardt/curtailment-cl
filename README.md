@@ -8,18 +8,18 @@
 | Error en horas sin restricción, % de la capacidad | Horas | RMSE | MAE | Sesgo |
 |---|---|---|---|---|
 | Límite | | 11,0 | 7,0 | ±4,0 |
-| Flota | 1.970 | 3,7 | 2,8 | 2,0 |
+| Flota | 1.972 | 3,6 | 2,8 | 2,0 |
 | Flota, solo mediodía (horas 11 a 16) | 803 | 4,8 | 4,0 | 3,6 |
-| Norte Grande (Arica a Antofagasta): 76 centrales | 1.598 | 4,9 | 3,5 | 1,9 |
-| Norte Chico (Atacama y Coquimbo): 117 centrales | 1.655 | 5,0 | 3,6 | 2,3 |
+| Norte Grande (Arica a Antofagasta): 76 centrales | 1.599 | 4,9 | 3,5 | 1,9 |
+| Norte Chico (Atacama y Coquimbo): 117 centrales | 1.656 | 5,0 | 3,5 | 2,3 |
 | Centro (Valparaíso a Maule): 435 centrales | 2.768 | 4,2 | 3,3 | 2,3 |
 | Sur (Ñuble a Los Ríos): 95 centrales | 2.603 | 4,6 | 3,6 | 2,0 |
 
-Una central suelta se equivoca más: MAE mediano de 6,9 %. 368 de 723 cumplen los tres límites por sí solas.
+Una central suelta se equivoca más: MAE mediano de 6,8 %. 369 de 723 cumplen los tres límites por sí solas.
 
 | Compuerta | Resultado |
 |---|---|
-| 1. El modelo reproduce la generación sin restricción | **no pasa** (1 de 20 meses fuera del límite: 2025-04 (sesgo 4,82 %)) |
+| 1. El modelo reproduce la generación sin restricción | **no pasa** (1 de 20 meses fuera del límite: 2025-04 (sesgo 4,80 %)) |
 | 2. Los dos estimadores coinciden en horas despejadas | pasa (MAE 3,7 %, sesgo -1,0 %; criterio redefinido en la versión 2: con el anterior no pasa) |
 | 3. El total calza con el registro donde el registro existe | pasa |
 | 4. La brecha depende del sistema y no del modelo | **no pasa** (centrales de control: -2,16 [-2,65; -1,75] % de la capacidad; debía incluir el cero) |
@@ -121,18 +121,18 @@ El trabajo previo, central por central, está en [fases 0 y 1](docs/FASES_0_Y_1.
 | Error in unrestricted hours, % of capacity | Hours | RMSE | MAE | Bias |
 |---|---|---|---|---|
 | Limit | | 11.0 | 7.0 | ±4.0 |
-| Fleet | 1,970 | 3.7 | 2.8 | 2.0 |
+| Fleet | 1,972 | 3.6 | 2.8 | 2.0 |
 | Fleet, midday only (hours 11 to 16) | 803 | 4.8 | 4.0 | 3.6 |
-| Far north (Arica to Antofagasta): 76 plants | 1,598 | 4.9 | 3.5 | 1.9 |
-| Near north (Atacama and Coquimbo): 117 plants | 1,655 | 5.0 | 3.6 | 2.3 |
+| Far north (Arica to Antofagasta): 76 plants | 1,599 | 4.9 | 3.5 | 1.9 |
+| Near north (Atacama and Coquimbo): 117 plants | 1,656 | 5.0 | 3.5 | 2.3 |
 | Centre (Valparaíso to Maule): 435 plants | 2,768 | 4.2 | 3.3 | 2.3 |
 | South (Ñuble to Los Ríos): 95 plants | 2,603 | 4.6 | 3.6 | 2.0 |
 
-A single plant does worse: median MAE of 6.9 %. 368 of 723 meet the three limits on their own.
+A single plant does worse: median MAE of 6.8 %. 369 of 723 meet the three limits on their own.
 
 | Gate | Result |
 |---|---|
-| 1. The model reproduces unrestricted generation | **fails** (1 of 20 months outside the limit: 2025-04 (bias 4.82 %)) |
+| 1. The model reproduces unrestricted generation | **fails** (1 of 20 months outside the limit: 2025-04 (bias 4.80 %)) |
 | 2. Both estimators agree in clear hours | passes (MAE 3.7 %, bias -1.0 %; test redefined in version 2: it fails the earlier one) |
 | 3. The total matches the registry where the registry has an entry | passes |
 | 4. The gap depends on the system, not on the model | **fails** (control plants: -2.16 [-2.65; -1.75] % of capacity; it had to include zero) |

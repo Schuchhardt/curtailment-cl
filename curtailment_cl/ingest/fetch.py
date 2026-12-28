@@ -89,7 +89,7 @@ def generation(month):
         f.parent.mkdir(parents=True, exist_ok=True)
         tmp = f.with_suffix(".tmp")
         subprocess.run(["node", str(ROOT / "tools" / "download_generation.js"), year, MONTH_ES[int(m) - 1][:3].lower(),
-                        str(tmp)], check=True, timeout=150)
+                        str(tmp)], check=True, timeout=480)
         keep_month(tmp, month)
         tmp.rename(f)
 

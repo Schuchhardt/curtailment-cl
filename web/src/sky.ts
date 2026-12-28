@@ -106,7 +106,7 @@ const KEY: string | undefined = import.meta.env.GOOGLE_MAPS_API_KEY;
 const zoom = (mw: number) => (mw >= 250 ? 13 : mw >= 30 ? 14 : mw >= 5 ? 15 : 16);
 
 /** Satellite view of a plant. Google is contacted only after the click; without a key only the link remains. */
-export function satellite(p: Plant, [lat, lon]: [number, number]): Child {
+export function satellite(p: Plant, [lat, lon]: [number, number], corrected: boolean): Child {
   const place = `${lat},${lon}`, view = h("div", { class: "sky" });
   const link = h("a", { href: `https://www.google.com/maps/@?${new URLSearchParams({ api: "1", map_action: "map", center: place, zoom: String(zoom(p.mw)), basemap: "satellite" })}`, target: "_blank", rel: "noopener" },
     t("Abrir en Google Maps", "Open in Google Maps"));
@@ -118,6 +118,7 @@ export function satellite(p: Plant, [lat, lon]: [number, number]): Child {
   };
   if (KEY) view.append(h("button", { click: show }, t("Ver desde el satélite", "See it from the satellite")), h("p", { class: "note" }, t("Al abrirla, el navegador se conecta con Google.", "Opening it connects the browser to Google.")));
   return h("section", { id: "sky" }, h("h2", {}, t("La planta desde el satélite", "The plant from the satellite")), KEY && view,
-    h("p", { class: "note" }, t("Ubicación según el catálogo del Coordinador: puede marcar un acceso o un punto cercano a los paneles, y la foto puede ser anterior a la planta. ",
+    h("p", { class: "note" }, corrected ? [t("El catálogo del Coordinador ubica esta planta lejos de sus paneles. Aquí se usa la posición de ", "The grid operator's catalogue places this plant elsewhere, away from its panels. The position used here comes from "),
+      h("a", { href: "https://www.openstreetmap.org/copyright" }, "OpenStreetMap"), t(", revisada con imágenes satelitales. ", ", checked against satellite images. ")] : t("Ubicación según el catálogo del Coordinador: puede marcar un acceso o un punto cercano a los paneles, y la foto puede ser anterior a la planta. ",
       "Position from the grid operator's catalogue: it may mark an entrance or a point near the panels, and the picture may be older than the plant. "), link, "."));
 }

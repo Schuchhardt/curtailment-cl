@@ -68,7 +68,8 @@ function load<T>(path: string): Promise<T> {
   }
   return p;
 }
-export interface ZoneMap { outline: [lon: number, lat: number][]; plants: Record<string, [lat: number, lon: number]> }
+export interface ZoneMap { outline: [lon: number, lat: number][]; plants: Record<string, [lat: number, lon: number]>;
+  /** Moved away from the catalogue, and those whose figures still use the old place. */ corrected: number[]; pending: number[] }
 /** Written by tools/plant_positions.py, apart from the export. */
 export const positions = () => load<Record<string, ZoneMap>>("positions.json");
 export const overview = () => load<Overview>("data/overview.json");

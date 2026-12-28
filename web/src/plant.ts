@@ -186,7 +186,7 @@ export async function plantView(id?: string, askedDay?: string): Promise<Child[]
   const [months, zones] = await Promise.all([plantMonths(p.id), positions().catch(() => ({}))]), keys = Object.keys(months);
   const first = `${keys[0]}-01`, lastDay = (m: string) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();
   const last = `${keys.at(-1)}-${lastDay(keys.at(-1)!)}`;
-  const spot = Object.values(zones).find((z) => z.plants[p.id])?.plants[p.id];
+  const zone = Object.values(zones).find((z) => z.plants[p.id]), spot = zone?.plants[p.id];
   const slot = h("div", { class: "slot", "aria-busy": "true" });
   let day = askedDay && /^\d{4}-\d\d-\d\d$/.test(askedDay) && askedDay >= first && askedDay <= last ? askedDay : last;
 
@@ -224,11 +224,13 @@ export async function plantView(id?: string, askedDay?: string): Promise<Child[]
         p.busbar && [t("Precio medido en ", "Price taken at "), h("a", { href: `#/emplazamiento/${encodeURIComponent(p.busbar)}` }, busbar(p.busbar)), "."]),
       p.understated && h("p", { class: "banner" }, t("Esta planta estuvo limitada casi siempre y nunca mostró su capacidad completa. La estimación es un mínimo y no entra en los totales.",
         "This plant was limited almost always and never showed its full capacity. The estimate is a lower bound and is left out of the totals.")),
+      zone?.pending.includes(p.id) && h("p", { class: "banner" }, t("Corregimos la ubicación de esta planta. La energía disponible y las brechas que se muestran aún se calcularon con la ubicación anterior, la del catálogo; se actualizarán al recalcular el modelo.",
+        "We corrected the position of this plant. The available energy and the gaps shown were still computed with the earlier position, the one in the catalogue; they will be updated when the model is run again.")),
       p.storage && h("p", { class: "banner" }, t("Esta planta tiene baterías: parte de la energía se inyecta en otra hora, así que la brecha horaria no se puede leer directamente y no entra en los totales.",
         "This plant has storage: part of its energy is injected at another hour, so its hourly gap cannot be read directly and is left out of the totals.")),
       !p.in_registry && h("p", { class: "banner" }, t("Esta planta no figura en el registro oficial de reducciones.", "This plant does not appear in the official curtailment registry."))),
     slot,
-    spot && satellite(p, spot),
+    spot && satellite(p, spot, zone!.corrected.includes(p.id)),
     deep(t("error de la estimación en esta planta y tabla mes a mes", "estimation error at this plant and month-by-month table"),
       score(p, o.limits),
       monthsTable(p, months, (m) => { show(`${m}-01`); date.focus(); slot.scrollIntoView({ block: "start" }); })),

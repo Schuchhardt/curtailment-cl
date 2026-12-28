@@ -115,7 +115,7 @@ def plant_rows(d, plants, gates):
     registry = d[d.status == "registry"].groupby("plant_id").registry_mwh.sum()
     passed = set(gates["gate1"]["passed_plant_ids"])
     return [{"id": p.plant_id, "name": p.name, "region": p.region, "commune": p.commune, "owner": p.owner,
-             "mw": p.net_capacity_mw, "peak": p.observed_capacity_mw, "band": [p.band_low_mwh, p.band_high_mwh], "mount": p.mount, "busbar": BUSBARS.get(p.busbar, p.busbar),
+             "mw": p.net_capacity_mw, "peak": p.observed_capacity_mw, "band": [p.band_low_mwh, p.band_high_mwh], "mount": p.mount, "lat": round(p.lat, 5), "lon": round(p.lon, 5), "busbar": BUSBARS.get(p.busbar, p.busbar),
              "hours": p.unrestricted_hours, "rmse": p.rmse, "mae": p.mae, "bias": p.bias, "pass": p.plant_id in passed,
              "storage": p.storage_coupled, "understated": p.capacity_understated, "in_registry": p.in_registry, "registry": registry.get(p.plant_id, 0.0)}
             for p in plants.sort_values("name").itertuples(index=False)]
