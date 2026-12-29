@@ -47,33 +47,33 @@ def block(es):
     st = [word[0] if p else word[1] for p in passed]
     row = lambda name, s: f"| {name} | {s['hours']:,} | {n(s['rmse'], es)} | {n(s['mae'], es)} | {n(s['bias'], es)} |".replace(",", "." if es else ",", 1 if s["hours"] > 999 else 0)
     if es:
-        head = (f"**{plants} centrales, {n(capacity, es)} GW, {months[0]} a {months[-1]}.** En las horas sin restricción, el modelo reproduce la "
+        head = (f"**{plants} centrales, {n(capacity, es)} GW de capacidad observada, {months[0]} a {months[-1]}.** En las horas sin restricción, el modelo reproduce la "
                 f"generación de la flota con un error medio de {n(f['mae'], es)} % de la capacidad.")
         t = ["| Error en horas sin restricción, % de la capacidad | Horas | RMSE | MAE | Sesgo |", "|---|---|---|---|---|",
              "| Límite | | 11,0 | 7,0 | ±4,0 |", row("Flota", f), row("Flota, solo mediodía (horas 11 a 16)", m),
              *[row(f"{NAMES[z][0]}: {v['plants']} centrales", v["error"]) for z, v in zones.items()]]
         tail = [(f"Una central suelta se equivoca más: MAE mediano de {n(g1['median_plant_mae'], es)} %. "
                 f"{g1['plants_passed']} de {g1['plants_tested']} cumplen los tres límites por sí solas."), "",
-                "| Compuerta | Resultado |", "|---|---|",
-                f"| 1. El modelo reproduce la generación sin restricción | {st[0]}{bad_months(es)} |",
-                f"| 2. Los dos estimadores coinciden en horas despejadas | {st[1]} (MAE {n(g2['mae'], es)} %, sesgo {n(g2['bias'], es)} %; criterio redefinido en la versión 2: con el anterior no pasa) |",
-                f"| 3. El total calza con el registro donde el registro existe | {st[2]} |",
-                f"| 4. La brecha depende del sistema y no del modelo | {st[3]} (centrales de control: {ctl(es)} % de la capacidad; debía incluir el cero) |"]
+                "| Prueba de validación | Resultado |", "|---|---|",
+                f"| 1. ¿El modelo reproduce la generación cuando no hay restricciones? | {st[0]}{bad_months(es)} |",
+                f"| 2. ¿Un segundo método, que no usa radiación, obtiene resultados similares? | {st[1]} (MAE {n(g2['mae'], es)} %, sesgo {n(g2['bias'], es)} %; criterio redefinido en la versión 2: con el anterior no pasa) |",
+                f"| 3. ¿Los resultados son consistentes con el registro oficial? | {st[2]} |",
+                f"| 4. ¿La diferencia observada se relaciona con las condiciones del sistema? | {st[3]} (centrales de control: {ctl(es)} % de la capacidad; debía incluir el cero) |"]
         end = "Las cuatro pasan." if all(passed) else \
             "**Como no pasan las cuatro, ninguna diferencia se presenta como vertimiento.**"
     else:
-        head = (f"**{plants} plants, {n(capacity, es)} GW, {months[0]} to {months[-1]}.** In unrestricted hours the model reproduces fleet "
+        head = (f"**{plants} plants, {n(capacity, es)} GW of observed capacity, {months[0]} to {months[-1]}.** In unrestricted hours the model reproduces fleet "
                 f"generation with a mean error of {n(f['mae'], es)} % of capacity.")
         t = ["| Error in unrestricted hours, % of capacity | Hours | RMSE | MAE | Bias |", "|---|---|---|---|---|",
              "| Limit | | 11.0 | 7.0 | ±4.0 |", row("Fleet", f), row("Fleet, midday only (hours 11 to 16)", m),
              *[row(f"{NAMES[z][1]}: {v['plants']} plants", v["error"]) for z, v in zones.items()]]
         tail = [(f"A single plant does worse: median MAE of {n(g1['median_plant_mae'], es)} %. "
                 f"{g1['plants_passed']} of {g1['plants_tested']} meet the three limits on their own."), "",
-                "| Gate | Result |", "|---|---|",
-                f"| 1. The model reproduces unrestricted generation | {st[0]}{bad_months(es)} |",
-                f"| 2. Both estimators agree in clear hours | {st[1]} (MAE {n(g2['mae'], es)} %, bias {n(g2['bias'], es)} %; test redefined in version 2: it fails the earlier one) |",
-                f"| 3. The total matches the registry where the registry has an entry | {st[2]} |",
-                f"| 4. The gap depends on the system, not on the model | {st[3]} (control plants: {ctl(es)} % of capacity; it had to include zero) |"]
+                "| Validation test | Result |", "|---|---|",
+                f"| 1. Does the model reproduce generation when there are no restrictions? | {st[0]}{bad_months(es)} |",
+                f"| 2. Does a second method, which uses no irradiance, give similar results? | {st[1]} (MAE {n(g2['mae'], es)} %, bias {n(g2['bias'], es)} %; test redefined in version 2: it fails the earlier one) |",
+                f"| 3. Are the results consistent with the official registry? | {st[2]} |",
+                f"| 4. Is the observed difference related to the state of the system? | {st[3]} (control plants: {ctl(es)} % of capacity; it had to include zero) |"]
         end = "All four pass." if all(passed) else "**Since not all four pass, no difference is presented as curtailment.**"
     return "\n".join([head, "", *t, "", *tail, "", end])
 

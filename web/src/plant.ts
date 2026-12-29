@@ -35,7 +35,7 @@ const rank = (p: Plant, words: string[]) => {
 /** Search box with a list, one tab stop: type to filter, arrows and Enter to choose. */
 function picker(all: Plant[], current: Plant) {
   let shown: Plant[] = [], active = -1;
-  const list = h("ul", { id: "plant-list", role: "listbox", hidden: true, "aria-label": t("Plantas", "Plants") });
+  const list = h("ul", { id: "plant-list", role: "listbox", hidden: true, "aria-label": t("Centrales", "Plants") });
   const input = h("input", {
     id: "plant-search", type: "text", role: "combobox", autocomplete: "off", spellcheck: "false", "aria-expanded": "false",
     "aria-controls": "plant-list", "aria-autocomplete": "list", value: current.name,
@@ -75,13 +75,13 @@ function picker(all: Plant[], current: Plant) {
       // Why it is here, when neither the name nor the place says it
       words.some((w) => !fold(`${p.name} ${place(p)}`).includes(w)) && [". ", marked(p.owner, words)])), badge(p.pass))));
     if (found.length > SHOWN) list.append(h("li", { class: "empty" }, t(`Y ${num(found.length - SHOWN)} más: siga escribiendo`, `${num(found.length - SHOWN)} more: keep typing`)));
-    if (!shown.length) list.append(h("li", { class: "empty" }, t("Ninguna planta coincide", "No plant matches")));
+    if (!shown.length) list.append(h("li", { class: "empty" }, t("Ninguna central coincide", "No plant matches")));
     list.hidden = false;
     input.setAttribute("aria-expanded", "true");
     active = -1;
     activate(q ? 0 : shown.findIndex((p) => p.id === current.id));
   }
-  return h("div", { class: "picker" }, h("label", { for: "plant-search" }, t(`Planta: busque entre ${all.length} por nombre, comuna, región o dueño`, `Plant: search ${all.length} by name, commune, region or owner`)), input, list);
+  return h("div", { class: "picker" }, h("label", { for: "plant-search" }, t(`Central: busque entre ${all.length} por nombre, comuna, región o dueño`, `Plant: search ${all.length} by name, commune, region or owner`)), input, list);
 }
 
 function score(p: Plant, L: { rmse: number; mae: number; bias: number }) {
@@ -90,12 +90,12 @@ function score(p: Plant, L: { rmse: number; mae: number; bias: number }) {
     return [name, h("span", {}, h("span", { class: ok ? "ok" : "no", role: "img", "aria-label": ok ? t("cumple", "met") : t("no cumple", "not met") }, ok ? "✓" : "✕"), ` ${num(v, 1)} %`), `${sign} ${num(lim)} %`];
   };
   return h("section", { class: "score" },
-    h("header", {}, h("h2", {}, t("Error de la estimación en esta planta", "Estimation error at this plant")), badge(p.pass)),
+    h("header", {}, h("h2", {}, t("Error de la estimación en esta central", "Estimation error at this plant")), badge(p.pass)),
     h("p", {}, p.pass
       ? t(`En ${num(p.hours)} horas sin restricción, la estimación reproduce la inyección dentro de los límites de la prueba 1.`,
-          `In ${num(p.hours)} unrestricted hours the estimate reproduces injection within the limits of gate 1.`)
+          `In ${num(p.hours)} unrestricted hours the estimate reproduces injection within the limits of test 1.`)
       : t(`En ${num(p.hours)} horas sin restricción, el error supera los límites de la prueba 1. Lea sus brechas con reserva: pueden ser error del modelo.`,
-          `In ${num(p.hours)} unrestricted hours the error exceeds the limits of gate 1. Read its gaps with caution: they may be model error.`)),
+          `In ${num(p.hours)} unrestricted hours the error exceeds the limits of test 1. Read its gaps with caution: they may be model error.`)),
     table(t("Error, % de la capacidad", "Error, % of capacity"), [t("% de la capacidad", "% of capacity"), t("Error", "Error"), t("Límite", "Limit")],
       [row("RMSE", p.rmse, L.rmse, "≤"), row("MAE", p.mae, L.mae, "≤"), row(t("Sesgo", "Bias"), p.bias, L.bias, "±")]));
 }
@@ -107,9 +107,9 @@ function dayPlain(d: Hourly, day: string, storage: boolean): Child {
   const known = sum(inj.map((v, i) => (av[i] == null ? null : v))), could = sum(av);
   if (storage || status.includes(1) || status.includes(2) || !(could > 0)) return false;
   const got = Math.max(0, Math.round((known / could) * 100));
-  const text = got > 103 ? t("Ese día entregó algo más de lo que estimamos: el cálculo se quedó corto.", "That day it delivered slightly more than we estimate: the calculation fell short.")
-    : got >= 97 ? t("Ese día entregó casi todo lo que el sol permitía.", "That day it delivered almost everything the sun allowed.")
-    : t(`Ese día entregó unas ${got} de cada 100 partes de energía que el sol permitía.`, `That day it delivered about ${got} of every 100 parts of energy the sun allowed.`);
+  const text = got > 103 ? t("Ese día inyectó algo más de lo que estimamos: el cálculo se quedó corto.", "That day it injected slightly more than we estimate: the calculation fell short.")
+    : got >= 97 ? t("Ese día inyectó casi toda la energía disponible estimada.", "That day it injected almost all of the estimated available energy.")
+    : t(`Ese día inyectó unas ${got} de cada 100 partes de la energía disponible estimada.`, `That day it injected about ${got} of every 100 parts of the estimated available energy.`);
   return h("div", { class: "day-plain" }, h("p", { class: "lead" }, h("strong", {}, text)),
     onView(h("div", { class: "fill", "aria-hidden": "true" }, h("i", { style: `width:${Math.min(100, got)}%` }))));
 }
@@ -131,9 +131,9 @@ function dayChart(d: Hourly, day: string, inRegistry: boolean, technical: boolea
   return chart({
     title: dayName(day),
     note: [technical ? t("Arriba, energía por hora (MWh). Abajo, precio de la barra (USD/MWh).", "Top, energy per hour (MWh). Bottom, busbar price (USD/MWh).")
-        : t("Energía por hora, en MWh. El espacio entre las dos líneas es lo que no se entregó. Al abrir todo el detalle técnico se ven también el precio y las órdenes.", "Energy per hour, in MWh. The space between the two lines is what was not delivered. Opening all the technical detail also shows the price and the orders."),
-      outage && h("strong", {}, " ", t("La planta no inyectó en todo el día: se trata como indisponibilidad, no como brecha.", "The plant did not inject all day: treated as an outage, not as a gap.")),
-      partial && h("strong", {}, " ", t("La planta operaba con parte de su capacidad: el día queda fuera de las brechas.", "The plant was running on part of its capacity: the day is left out of the gaps."))],
+        : t("Energía por hora, en MWh. El espacio entre las dos líneas es la diferencia entre lo que estimamos disponible y lo inyectado. Al abrir todo el detalle técnico se ven también el precio y las órdenes.", "Energy per hour, in MWh. The space between the two lines is the difference between what we estimate was available and what was injected. Opening all the technical detail also shows the price and the orders."),
+      outage && h("strong", {}, " ", t("La central no inyectó en todo el día: se trata como indisponibilidad, no como brecha.", "The plant did not inject all day: treated as an outage, not as a gap.")),
+      partial && h("strong", {}, " ", t("La central operaba con parte de su capacidad: el día queda fuera de las brechas.", "The plant was running on part of its capacity: the day is left out of the gaps."))],
     legend: [{ color: "var(--available)", label: t("Disponible estimada", "Estimated available"), kind: "line" },
              { color: "var(--available)", label: t("Banda 5–95 %", "5–95 % band"), kind: "band" },
              { color: "var(--injected)", label: t("Inyectada", "Injected"), kind: "line" },
@@ -193,7 +193,7 @@ function dayChart(d: Hourly, day: string, inRegistry: boolean, technical: boolea
 function monthsTable(p: Plant, months: Record<string, PlantMonth>, go: (m: string) => void) {
   const band = (b: Band, hours: number) => (hours ? [h("b", {}, num(b.gap)), ` (${range(num(b.low), num(b.high))})`] : "–");
   return h("section", {}, h("h2", {}, t("Mes a mes", "Month by month")),
-    h("p", { class: "note" }, t("MWh. Brecha es energía disponible estimada menos inyectada, sin corregir por el sesgo de la planta, con su banda. El registro de días sin inyección queda fuera de esta tabla. Elija un mes para verlo día a día.",
+    h("p", { class: "note" }, t("MWh. Brecha es energía disponible estimada menos inyectada, sin corregir por el sesgo de la central, con su banda. El registro de días sin inyección queda fuera de esta tabla. Elija un mes para verlo día a día.",
       "MWh. Gap is estimated available energy minus injected, not corrected for the plant's bias, with its band. Registry entries on days without output are left out of this table. Choose a month to see it day by day.")),
     table(t("Mes a mes, MWh", "Month by month, MWh"),
       [t("Mes", "Month"), t("Inyectada", "Injected"), t("Registro en horas comparadas", "Registry in compared hours"), t("Brecha en horas con registro", "Gap in hours with registry entry"),
@@ -206,7 +206,7 @@ function monthsTable(p: Plant, months: Record<string, PlantMonth>, go: (m: strin
 function directory(all: Plant[]) {
   const regions = [...new Set(all.map((p) => p.region))].map((name) => ({ name, rows: all.filter((p) => p.region === name) }));
   const north = (rows: Plant[]) => rows.reduce((a, p) => a + p.lat, 0) / rows.length;
-  return h("section", { id: "directory" }, h("h2", {}, t("Todas las plantas, por región", "Every plant, by region")),
+  return h("section", { id: "directory" }, h("h2", {}, t("Todas las centrales, por región", "Every plant, by region")),
     regions.sort((a, b) => north(b.rows) - north(a.rows)).map((r) => h("details", {}, h("summary", {}, `${r.name} (${num(r.rows.length)})`),
       h("ul", { class: "finder-list whole" }, r.rows.map((p) => h("li", {}, h("a", { href: url("planta", p.id) }, p.name, h("small", {}, `${p.commune}, ${num(p.mw, 1)} MW`))))))));
 }
@@ -216,7 +216,7 @@ export async function plantView(id?: string): Promise<Child[]> {
   const [o, all] = await Promise.all([overview(), plants()]);
   const usable = all.filter((p) => p.pass && !p.storage);
   const p = id ? all.find((x) => x.id === +id) : (usable.length ? usable : all).reduce((a, b) => (b.registry > a.registry ? b : a));
-  if (!p) return [h("h1", {}, t("Planta no encontrada", "Plant not found")), h("p", {}, h("a", { href: url("planta") }, t("Volver al explorador", "Back to the explorer")))];
+  if (!p) return [h("h1", {}, t("Central no encontrada", "Plant not found")), h("p", {}, h("a", { href: url("planta") }, t("Volver al explorador", "Back to the explorer")))];
   // The satellite view is an extra: without its file the page still works
   const [months, zones, sites] = await Promise.all([plantMonths(p.id), positions().catch(() => ({})), surroundings().catch(() => null)]), keys = Object.keys(months);
   const first = `${keys[0]}-01`, lastDay = (m: string) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();
@@ -263,16 +263,16 @@ export async function plantView(id?: string): Promise<Child[]> {
   const head = h("div", { class: "plant-head" }, h(id ? "h1" : "h2", { class: "h2" }, p.name),
       h("p", {}, `${place(p)}. ${num(p.mw, 1)} MW ${t("netos", "net")}, ${p.mount === "tracker" ? t("con seguidor solar", "with solar tracker") : t("estructura fija", "fixed mount")}. ${t("Propietario", "Owner")}: ${p.owner.replace(/\.$/, "")}. `,
         p.busbar && [t("Precio medido en ", "Price taken at "), h("a", { href: url("emplazamiento", slug(p.busbar)) }, busbar(p.busbar)), "."]),
-      p.understated && h("p", { class: "banner" }, t("Esta planta estuvo limitada casi siempre y nunca mostró su capacidad completa. La estimación es un mínimo y no entra en los totales.",
+      p.understated && h("p", { class: "banner" }, t("Esta central estuvo limitada casi siempre y nunca mostró su capacidad completa. La estimación es un mínimo y no entra en los totales.",
         "This plant was limited almost always and never showed its full capacity. The estimate is a lower bound and is left out of the totals.")),
-      zone?.pending.includes(p.id) && h("p", { class: "banner" }, t("Corregimos la ubicación de esta planta. La energía disponible y las brechas que se muestran aún se calcularon con la ubicación anterior, la del catálogo; se actualizarán al recalcular el modelo.",
+      zone?.pending.includes(p.id) && h("p", { class: "banner" }, t("Corregimos la ubicación de esta central. La energía disponible y las brechas que se muestran aún se calcularon con la ubicación anterior, la del catálogo; se actualizarán al recalcular el modelo.",
         "We corrected the position of this plant. The available energy and the gaps shown were still computed with the earlier position, the one in the catalogue; they will be updated when the model is run again.")),
-      p.storage && h("p", { class: "banner" }, t("Esta planta tiene baterías: parte de la energía se inyecta en otra hora, así que la brecha horaria no se puede leer directamente y no entra en los totales.",
+      p.storage && h("p", { class: "banner" }, t("Esta central tiene baterías: parte de la energía se inyecta en otra hora, así que la brecha horaria no se puede leer directamente y no entra en los totales.",
         "This plant has storage: part of its energy is injected at another hour, so its hourly gap cannot be read directly and is left out of the totals.")),
-      !p.in_registry && h("p", { class: "banner" }, t("Esta planta no figura en el registro oficial de reducciones.", "This plant does not appear in the official curtailment registry.")));
+      !p.in_registry && h("p", { class: "banner" }, t("Esta central no figura en el registro oficial de reducciones.", "This plant does not appear in the official curtailment registry.")));
   return [
     // On the page of a plant its name is the main heading; the look does not change
-    h("div", { class: "hero" }, h(id ? "p" : "h1", { class: "h1" }, t("Explorador de plantas", "Plant explorer")),
+    h("div", { class: "hero" }, h(id ? "p" : "h1", { class: "h1" }, t("Explorador de centrales solares", "Plant explorer")),
       h("div", { class: "filters" }, picker(all, p), toggle,
         h("div", {}, h("label", { for: "day" }, t("Día", "Day")), h("div", { class: "day" }, prev, date, next)))),
     map,
@@ -280,7 +280,7 @@ export async function plantView(id?: string): Promise<Child[]> {
     slot,
     spot && satellite(p, spot, zone!.corrected.includes(p.id)),
     spot && sites?.[p.id] && around(sites[p.id], spot[0]),
-    deep(t("error de la estimación en esta planta y tabla mes a mes", "estimation error at this plant and month-by-month table"),
+    deep(t("error de la estimación en esta central y tabla mes a mes", "estimation error at this plant and month-by-month table"),
       score(p, o.limits),
       monthsTable(p, months, (m) => { show(`${m}-01`); date.focus(); slot.scrollIntoView({ block: "start" }); })),
     !id && directory(all),

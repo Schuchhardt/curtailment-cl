@@ -9,8 +9,12 @@ const PATHS: Record<Key, Record<Lang, string>> = {
   regiones: { es: "regiones", en: "regions" }, preguntas: { es: "preguntas", en: "questions" }, datos: { es: "datos", en: "open-data" },
 };
 export const KEYS = Object.keys(PATHS) as Key[];
-/** Pages with controls, in the menu. The others are plain text, linked from the foot of the page. */
-export const LIVE = KEYS.slice(0, 5), PLAIN = KEYS.slice(5);
+/** The menu at the top, and the groups at the foot of the page. */
+export const MENU: Key[] = ["", "planta", "regiones", "metodo", "investigacion", "datos", "emplazamiento"];
+export const GROUPS: [es: string, en: string, keys: Key[]][] = [["Explorar", "Explore", ["", "planta", "regiones"]], ["Investigación", "Research", ["metodo", "investigacion", "preguntas"]],
+  ["Datos abiertos", "Open data", ["datos"]], ["Otros análisis", "Other analyses", ["emplazamiento"]]];
+/** Pages with controls. The others are plain text. */
+export const LIVE = KEYS.slice(0, 5);
 /** The path without its first slash. */
 export const path = (key: Key, arg?: string | number, lang: Lang = getLang()) => [lang === "en" && "en", PATHS[key][lang], arg].filter(Boolean).join("/");
 export const url = (key: Key, arg?: string | number, lang?: Lang) => `/${path(key, arg, lang)}`;

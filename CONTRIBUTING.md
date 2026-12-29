@@ -16,8 +16,8 @@ Los issues son públicos. No pegues claves, contratos, datos personales ni infor
 ## Reglas del proyecto
 
 1. **El registro oficial nunca entra a la estimación.** Solo se usa para comparar.
-2. **Los límites de las compuertas no se mueven para que una pase.** Si falla, se publica que falla.
-3. **Mientras no pasen las cuatro compuertas, se habla de brecha no explicada**, no de vertimiento.
+2. **Los límites de las pruebas de validación no se mueven para que una pase.** Si falla, se publica que falla.
+3. **Mientras no pasen las cuatro pruebas, se habla de brecha no explicada**, no de vertimiento.
 4. **Las diferencias se publican con su banda** y en tono neutral. Una brecha no dice nada sobre la intención de nadie.
 5. **Las claves de las API nunca entran al repositorio.** Van en `.env`, que está fuera de git.
 

@@ -112,7 +112,7 @@ export async function sitingView(asked?: string): Promise<Child[]> {
     ].filter(Boolean).join(" ");
     ranking.replaceChildren(
       table(t("Ranking de barras", "Busbar ranking"),
-        [t("Barra", "Busbar"), t(`Costo ${n} h/día, USD/MWh`, `Cost ${n} h/day, USD/MWh`), t("Horas al año casi a cero", "Hours a year near zero"), t("Precio medio, USD/MWh", "Mean price, USD/MWh"), t("Plantas estudiadas", "Studied plants")],
+        [t("Barra", "Busbar"), t(`Costo ${n} h/día, USD/MWh`, `Cost ${n} h/day, USD/MWh`), t("Horas al año casi a cero", "Hours a year near zero"), t("Precio medio, USD/MWh", "Mean price, USD/MWh"), t("Centrales estudiadas", "Studied plants")],
         (all ? list : list.slice(0, 12)).map((b) => {
           const bar = (v: number, text: string, on: boolean) => h("span", { class: "cell" }, on && h("span", { class: "track" }, h("i", { style: `width:${(v / max) * 100}%` })), text);
           return [h("a", { href: url("emplazamiento", slug(b.id)), "aria-current": b === chosen ? "true" : null,
