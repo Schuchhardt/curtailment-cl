@@ -20,3 +20,4 @@ dist/
 dist-notes.md
 # Years before April 2025, computed on their own (docs/HISTORY_PROTOCOL.md)
 data/history/
+web/.astro/

@@ -45,7 +45,7 @@ export interface History {
   years: { from: string; to: string; mae: number; bias: number; registry_gwh: number; physical_gwh: number; ratio: number; joined: boolean; passes: boolean[]; months_outside: string[] }[];
 }
 export interface Plant {
-  id: number; name: string; region: string; commune: string; owner: string; mw: number; peak: number; band: [number, number]; mount: string; busbar: string | null;
+  id: number; name: string; region: string; commune: string; lat: number; lon: number; owner: string; mw: number; peak: number; band: [number, number]; mount: string; busbar: string | null;
   hours: number; rmse: number; mae: number; bias: number; pass: boolean; storage: boolean; understated: boolean; in_registry: boolean; registry: number;
 }
 export interface PlantMonth {
@@ -60,14 +60,18 @@ export interface Busbar {
   cost_8h_yesterday: number | null; stretch: number; days4: number; heat?: Record<string, Column>;
 }
 
+async function read(path: string): Promise<unknown> {
+  if (import.meta.env.SSR) return JSON.parse(await (await import("node:fs/promises")).readFile(`public/${path}`, "utf8"));
+  const r = await fetch(`/${path}`);
+  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+  return r.json();
+}
 const cache = new Map<string, Promise<unknown>>();
 function load<T>(path: string): Promise<T> {
   let p = cache.get(path) as Promise<T> | undefined;
   if (!p) {
-    p = fetch(path).then((r) => {
-      if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
-      return r.json() as Promise<T>;
-    });
+    p = read(path) as Promise<T>;
+    if (import.meta.env.SSR && path.startsWith("data/p/")) return p;      // 115 MB in all: not kept while the site is built
     p.catch(() => cache.delete(path));
     cache.set(path, p);
   }

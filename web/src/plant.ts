@@ -1,7 +1,9 @@
 import { badge } from "./overview";
 import { deep, isTechnical, onDepth, onView } from "./depth";
 import { chart, column, linePath, scale, table, ticks, yAxis } from "./chart";
-import { busbar, dayName, h, monthName, num, range, s, t, type Child } from "./dom";
+import { busbar, dayName, h, monthName, num, range, s, SERVER, t, type Child } from "./dom";
+import { slug, url } from "./links";
+import { finder } from "./finder";
 import { satellite } from "./sky";
 import { around } from "./around";
 import { hourly, overview, plantMonths, plants, positions, surroundings, STATUS, WHY, type Band, type Hourly, type Plant, type PlantMonth } from "./data";
@@ -10,6 +12,25 @@ const fold = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
 const SHOWN = 50;   // rows of the search list; typing narrows it
 const place = (p: Plant) => `${p.commune}, ${p.region}`;
 const MWH = (v: number | null) => (v == null ? t("sin estimación", "no estimate") : `${num(v, 2)} MWh`);
+
+/** Text with the searched words marked. Accents are ignored, so positions are found letter by letter. */
+function marked(text: string, words: string[]): Child[] {
+  const letters = [...text.normalize("NFC")], plain = letters.map(fold), on = letters.map(() => false), whole = plain.join("");
+  if (whole.length !== letters.length) return [text];
+  for (const w of words) for (let i = whole.indexOf(w); i >= 0; i = whole.indexOf(w, i + 1)) on.fill(true, i, i + w.length);
+  const parts: Child[] = [];
+  for (let i = 0, j = 0; i < letters.length; i = j) {
+    while (j < letters.length && on[j] === on[i]) j++;
+    const piece = letters.slice(i, j).join("");
+    parts.push(on[i] ? h("mark", {}, piece) : piece);
+  }
+  return parts;
+}
+/** Best first: words that start a word of the name, then words inside it, then those of the place or the owner. */
+const rank = (p: Plant, words: string[]) => {
+  const name = fold(p.name);
+  return words.reduce((a, w) => a + (` ${name.replace(/[^a-z0-9]+/g, " ")}`.includes(` ${w}`) ? 0 : name.includes(w) ? 1 : 2), 0);
+};
 
 /** Search box with a list, one tab stop: type to filter, arrows and Enter to choose. */
 function picker(all: Plant[], current: Plant) {
@@ -29,7 +50,7 @@ function picker(all: Plant[], current: Plant) {
       }
     },
   });
-  const choose = (p: Plant) => { close(); location.hash = `#/planta/${p.id}`; };
+  const choose = (p: Plant) => { close(); location.href = url("planta", p.id); };
   function close() {
     list.hidden = true;
     input.setAttribute("aria-expanded", "false");
@@ -45,11 +66,14 @@ function picker(all: Plant[], current: Plant) {
   function open(q: string) {
     const words = fold(q).split(/\s+/).filter(Boolean);
     const found = all.filter((p) => words.every((w) => fold(`${p.name} ${place(p)} ${p.owner}`).includes(w)));
+    if (words.length) found.sort((a, b) => rank(a, words) - rank(b, words));      // stable: ties keep the order by name
     shown = found.slice(0, SHOWN);
     list.replaceChildren(...shown.map((p) => h("li", {
       id: `plant-${p.id}`, role: "option", "aria-selected": "false",
       pointerdown: (e: Event) => e.preventDefault(), click: () => choose(p),
-    }, h("span", {}, p.name, h("small", {}, `${place(p)}, ${num(p.mw, 1)} MW`)), badge(p.pass))));
+    }, h("span", {}, marked(p.name, words), h("small", {}, marked(place(p), words), `, ${num(p.mw, 1)} MW`,
+      // Why it is here, when neither the name nor the place says it
+      words.some((w) => !fold(`${p.name} ${place(p)}`).includes(w)) && [". ", marked(p.owner, words)])), badge(p.pass))));
     if (found.length > SHOWN) list.append(h("li", { class: "empty" }, t(`Y ${num(found.length - SHOWN)} más: siga escribiendo`, `${num(found.length - SHOWN)} more: keep typing`)));
     if (!shown.length) list.append(h("li", { class: "empty" }, t("Ninguna planta coincide", "No plant matches")));
     list.hidden = false;
@@ -178,11 +202,21 @@ function monthsTable(p: Plant, months: Record<string, PlantMonth>, go: (m: strin
         p.in_registry ? num(x.registry) : t("no figura", "not listed"), band(x.with, x.registry_hours), band(x.without, x.zero_hours), num(x.excluded_hours)])));
 }
 
-export async function plantView(id?: string, askedDay?: string): Promise<Child[]> {
+/** Every plant as a link, by region from north to south, so that each one can be reached without searching. */
+function directory(all: Plant[]) {
+  const regions = [...new Set(all.map((p) => p.region))].map((name) => ({ name, rows: all.filter((p) => p.region === name) }));
+  const north = (rows: Plant[]) => rows.reduce((a, p) => a + p.lat, 0) / rows.length;
+  return h("section", { id: "directory" }, h("h2", {}, t("Todas las plantas, por región", "Every plant, by region")),
+    regions.sort((a, b) => north(b.rows) - north(a.rows)).map((r) => h("details", {}, h("summary", {}, `${r.name} (${num(r.rows.length)})`),
+      h("ul", { class: "finder-list whole" }, r.rows.map((p) => h("li", {}, h("a", { href: url("planta", p.id) }, p.name, h("small", {}, `${p.commune}, ${num(p.mw, 1)} MW`))))))));
+}
+
+export async function plantView(id?: string): Promise<Child[]> {
+  const askedDay = SERVER ? null : new URLSearchParams(location.search).get("dia");
   const [o, all] = await Promise.all([overview(), plants()]);
   const usable = all.filter((p) => p.pass && !p.storage);
   const p = id ? all.find((x) => x.id === +id) : (usable.length ? usable : all).reduce((a, b) => (b.registry > a.registry ? b : a));
-  if (!p) return [h("h1", {}, t("Planta no encontrada", "Plant not found")), h("p", {}, h("a", { href: "#/planta" }, t("Volver al explorador", "Back to the explorer")))];
+  if (!p) return [h("h1", {}, t("Planta no encontrada", "Plant not found")), h("p", {}, h("a", { href: url("planta") }, t("Volver al explorador", "Back to the explorer")))];
   // The satellite view is an extra: without its file the page still works
   const [months, zones, sites] = await Promise.all([plantMonths(p.id), positions().catch(() => ({})), surroundings().catch(() => null)]), keys = Object.keys(months);
   const first = `${keys[0]}-01`, lastDay = (m: string) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();
@@ -200,7 +234,7 @@ export async function plantView(id?: string, askedDay?: string): Promise<Child[]
     day = date.value = d;
     prev.disabled = d <= first;
     next.disabled = d >= last;
-    if (updateUrl) history.replaceState(null, "", `#/planta/${p!.id}/${d}`);
+    if (updateUrl) history.replaceState(null, "", `${url("planta", p!.id)}?dia=${d}`);
     slot.setAttribute("aria-busy", "true");
     try {
       const x = months[d.slice(0, 7)] ? await hourly(p!, d.slice(0, 7)) : null;
@@ -213,28 +247,42 @@ export async function plantView(id?: string, askedDay?: string): Promise<Child[]
     }
     if (day === d) slot.removeAttribute("aria-busy");
   }
-  void show(day, false);
+  // The map comes open when no plant was asked for, and on demand otherwise
+  let map = id ? null : finder(all, zones, p.id);
+  const placed = all.some((x) => Object.values(zones).some((z) => z.plants[x.id]));
+  const toggle = placed && h("button", { id: "finder-open", "aria-expanded": String(!id), "aria-controls": "finder", click: () => {
+    if (map) map.hidden = !map.hidden;
+    else if ((map = finder(all, zones, p.id))) head.before(map);
+    (toggle as HTMLElement).setAttribute("aria-expanded", String(!map?.hidden));
+    if (!map?.hidden) map?.scrollIntoView({ block: "start" });
+  } }, t("Buscar en el mapa", "Search on the map"));
+  const drawn = show(day, false);
+  if (SERVER) await drawn;
   onDepth(() => void show(day, false));
 
-  return [
-    h("div", { class: "hero" }, h("h1", {}, t("Explorador de plantas", "Plant explorer")),
-      h("div", { class: "filters" }, picker(all, p),
-        h("div", {}, h("label", { for: "day" }, t("Día", "Day")), h("div", { class: "day" }, prev, date, next)))),
-    h("div", { class: "plant-head" }, h("h2", {}, p.name),
+  const head = h("div", { class: "plant-head" }, h(id ? "h1" : "h2", { class: "h2" }, p.name),
       h("p", {}, `${place(p)}. ${num(p.mw, 1)} MW ${t("netos", "net")}, ${p.mount === "tracker" ? t("con seguidor solar", "with solar tracker") : t("estructura fija", "fixed mount")}. ${t("Propietario", "Owner")}: ${p.owner.replace(/\.$/, "")}. `,
-        p.busbar && [t("Precio medido en ", "Price taken at "), h("a", { href: `#/emplazamiento/${encodeURIComponent(p.busbar)}` }, busbar(p.busbar)), "."]),
+        p.busbar && [t("Precio medido en ", "Price taken at "), h("a", { href: url("emplazamiento", slug(p.busbar)) }, busbar(p.busbar)), "."]),
       p.understated && h("p", { class: "banner" }, t("Esta planta estuvo limitada casi siempre y nunca mostró su capacidad completa. La estimación es un mínimo y no entra en los totales.",
         "This plant was limited almost always and never showed its full capacity. The estimate is a lower bound and is left out of the totals.")),
       zone?.pending.includes(p.id) && h("p", { class: "banner" }, t("Corregimos la ubicación de esta planta. La energía disponible y las brechas que se muestran aún se calcularon con la ubicación anterior, la del catálogo; se actualizarán al recalcular el modelo.",
         "We corrected the position of this plant. The available energy and the gaps shown were still computed with the earlier position, the one in the catalogue; they will be updated when the model is run again.")),
       p.storage && h("p", { class: "banner" }, t("Esta planta tiene baterías: parte de la energía se inyecta en otra hora, así que la brecha horaria no se puede leer directamente y no entra en los totales.",
         "This plant has storage: part of its energy is injected at another hour, so its hourly gap cannot be read directly and is left out of the totals.")),
-      !p.in_registry && h("p", { class: "banner" }, t("Esta planta no figura en el registro oficial de reducciones.", "This plant does not appear in the official curtailment registry."))),
+      !p.in_registry && h("p", { class: "banner" }, t("Esta planta no figura en el registro oficial de reducciones.", "This plant does not appear in the official curtailment registry.")));
+  return [
+    // On the page of a plant its name is the main heading; the look does not change
+    h("div", { class: "hero" }, h(id ? "p" : "h1", { class: "h1" }, t("Explorador de plantas", "Plant explorer")),
+      h("div", { class: "filters" }, picker(all, p), toggle,
+        h("div", {}, h("label", { for: "day" }, t("Día", "Day")), h("div", { class: "day" }, prev, date, next)))),
+    map,
+    head,
     slot,
     spot && satellite(p, spot, zone!.corrected.includes(p.id)),
     spot && sites?.[p.id] && around(sites[p.id], spot[0]),
     deep(t("error de la estimación en esta planta y tabla mes a mes", "estimation error at this plant and month-by-month table"),
       score(p, o.limits),
       monthsTable(p, months, (m) => { show(`${m}-01`); date.focus(); slot.scrollIntoView({ block: "start" }); })),
+    !id && directory(all),
   ];
 }

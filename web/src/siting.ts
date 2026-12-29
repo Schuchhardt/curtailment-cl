@@ -1,6 +1,7 @@
 import { deep, onView } from "./depth";
 import { chart, linePath, scale, table, ticks, yAxis } from "./chart";
 import { busbar, h, monthName, monthShort, num, pct, range, s, t, type Child } from "./dom";
+import { slug, url } from "./links";
 import { siting, type Busbar } from "./data";
 
 const bins = [0.001, 0.2, 0.4, 0.6, 0.8];
@@ -96,7 +97,7 @@ export async function sitingView(asked?: string): Promise<Child[]> {
   let n = hours.includes(8) ? 8 : hours[0], mw = 10, all = false, by: "cost" | "free" = "cost";
   const cost = (b: Busbar) => b.cost[n], best = () => rank()[0];
   const rank = () => [...rows].sort((a, b) => +complete(b) - +complete(a) || (by === "cost" ? cost(a) - cost(b) : b.free - a.free));
-  let chosen = rows.find((b) => b.id === asked) ?? best();
+  let chosen = rows.find((b) => slug(b.id) === asked) ?? best();
   if (!complete(chosen)) all = true;
 
   const ranking = h("div", { class: "ranking" }), detail = h("div", { class: "slot" });
@@ -114,7 +115,8 @@ export async function sitingView(asked?: string): Promise<Child[]> {
         [t("Barra", "Busbar"), t(`Costo ${n} h/día, USD/MWh`, `Cost ${n} h/day, USD/MWh`), t("Horas al año casi a cero", "Hours a year near zero"), t("Precio medio, USD/MWh", "Mean price, USD/MWh"), t("Plantas estudiadas", "Studied plants")],
         (all ? list : list.slice(0, 12)).map((b) => {
           const bar = (v: number, text: string, on: boolean) => h("span", { class: "cell" }, on && h("span", { class: "track" }, h("i", { style: `width:${(v / max) * 100}%` })), text);
-          return [h("button", { class: "link", "aria-pressed": String(b === chosen), click: () => pick(b) }, busbar(b.id), !complete(b) && h("small", {}, t(` solo ${b.days} días`, ` only ${b.days} days`))),
+          return [h("a", { href: url("emplazamiento", slug(b.id)), "aria-current": b === chosen ? "true" : null,
+            click: (e: MouseEvent) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); pick(b); } } }, busbar(b.id), !complete(b) && h("small", {}, t(` solo ${b.days} días`, ` only ${b.days} days`))),
             bar(cost(b), num(cost(b), 1), by === "cost"), bar(b.free, num(b.free), by === "free"), num(b.mean, 1), num(b.plants)];
         })),
       list.length > 12 ? h("button", { click: () => { all = !all; drawRanking(); } }, all ? t("Mostrar solo las 12 primeras", "Show only the first 12") : t(`Mostrar las ${list.length} barras`, `Show all ${list.length} busbars`)) : "");
@@ -122,7 +124,7 @@ export async function sitingView(asked?: string): Promise<Child[]> {
   function drawDetail() {
     const open = detail.querySelector<HTMLDetailsElement>("details.deep")?.open;
     const b = chosen, year = n * 365 * mw, c = cost(b);
-    detail.replaceChildren(h("h2", {}, busbar(b.id)), ...(b.heat ? [clock(b, n) as Node] : []),
+    detail.replaceChildren(h(asked ? "h1" : "h2", { class: "h2" }, busbar(b.id)), ...(b.heat ? [clock(b, n) as Node] : []),
       h("dl", { class: "figures" },
         h("div", { class: "figure" }, h("dt", {}, t(`Energía para ${num(mw, mw % 1 ? 1 : 0)} MW, ${n} h al día`, `Energy for ${num(mw, mw % 1 ? 1 : 0)} MW, ${n} h a day`)),
           h("dd", {}, h("span", { class: "value" }, num(c, 1), " ", h("small", {}, "USD/MWh")),
@@ -144,14 +146,14 @@ export async function sitingView(asked?: string): Promise<Child[]> {
   }
   function pick(b: Busbar) {
     chosen = b;
-    history.replaceState(null, "", `#/emplazamiento/${encodeURIComponent(b.id)}`);
+    history.replaceState(null, "", url("emplazamiento", slug(b.id)));
     drawRanking();
     drawDetail();
     detail.scrollIntoView({ block: "start" });
     detail.focus({ preventScroll: true });
   }
-  detail.tabIndex = -1;
-  if (asked) detail.dataset.start = "";
+  detail.setAttribute("tabindex", "-1");
+  if (asked) detail.setAttribute("data-start", "");
   const out = h("output", { for: "hours" }, `${n} h`);
   const slider = h("input", { id: "hours", type: "range", min: 0, max: hours.length - 1, step: 1, value: hours.indexOf(n), "aria-valuetext": `${n} h`,
     input: () => { n = hours[+slider.value]; out.value = `${n} h`; slider.setAttribute("aria-valuetext", `${n} h`); drawRanking(); drawDetail(); } });
@@ -162,7 +164,7 @@ export async function sitingView(asked?: string): Promise<Child[]> {
   drawRanking();
   drawDetail();
   return [
-    h("div", { class: "hero" }, h("h1", {}, t("Dónde y cuándo la energía cuesta casi cero", "Where and when energy costs almost nothing")),
+    h("div", { class: "hero" }, h(asked ? "p" : "h1", { class: "h1" }, t("Dónde y cuándo la energía cuesta casi cero", "Where and when energy costs almost nothing")),
     h("p", { class: "lead" }, t("Para quien puede elegir la barra y las horas de consumo: baterías, hidrógeno, bombeo, cómputo. Usa el costo marginal real publicado por el Coordinador, no la estimación física.",
       "For anyone who can choose the busbar and the hours of use: batteries, hydrogen, pumping, computing. It uses the real marginal cost published by the grid operator, not the physical estimate.")),
     h("div", { class: "filters" },

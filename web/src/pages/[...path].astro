@@ -1,0 +1,14 @@
+---
+import Layout from "../Layout.astro";
+import { path } from "../links";
+import { pages, render, type Page } from "../server";
+
+export async function getStaticPaths() {
+  return (await pages()).map((page) => ({ params: { path: path(page.key, page.arg, page.lang) || undefined }, props: page }));
+}
+const page = Astro.props as Page, { html, meta } = await render(page);
+---
+<Layout lang={page.lang} view={page.key} arg={page.arg} title={meta.title} description={meta.description} data={meta.data}>
+  <main id="main" tabindex="-1" data-view={page.key} data-arg={page.arg} set:html={html} />
+  <script>import "../client";</script>
+</Layout>

@@ -2,6 +2,7 @@
 import { chart, linePath, scale, ticks, yAxis } from "./chart";
 import { h, num, s, t } from "./dom";
 import type { Around } from "./data";
+import { url } from "./links";
 
 const RAD = Math.PI / 180, FIRST = 130, SPAN = 260;      // from south-east, through north, to south-west
 const along = (azimuth: number) => (FIRST - azimuth + 720) % 360;
@@ -21,7 +22,7 @@ export function around(x: Around, lat: number): HTMLElement {
   const at = Array.from({ length: SPAN / 10 + 1 }, (_, i) => i), azimuth = (i: number) => (FIRST - i * 10 + 360) % 360, hill = (i: number) => x.h[azimuth(i) / 10];
   const tk = ticks(0, Math.max(20, ...at.map(hill)) * 1.15), top = tk.at(-1)!;
   const side = (i: number) => { const a = azimuth(i); return a > 112 && a < 158 ? t("sureste", "south-east") : a > 67 && a < 113 ? t("este", "east") : a > 22 && a < 68 ? t("noreste", "north-east") : a < 23 || a > 337 ? t("norte", "north") : a > 292 ? t("noroeste", "north-west") : a > 247 ? t("oeste", "west") : t("suroeste", "south-west"); };
-  return h("section", {}, h("h2", {}, t("Cerros, árboles y construcciones alrededor", "Hills, trees and buildings around it")),
+  return h("section", { id: "around" }, h("h2", {}, t("Cerros, árboles y construcciones alrededor", "Hills, trees and buildings around it")),
     h("p", { class: "lead" }, t(`En un año despejado, los cerros le quitan ${shares(x.hl)} de la energía y los árboles y construcciones a menos de 200 m, ${shares(x.nl)}.`,
       `In a clear year, hills take ${shares(x.hl)} of its energy, and trees and buildings within 200 m take ${shares(x.nl)}.`)),
     chart({
@@ -47,5 +48,5 @@ export function around(x: Around, lat: number): HTMLElement {
     }),
     h("p", { class: "note" }, t(`Hay árboles en ${x.t} % de los 200 m que la rodean. `, `Trees cover ${x.t} % of the 200 m around it. `),
       !x.o && t("El contorno de esta planta no está en el mapa: se usó un cuadrado del tamaño esperado en su punto del catálogo, así que esa cifra es aproximada. ", "The outline of this plant is not mapped: a square of the expected size at its catalogue point was used, so that figure is approximate. "),
-      t("Es información del lugar: la estimación publicada no la usa todavía. ", "This describes the site: the published estimate does not use it yet. "), h("a", { href: "#/investigacion" }, t("Por qué", "Why"))));
+      t("Es información del lugar: la estimación publicada no la usa todavía. ", "This describes the site: the published estimate does not use it yet. "), h("a", { href: url("investigacion") }, t("Por qué", "Why"))));
 }
