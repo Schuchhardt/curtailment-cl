@@ -21,7 +21,7 @@ Los issues son públicos. No pegues claves, contratos, datos personales ni infor
 4. **Las diferencias se publican con su banda** y en tono neutral. Una brecha no dice nada sobre la intención de nadie.
 5. **Las claves de las API nunca entran al repositorio.** Van en `.env`, que está fuera de git.
 
-**El modelo está congelado hasta la prueba con diciembre de 2026**, cuyos datos deberían aparecer hacia el 20 de enero de 2027. Las ideas para mejorarlo son bienvenidas como issue, pero no se incorporan antes de publicar esa prueba. Las reglas están en [MODEL_V4_PROTOCOL.md](docs/MODEL_V4_PROTOCOL.md).
+**El modelo está congelado hasta la prueba con diciembre de 2026**, cuyos datos deberían aparecer hacia el 20 de enero de 2027. Las ideas para mejorarlo son bienvenidas como issue, pero no se incorporan antes de publicar esa prueba. Las reglas están en [DECEMBER_2026_PROTOCOL.md](docs/DECEMBER_2026_PROTOCOL.md).
 
 ## Preparar y probar
 
@@ -50,7 +50,7 @@ Issues are public. Do not paste keys, contracts, personal data or a company's co
 4. **Differences are published with their band**, in neutral terms. A gap says nothing about anyone's intent.
 5. **API keys never enter the repository.** They go in `.env`, which git ignores.
 
-**The model is frozen until the December 2026 test**, whose data should appear around 20 January 2027. Ideas to improve it are welcome as issues, but none goes in before that test is published. The rules are in [MODEL_V4_PROTOCOL.md](docs/MODEL_V4_PROTOCOL.md).
+**The model is frozen until the December 2026 test**, whose data should appear around 20 January 2027. Ideas to improve it are welcome as issues, but none goes in before that test is published. The rules are in [DECEMBER_2026_PROTOCOL.md](docs/DECEMBER_2026_PROTOCOL.md).
 
 ### Set up and test
 

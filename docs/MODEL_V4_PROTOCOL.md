@@ -77,9 +77,10 @@ enters an estimate. Rejected candidates are published beside the accepted one.
 December 2026 onward, not yet published anywhere. Every choice is made on months already published; the chosen version runs on the new months
 once, and that result is published whatever it says.
 
-## Result of the contamination test (added afterwards, before any version 4 model)
+## Result of the contamination test (added afterwards)
 
-Run on the version 3 dataset as exported to `web/data.tar.gz`; `tools/diagnose_gate1.py` repeats it without a key. The export carries the
+Run on 28 December 2026 on the version 3 dataset, as `web/data.tar.gz` had it then. The cloud curve had already been learned by then, in another
+branch, so the order asked for in section 2 was not kept. `tools/diagnose_gate1.py` repeats the test without a key on the current export. The export carries the
 hourly means of the ordered and the stated power, not `limited_share`, so an hour counts as limited when those means meet the rule in
 `config.py`. That is close to `limited_share > 0.5`, not identical.
 
@@ -100,4 +101,7 @@ the result, so it is a description and not a proposal to change the gate.
 **Where April 2025 comes from.** The two northern zones add 3.22 of the 4.82 points, Centro and Sur 1.60. A correction for cloud acts mostly
 in the centre and south, so it may fix gate 4 and leave gate 1 failing. April 2025 is also the first month of the data: it is the
 only one calibrated with later months alone, the nearest ones with a lower sun. April 2026 has months on both sides and reads 3.08.
-Whether the edge explains the difference is not tested; it needs the irradiance, which the export does not have.
+The edge was tested later, in `CLOUD_PROTOCOL.md`: it may be a part of April, and it does not always push upwards.
+
+**With version 4** the answer is the same: ratios 1.23, 0.62 and 0.97. April 2025 reads 4.93; 4.82 without the hours under an order, and 4.56 without the
+battery plants, in that case with no other month outside.
