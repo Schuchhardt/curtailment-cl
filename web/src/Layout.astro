@@ -2,14 +2,14 @@
 import "@fontsource-variable/geist/wght.css";
 import "./style.css";
 import type { Lang } from "./dom";
-import { LIVE, markdown, PLAIN, url, type Key } from "./links";
+import { GROUPS, markdown, MENU, url, type Key } from "./links";
 import { label, SITE } from "./server";
 
 interface Props { lang: Lang; title: string; description: string; view?: Key; arg?: string; data?: object; missing?: boolean }
 const { lang, title, description, view = "", arg, data, missing = false } = Astro.props;
 const t = (es: string, en: string) => (lang === "es" ? es : en), other: Lang = lang === "es" ? "en" : "es";
 const at = (l: Lang) => SITE + (url(view, arg, l) === "/" ? "/" : url(view, arg, l));
-const full = `${title} | curtailment-cl`;
+const full = `${title} | Vertimiento.cl`;
 const json = (x: object) => JSON.stringify(x).replace(/</g, "\\u003c");
 ---
 <!doctype html>
@@ -32,7 +32,7 @@ const json = (x: object) => JSON.stringify(x).replace(/</g, "\\u003c");
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content={t("es_CL", "en_US")} />
-    <meta property="og:site_name" content="curtailment-cl" />
+    <meta property="og:site_name" content="Vertimiento.cl" />
     <meta property="og:image" content={`${SITE}/share.png`} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="color-scheme" content="light dark" />
@@ -45,7 +45,7 @@ const json = (x: object) => JSON.stringify(x).replace(/</g, "\\u003c");
     <div id="app">
       <a class="skip" href="#main">{t("Saltar al contenido", "Skip to content")}</a>
       <header class="top"><div>
-        <a class="brand" href={url("", undefined, lang)} aria-label={t("curtailment-cl, inicio", "curtailment-cl, home")}>
+        <a class="brand" href={url("", undefined, lang)} aria-label={t("Vertimiento.cl, inicio", "Vertimiento.cl, home")}>
           <!-- A sun split by a day curve: above, what the sun allowed; below, what reached the grid. Same drawing as public/icon.svg. -->
           <svg viewBox="0 0 32 32" aria-hidden="true">
             <path fill="var(--sun)" d="M2 14.5a14 14 0 0 1 28 0c-5 0-6.500-4-12-4S8 14.500 2 14.500Z" />
@@ -53,15 +53,17 @@ const json = (x: object) => JSON.stringify(x).replace(/</g, "\\u003c");
           </svg>
         </a>
         <nav aria-label={t("Secciones", "Sections")}>
-          {LIVE.map((k) => <a href={url(k, undefined, lang)} aria-current={k === view && !missing ? "page" : undefined}>{label(k, lang)}</a>)}
+          {MENU.map((k) => <a href={url(k, undefined, lang)} aria-current={k === view && !missing ? "page" : undefined}>{label(k, lang)}</a>)}
         </nav>
         <a id="lang" lang={other} hreflang={other} href={missing ? url("", undefined, other) : url(view, arg, other)}>{other === "en" ? "English" : "Español"}</a>
       </div></header>
       <slot />
       <footer class="foot"><div>
-        <nav aria-label={t("Más páginas", "More pages")}>{PLAIN.map((k) => <a href={url(k, undefined, lang)} aria-current={k === view && !missing ? "page" : undefined}>{label(k, lang)}</a>)}</nav>
-        <p>{t("Proyecto independiente y de código abierto. No tiene relación con el Coordinador Eléctrico Nacional.", "Independent, open-source project. Not affiliated with the Coordinador Eléctrico Nacional.")}</p>
-        <p><a href="https://github.com/Schuchhardt/curtailment-cl">{t("Código y método en GitHub", "Code and method on GitHub")}</a>{t(". Datos: Coordinador, Open-Meteo, NSRDB, NASA POWER, Copernicus y OpenStreetMap.", ". Data: Coordinador, Open-Meteo, NSRDB, NASA POWER, Copernicus and OpenStreetMap.")}</p>
+        <nav aria-label={t("Todas las páginas", "All pages")}>{GROUPS.map(([es, en, keys]) => <div><p>{t(es, en)}</p>
+          {keys.map((k) => <a href={url(k, undefined, lang)} aria-current={k === view && !missing ? "page" : undefined}>{k === "datos" ? t("Descargas y documentación", "Downloads and documentation") : label(k, lang)}</a>)}
+          {keys.includes("datos") && <a href="https://github.com/Schuchhardt/curtailment-cl">{t("Código fuente en GitHub", "Source code on GitHub")}</a>}</div>)}</nav>
+        <p>{t("Investigación independiente y de código abierto. No está afiliada al Coordinador Eléctrico Nacional.", "Independent, open-source research. Not affiliated with the Coordinador Eléctrico Nacional.")}</p>
+        <p>{t("Fuentes originales: Coordinador, Open-Meteo, NSRDB, NASA POWER, Copernicus y OpenStreetMap. La energía disponible y las brechas son cálculos propios. Código MIT, datos CC BY 4.0.", "Original sources: Coordinador, Open-Meteo, NSRDB, NASA POWER, Copernicus and OpenStreetMap. Available energy and gaps are our own calculations. Code MIT, data CC BY 4.0.")}</p>
       </div></footer>
     </div>
   </body>

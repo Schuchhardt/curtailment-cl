@@ -1,5 +1,9 @@
 # Method
 
+Vertimiento.cl (curtailment-cl) is an independent project, not affiliated with the grid operator, the Coordinador Eléctrico Nacional. Available energy,
+bands and gaps are its own estimates; generation, prices and the registry are the Coordinador's data. A short version is on the
+[web page](https://vertimiento.cl/en/method), where the gates below are called validation tests.
+
 Every threshold below lives in `curtailment_cl/config.py`. Per plant only its design is fitted, as step 4 describes; one curve for cloud is shared by all.
 
 The dataset covers solar plants in all of Chile, from Arica to Los Ríos. The model is version 4: version 2 plus a correction under cloud
@@ -46,8 +50,9 @@ their hours out.
 
 ## Estimator B: envelope
 
-95th-percentile quantile regression of generation on solar geometry and season. It uses no irradiance, so it shares neither data nor
-assumptions with A. It is only a cross-check: no published figure comes from it.
+95th-percentile quantile regression of generation on solar geometry and season. It uses no irradiance and no physical model, so its
+errors are of another kind. It is not fully independent of A: both are fitted on the plant's own generation. It is only a cross-check: no
+published figure comes from it.
 
 ## Hour classes
 

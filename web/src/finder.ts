@@ -28,7 +28,7 @@ export function finder(all: Plant[], zones: Record<string, ZoneMap>, current: nu
 
   let w = 0, tall = 0, view: View = { x: 0, y: 0, k: 0 }, floor = 0, lit = -1, frame = 0;
   const svg = s("svg", { class: "finder-map", tabindex: 0, role: "group",
-    "aria-label": t("Mapa de plantas. Flechas para moverse, más y menos para acercar o alejar. Las plantas a la vista están en la lista.", "Map of plants. Arrows to move, plus and minus to zoom. The plants in view are in the list.") });
+    "aria-label": t("Mapa de centrales. Flechas para moverse, más y menos para acercar o alejar. Las centrales a la vista están en la lista.", "Map of plants. Arrows to move, plus and minus to zoom. The plants in view are in the list.") });
   const tip = h("div", { class: "tip", hidden: true });
   const names = h("ul", { class: "finder-list" }), count = h("p", { class: "finder-count", role: "status" });
   const pick = h("select", { id: "finder-region", change: () => { goTo(pick.value); } },
@@ -84,8 +84,8 @@ export function finder(all: Plant[], zones: Record<string, ZoneMap>, current: nu
       ...(mine ? [s("circle", { class: "outline", cx: px(mine)[0], cy: px(mine)[1], r: radius(mine.p) + 3 })] : []), ...labels);
     const listed = [...seen].sort((a, b) => b.p.mw - a.p.mw);
     count.textContent = listed.length > SHOWN
-      ? t(`${num(listed.length)} plantas a la vista; aquí, las ${SHOWN} más grandes. Acérquese para ver las demás.`, `${num(listed.length)} plants in view; these are the ${SHOWN} largest. Zoom in to see the others.`)
-      : listed.length === 1 ? t("1 planta a la vista", "1 plant in view") : t(`${num(listed.length)} plantas a la vista`, `${num(listed.length)} plants in view`);
+      ? t(`${num(listed.length)} centrales a la vista; aquí, las ${SHOWN} más grandes. Acérquese para ver las demás.`, `${num(listed.length)} plants in view; these are the ${SHOWN} largest. Zoom in to see the others.`)
+      : listed.length === 1 ? t("1 central a la vista", "1 plant in view") : t(`${num(listed.length)} centrales a la vista`, `${num(listed.length)} plants in view`);
     names.replaceChildren(...listed.slice(0, SHOWN).map((d) => {
       const i = dots.indexOf(d);
       return h("li", {}, h("a", { href: url("planta", d.p.id), "aria-current": d.p.id === current ? "true" : null,
@@ -183,7 +183,7 @@ export function finder(all: Plant[], zones: Record<string, ZoneMap>, current: nu
 
   return h("section", { id: "finder" }, h("header", {}, h("h2", {}, t("Buscar en el mapa", "Search on the map")),
       h("div", {}, h("label", { for: "finder-region" }, t("Región", "Region")), pick)),
-    h("p", { class: "note" }, t("Elija una región o acérquese, y luego elija un punto o un nombre. El tamaño es la capacidad de la planta. ", "Choose a region or zoom in, then choose a dot or a name. Size is the capacity of the plant. "),
+    h("p", { class: "note" }, t("Elija una región o acérquese, y luego elija un punto o un nombre. El tamaño es la capacidad de la central. ", "Choose a region or zoom in, then choose a dot or a name. Size is the capacity of the plant. "),
       h("i", { class: "key-dot", style: "background:var(--registry)" }), t(" Figura en el registro oficial. ", " In the official registry. "), h("i", { class: "key-dot", style: "background:var(--muted)" }), t(" No figura.", " Not in it.")),
     h("div", { class: "finder" }, box, h("div", { class: "finder-side" }, count, names)));
 }

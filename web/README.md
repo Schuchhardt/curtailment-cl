@@ -2,7 +2,7 @@
 
 Astro site with TypeScript and hand-made SVG charts. Spanish at the root, English under `/en`.
 
-Every page is written as complete HTML on the server when the site is built (about 1,660: one per plant and per busbar, in both languages), so it can be
+Every page is written as complete HTML on the server when the site is built (about 1,700: one per plant and per busbar, in both languages), so it can be
 read and indexed without JavaScript. The data change once a month, so there is nothing to compute on each visit. In the browser, `src/client.ts` builds the
 same view again with live controls and charts at their real width. Both sides run the same code: `src/views.ts` and the views it lists.
 
@@ -29,6 +29,8 @@ npm test -- /tmp/shots                      # HTML of every page, then a browser
   “Abrir todo el detalle técnico” button under the title opens all of it. Numbers of both layers come from the same files.
 - Motion only illustrates: it stops with “reduce motion”, loops can be paused, and every chart keeps its table.
 - The home equivalence uses 2,074 kWh a year per home (Ministerio de Energía, 2018). Zone outlines: Natural Earth, public domain.
+- Words: in Spanish the site says «central» (never «planta», which stays in addresses and keys), «brecha estimada» for estimated available minus injected energy, and
+  «brecha no explicada» while a validation test fails. Say «vertimiento» only for the general concept, never for a gap. In English: “plant”, “estimated gap”, “test”.
 - Every text sits in the code in both languages: `t("español", "English")`. Data reaches the page only as text nodes (`src/dom.ts`).
 - Maps (`src/sky.ts`): `public/positions.json` holds positions and zone outlines. It is versioned, apart from the export; rewrite it with
   `uv run --with shapely tools/plant_positions.py` when plants are added or `overrides.json` moves one (it reads the plants of `web/data.tar.gz`, so run `npm run pack` first).

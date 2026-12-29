@@ -9,20 +9,20 @@ const interval = (x: Row) => `${x.gap_pct_capacity} % of capacity (90 % interval
 
 const READING: Record<(typeof NAMES)[number], (g: Row) => string> = {
   gate1: (g) =>
-    `Does the estimate reproduce generation in unrestricted hours? Fleet error: RMSE ${g.fleet.rmse}, MAE ${g.fleet.mae}, ` +
+    `Does the model reproduce generation when there are no restrictions? Fleet error: RMSE ${g.fleet.rmse}, MAE ${g.fleet.mae}, ` +
     `bias ${g.fleet.bias} % of capacity over ${g.fleet.hours} hours; limits are ${LIMITS}. ` +
     verdict(g, "Within the limits, also in every month.", "Outside the limits for the fleet or for some month.") +
     ` Plant by plant, ${g.plants_passed} of ${g.plants_tested} are within them, so single-plant figures are weaker than fleet figures.`,
   gate2: (g) =>
-    `Do the physical and the empirical estimators agree in clear hours? For the fleet they differ by MAE ${g.fleet.mae} and ` +
+    `Does a second method, which uses no irradiance, give similar results in clear hours? For the fleet they differ by MAE ${g.fleet.mae} and ` +
     `bias ${g.fleet.bias} % of capacity. ` +
     verdict(g, "They agree within the limits.", "They do not agree within the limits, so at least one of them is off in those hours."),
   gate3: (g) =>
-    `In hours with a registry entry, does the physical gap add up to the official registry? Physical ${g.physical_gwh} GWh against ` +
+    `Are the results consistent with the official registry, in the hours where it has an entry? Estimated gap ${g.physical_gwh} GWh against ` +
     `registry ${g.registry_gwh} GWh, ratio ${g.ratio}, tolerance ${g.tolerance}. ` +
     verdict(g, "It does: no sign of unit or clock errors.", "It does not, which may point to unit, clock or scale errors."),
   gate4: (g) =>
-    `Is the gap without a registry entry a model artefact? Extra gap at zero price: ${interval(g.curtailable)} in plants that receive ` +
+    `Is the difference related to the state of the power system, and not to the model? Extra gap at zero price: ${interval(g.curtailable)} in plants that receive ` +
     `curtailment orders, ${interval(g.placebo)} in small plants that do not (placebo). ` +
     `Variance explained beyond the other group: system variables ${g.r2_added_by_system}, model variables ${g.r2_added_by_model}. ` +
     verdict(g, "The effect is separated from model error.", "The effect is not separated from model error by this test."),
@@ -56,7 +56,7 @@ export function gateStatus() {
     all_gates_pass: problems.length === 0,
     caveat:
       (problems.length
-        ? `${problems.join(" ")} Report available minus injected as an unexplained physical gap, never as curtailment. `
+        ? `${problems.join(" ")} Report available minus injected as an unexplained gap, never as curtailment. `
         : "All four validation gates pass: available minus injected may be reported as estimated curtailment, always with its band. ") +
       "Available energy is a model estimate with a 5-95 % band. A difference from the registry is a measurement gap and says nothing about intent.",
   };

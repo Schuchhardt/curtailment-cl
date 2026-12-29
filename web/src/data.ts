@@ -117,7 +117,7 @@ export const WHY: [string, string][] = [
 export const STATUS: [string, string][] = [
   ["Noche", "Night"],
   ["Sin inyección en todo el día", "No output all day"],
-  ["Disponibilidad parcial de la planta", "Plant partly available"],
+  ["Disponibilidad parcial de la central", "Plant partly available"],
   ["Con registro de reducción", "Registry entry"],
   ["Sin restricción", "Unrestricted"],
   ["Precio bajo", "Low price"],

@@ -26,7 +26,7 @@ export function around(x: Around, lat: number): HTMLElement {
     h("p", { class: "lead" }, t(`En un año despejado, los cerros le quitan ${shares(x.hl)} de la energía y los árboles y construcciones a menos de 200 m, ${shares(x.nl)}.`,
       `In a clear year, hills take ${shares(x.hl)} of its energy, and trees and buildings within 200 m take ${shares(x.nl)}.`)),
     chart({
-      title: t("El horizonte de la planta", "The horizon of the plant"),
+      title: t("El horizonte de la central", "The horizon of the plant"),
       note: t("Altura de los cerros en grados, mirando del sureste al suroeste por el norte. Bajo esa silueta el sol directo no llega.", "Height of the hills in degrees, looking from south-east to south-west through north. Below that outline direct sun does not arrive."),
       legend: [{ color: "var(--muted)", label: t("Cerros", "Hills"), kind: "bar" }, { color: "var(--sun)", label: t("Sol el 21 de diciembre", "Sun on 21 December"), kind: "line" }, { color: "var(--available)", label: t("Sol el 21 de junio", "Sun on 21 June"), kind: "line" }],
       height: 260, count: at.length, start: 13,
@@ -47,6 +47,6 @@ export function around(x: Around, lat: number): HTMLElement {
       table: { head: [t("Dirección", "Direction"), t("Altura del cerro", "Height of the hill")], rows: at.map((i) => [`${side(i)} (${azimuth(i)}°)`, `${num(hill(i), 1)}°`]) },
     }),
     h("p", { class: "note" }, t(`Hay árboles en ${x.t} % de los 200 m que la rodean. `, `Trees cover ${x.t} % of the 200 m around it. `),
-      !x.o && t("El contorno de esta planta no está en el mapa: se usó un cuadrado del tamaño esperado en su punto del catálogo, así que esa cifra es aproximada. ", "The outline of this plant is not mapped: a square of the expected size at its catalogue point was used, so that figure is approximate. "),
+      !x.o && t("El contorno de esta central no está en el mapa: se usó un cuadrado del tamaño esperado en su punto del catálogo, así que esa cifra es aproximada. ", "The outline of this plant is not mapped: a square of the expected size at its catalogue point was used, so that figure is approximate. "),
       t("Es información del lugar: la estimación publicada no la usa todavía. ", "This describes the site: the published estimate does not use it yet. "), h("a", { href: url("investigacion") }, t("Por qué", "Why"))));
 }

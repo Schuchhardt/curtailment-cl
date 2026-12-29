@@ -215,10 +215,11 @@ main > .prose { display: block; columns: 2 30rem; column-gap: clamp(2rem, 5vw, 4
 .prose > * + * { margin-top: 1rem; }
 .prose h2 { break-after: avoid; } .prose > * + h2 { margin-top: 2.25rem; } .prose li { break-inside: avoid; }
 .prose ul, .prose ol { padding-left: 1.25rem; display: grid; gap: 0.5rem; }
-@media (max-width: 799px) {
+@media (max-width: 1320px) { .top nav a, #lang { padding-inline: 0.85rem; } }
+@media (max-width: 1080px) {
   .top > div { grid-template-columns: 1fr auto; }
-  nav { order: 1; grid-column: 1 / -1; flex-wrap: wrap; justify-content: center; gap: 0.25rem; }
-  nav a { padding: 0.55rem clamp(0.55rem, 2.6vw, 1.35rem); font-size: 0.875rem; }
+  .top nav { order: 1; grid-column: 1 / -1; flex-wrap: wrap; justify-content: center; gap: 0.25rem; }
+  .top nav a { padding: 0.55rem clamp(0.55rem, 2.6vw, 1.35rem); font-size: 0.875rem; }
 }
 @media (max-width: 640px) {
   .gate, .chart, .score { padding: 0.75rem; }
@@ -329,7 +330,7 @@ main > .prose { display: block; columns: 2 30rem; column-gap: clamp(2rem, 5vw, 4
   .where { grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.75rem; } .where small { font-size: 0.75rem; }
 }
 @media (forced-colors: active) { .key i, .hbar-track > i, .scene .big i, .fill, .fill i { forced-color-adjust: none; } }
-.points { padding-left: 1.25rem; display: grid; gap: 0.6rem; max-width: 72ch; }
+.points { padding-left: 1.25rem; display: grid; gap: 0.6rem; max-width: 72ch; } div.points { padding-left: 0; }
 .studies td { white-space: normal; min-width: 7rem; } .studies td:nth-child(2) { min-width: 20rem; text-align: left; } .studies thead th:nth-child(2) { text-align: left; } .studies tbody th { min-width: 10rem; }
 @media (max-width: 640px) {
   .studies thead { display: none; } .studies tr { display: block; padding-block: 0.75rem; border-bottom: 1px solid var(--grid); }
@@ -343,5 +344,6 @@ main > .prose { display: block; columns: 2 30rem; column-gap: clamp(2rem, 5vw, 4
 .text ul { padding-left: 1.25rem; display: grid; gap: 0.4rem; }
 .text code { overflow-wrap: anywhere; font-size: 0.9em; }
 .text table:has(code) :is(th, td) { white-space: normal; text-align: left; }
-.foot nav { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; margin-bottom: 0.5rem; }
-.foot nav a { padding: 0.25rem 0; background: none; border-radius: 0; backdrop-filter: none; text-decoration: underline; color: inherit; }
+.foot nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1.25rem; margin-bottom: 1rem; }
+.foot nav div { display: grid; align-content: start; justify-items: start; } .foot nav p { font-weight: 600; }
+.foot nav a { white-space: normal; padding: 0.25rem 0; background: none; border-radius: 0; backdrop-filter: none; text-decoration: underline; color: inherit; }

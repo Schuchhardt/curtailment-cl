@@ -38,7 +38,7 @@ function draw(rows: Plant[], zones: Record<string, ZoneMap>, names: Record<strin
       const km = [200, 100, 50].find((v) => (v / KM) * k <= 60) ?? 50, bar = (km / KM) * k, end = y(f.south) + 16;
       body.push(
         s("text", { class: "direct", x: x0, y: tall * j + 16 }, t(names[f.k][0], names[f.k][1])),
-        s("text", { class: "tick", x: x0, y: tall * j + 32 }, t(`${num(count(f.k))} plantas`, `${num(count(f.k))} plants`)),
+        s("text", { class: "tick", x: x0, y: tall * j + 32 }, t(`${num(count(f.k))} centrales`, `${num(count(f.k))} plants`)),
         s("path", { class: "land", d: `M${zones[f.k].outline.map(([a, b]) => `${x(a).toFixed(1)} ${y(b).toFixed(1)}`).join("L")}Z` }),
         s("path", { class: "km", d: `M${x0} ${end - 4}v4h${bar.toFixed(1)}v-4` }), s("text", { class: "tick", x: x0 + bar + 6, y: end + 1 }, `${km} km`));
       for (const [id, [lat, lon]] of Object.entries(zones[f.k].plants)) at.set(+id, [x(lon), y(lat)]);
@@ -67,8 +67,8 @@ function plantMap(all: Plant[], zones: Record<string, ZoneMap>, names: Record<st
   const rows = all.filter((p) => placed.has(p.id)).sort((a, b) => +b.in_registry - +a.in_registry || b.registry - a.registry || b.mw - a.mw);
   const label = (i: number) => (i === 0 ? `< ${STEPS[0]} GWh` : i === STEPS.length ? `≥ ${STEPS[i - 1]} GWh` : `${STEPS[i - 1]}–${STEPS[i]} GWh`);
   return chart({
-    title: t(`Las ${num(rows.length)} plantas, una por una`, `The ${num(rows.length)} plants, one by one`),
-    note: t("Cada punto es una planta. El tamaño es su capacidad; el color, la energía que el registro oficial anotó como reducida en todo el período. Cada zona tiene su propia escala. Elija un punto para abrir la planta.",
+    title: t(`Las ${num(rows.length)} centrales, una por una`, `The ${num(rows.length)} plants, one by one`),
+    note: t("Cada punto es una central. El tamaño es su capacidad; el color, la energía que el registro oficial anotó como reducida en todo el período. Cada zona tiene su propia escala. Elija un punto para abrir la central.",
       "Each dot is a plant. Size is its capacity; colour, the energy the official registry recorded as curtailed over the whole period. Each zone has its own scale. Choose a dot to open the plant."),
     height: (w) => (w < NARROW ? 760 : 500), count: rows.length,
     draw: (w, height) => draw(rows, zones, names, w, height),
@@ -78,7 +78,7 @@ function plantMap(all: Plant[], zones: Record<string, ZoneMap>, names: Record<st
       { color: "var(--registry)", label: t("Registro", "Registry"), value: listed(rows[i]) }] }),
     footer: h("ul", { class: "ramp" }, [...STEPS, 0].map((_, i) => h("li", {}, h("i", { style: `background:${shade(i)}` }), label(i))),
       h("li", {}, h("i", { style: "background:var(--muted)" }), t("No figura en el registro", "Not in the registry"))),
-    table: { head: [t("Planta", "Plant"), t("Comuna", "Commune"), t("Región", "Region"), t("Capacidad", "Capacity"), t("Registro", "Registry")],
+    table: { head: [t("Central", "Plant"), t("Comuna", "Commune"), t("Región", "Region"), t("Capacidad", "Capacity"), t("Registro", "Registry")],
       rows: rows.map((p) => [h("a", { href: url("planta", p.id) }, p.name), p.commune, p.region, size(p), listed(p)]) },
   });
 }
@@ -93,7 +93,7 @@ export function plantDots(names: Record<string, [string, string, string]>): HTML
       if (all.some((p) => Object.values(zones).some((z) => z.plants[p.id]))) box.replaceChildren(plantMap(all, zones, names));
       else box.remove();
     } catch {
-      box.replaceChildren(h("p", { class: "empty" }, t("No se pudo cargar el mapa de plantas. ", "The map of plants could not be loaded. "), h("button", { click: fill }, t("Reintentar", "Try again"))));
+      box.replaceChildren(h("p", { class: "empty" }, t("No se pudo cargar el mapa de centrales. ", "The map of plants could not be loaded. "), h("button", { click: fill }, t("Reintentar", "Try again"))));
     }
   };
   if (SERVER) return box;
@@ -119,8 +119,8 @@ export function satellite(p: Plant, [lat, lon]: [number, number], corrected: boo
     frame.focus({ preventScroll: true });
   };
   if (KEY) view.append(h("button", { click: show }, t("Ver desde el satélite", "See it from the satellite")), h("p", { class: "note" }, t("Al abrirla, el navegador se conecta con Google.", "Opening it connects the browser to Google.")));
-  return h("section", { id: "sky" }, h("h2", {}, t("La planta desde el satélite", "The plant from the satellite")), KEY ? view : false,
-    h("p", { class: "note" }, corrected ? [t("El catálogo del Coordinador ubica esta planta lejos de sus paneles. Aquí se usa la posición de ", "The grid operator's catalogue places this plant elsewhere, away from its panels. The position used here comes from "),
-      h("a", { href: "https://www.openstreetmap.org/copyright" }, "OpenStreetMap"), t(", revisada con imágenes satelitales. ", ", checked against satellite images. ")] : t("Ubicación según el catálogo del Coordinador: puede marcar un acceso o un punto cercano a los paneles, y la foto puede ser anterior a la planta. ",
+  return h("section", { id: "sky" }, h("h2", {}, t("La central desde el satélite", "The plant from the satellite")), KEY ? view : false,
+    h("p", { class: "note" }, corrected ? [t("El catálogo del Coordinador ubica esta central lejos de sus paneles. Aquí se usa la posición de ", "The grid operator's catalogue places this plant elsewhere, away from its panels. The position used here comes from "),
+      h("a", { href: "https://www.openstreetmap.org/copyright" }, "OpenStreetMap"), t(", revisada con imágenes satelitales. ", ", checked against satellite images. ")] : t("Ubicación según el catálogo del Coordinador: puede marcar un acceso o un punto cercano a los paneles, y la foto puede ser anterior a la central. ",
       "Position from the grid operator's catalogue: it may mark an entrance or a point near the panels, and the picture may be older than the plant. "), link, "."));
 }

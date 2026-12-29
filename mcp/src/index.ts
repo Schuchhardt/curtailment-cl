@@ -22,8 +22,8 @@ const server = new McpServer(
     instructions:
       "Independent hourly estimate of available solar energy for plants all over Chile, next to the official " +
       "reduction registry of the Coordinador Electrico Nacional. Start with list_plants to get plant ids. Always report available " +
-      "energy with its low-high band and the gate status; unless all_gates_pass is true, call available minus injected a physical " +
-      "gap, not curtailment. Dates are local (America/Santiago); hours are 1-24, hour-ending. Energy in MWh, prices in USD/MWh.",
+      "energy with its low-high band and the gate status; unless all_gates_pass is true, call available minus injected an " +
+      "unexplained gap, not curtailment. Fields named physical_* hold that estimated gap. Dates are local (America/Santiago); hours are 1-24, hour-ending. Energy in MWh, prices in USD/MWh.",
   },
 );
 
@@ -126,7 +126,7 @@ tool(
   "plant_summary",
   "Plant summary",
   "Energy balance of one plant over a period, in total and by month: injected, estimated available with its band, official registry, and " +
-    "the physical gap (available - injected) in hours with a registry entry and in zero-price hours without one. Includes the plant's error score.",
+    "the estimated gap (available - injected) in hours with a registry entry and in zero-price hours without one. Includes the plant's error score.",
   { plant_id: plantId, ...period },
   async (a) => {
     const plant = await getPlant(a.plant_id);
@@ -187,7 +187,7 @@ tool(
       ...(n > rows.length ? { truncated: `Stops at ${last.date} hour ${last.hour}. Continue with date_from ${last.date}.` } : {}),
       ...table(rows),
       notes: [
-        "envelope_mwh is an independent empirical estimate, for comparison. forecast_mwh is null where no day-ahead programme was available.",
+        "envelope_mwh is a second, empirical estimate that uses no irradiance, for comparison. forecast_mwh is null where no day-ahead programme was available.",
         "ordered_mw and stated_available_mw come from the operator's dispatch instructions (null: no order in the last two hours). limited_share is the part of the hour with an order below the stated available power. order_zone is the reason the operator states with the order. The estimate uses none of them.",
         ...plantCaveats(plant),
       ],
@@ -199,7 +199,7 @@ tool(
 tool(
   "compare_registry",
   "Compare with the registry",
-  "Official registry against the physical gap (available - injected), restricted to hours with a registry entry, by month or by hour of " +
+  "Official registry against the estimated gap (available - injected), restricted to hours with a registry entry, by month or by hour of " +
     "day, for the fleet or one plant. Includes injected/available in unrestricted hours as a control: it shows the model's own error.",
   { by: z.enum(["month", "hour_of_day"]).default("month"), plant_id: plantId.optional().describe("Leave out for the fleet"), ...period },
   async (a) => {

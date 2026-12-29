@@ -1,9 +1,13 @@
 # curtailment-cl
 
-**Cuánta energía solar pudo generar cada central solar de Chile, hora a hora, calculado desde la física y contrastado con el registro oficial de reducciones.** [English below](#english)
+**¿Cuánta energía solar podían generar las centrales de Chile?** Una estimación independiente, hora a hora, de la energía solar disponible en cada central, comparada con lo que realmente inyectó a la red y con los registros oficiales de reducciones. [English below](#english)
+
+La diferencia entre la energía disponible estimada y la inyectada es una **brecha**. No es necesariamente un vertimiento: también puede venir de fallas, de decisiones de la central o de errores del modelo. Por eso cada cifra lleva su banda de incertidumbre y se publican las pruebas de validación, también cuando no pasan.
+
+Sitio: <https://vertimiento.cl>. Proyecto independiente, sin afiliación con el Coordinador Eléctrico Nacional.
 
 <!-- results:es:start -->
-**723 centrales, 12,2 GW, 2025-04 a 2026-11.** En las horas sin restricción, el modelo reproduce la generación de la flota con un error medio de 2,3 % de la capacidad.
+**723 centrales, 12,2 GW de capacidad observada, 2025-04 a 2026-11.** En las horas sin restricción, el modelo reproduce la generación de la flota con un error medio de 2,3 % de la capacidad.
 
 | Error en horas sin restricción, % de la capacidad | Horas | RMSE | MAE | Sesgo |
 |---|---|---|---|---|
@@ -17,29 +21,28 @@
 
 Una central suelta se equivoca más: MAE mediano de 5,9 %. 503 de 723 cumplen los tres límites por sí solas.
 
-| Compuerta | Resultado |
+| Prueba de validación | Resultado |
 |---|---|
-| 1. El modelo reproduce la generación sin restricción | **no pasa** (1 de 20 meses fuera del límite: 2025-04 (sesgo 4,93 %)) |
-| 2. Los dos estimadores coinciden en horas despejadas | pasa (MAE 4,0 %, sesgo -1,9 %; criterio redefinido en la versión 2: con el anterior no pasa) |
-| 3. El total calza con el registro donde el registro existe | pasa |
-| 4. La brecha depende del sistema y no del modelo | pasa (centrales de control: -0,14 [-0,38; 0,17] % de la capacidad; debía incluir el cero) |
+| 1. ¿El modelo reproduce la generación cuando no hay restricciones? | **no pasa** (1 de 20 meses fuera del límite: 2025-04 (sesgo 4,93 %)) |
+| 2. ¿Un segundo método independiente obtiene resultados similares? | pasa (MAE 4,0 %, sesgo -1,9 %; criterio redefinido en la versión 2: con el anterior no pasa) |
+| 3. ¿Los resultados son consistentes con el registro oficial? | pasa |
+| 4. ¿La diferencia observada se relaciona con las condiciones del sistema? | pasa (centrales de control: -0,14 [-0,38; 0,17] % de la capacidad; debía incluir el cero) |
 
 **Como no pasan las cuatro, ninguna diferencia se presenta como vertimiento.**
 <!-- results:es:end -->
 
-**Antes de abril de 2025** hay una serie aparte, de enero de 2024 a marzo de 2025, con otro producto satelital (NSRDB). Pasa el error de flota y el contraste con el registro, pero falla la prueba de control, así que solo sirve para las horas con registro. 2022 y 2023 también se calcularon y no se publican: la física da 33 % y 36 % más que el registro, sobre el límite de 15 %. Reglas y resultados: [docs/HISTORY_PROTOCOL.md](docs/HISTORY_PROTOCOL.md).
+**Antes de abril de 2025** hay una serie aparte, de enero de 2024 a marzo de 2025, con otro producto satelital (NSRDB). Pasa el error de flota y el contraste con el registro, pero falla la prueba de control, así que solo sirve para las horas con registro. 2022 y 2023 también se calcularon y no se publican: la estimación da 33 % y 36 % más que el registro, sobre el límite de 15 %. Reglas y resultados: [docs/HISTORY_PROTOCOL.md](docs/HISTORY_PROTOCOL.md).
 
-**¿Y si fue el viento, un cerro o un árbol?** Lo medimos en cada planta. El viento explicaría unos 7 de los 377 GWh sin explicar y los cerros 0,2. Ninguna corrección cumplió las reglas fijadas antes, así que la estimación no cambió. Informe completo, con los estudios que revisamos: [docs/INVESTIGACION.md](docs/INVESTIGACION.md).
+**¿Y si fue el viento, un cerro o un árbol?** Lo medimos en todas las centrales. El viento podría explicar unos 7 de los 377 GWh de diferencia en horas de precio cero sin reducción registrada, y los cerros 0,2. Ninguna corrección cumplió las reglas fijadas antes, así que la estimación no cambió. Informe completo, con los estudios que revisamos: [docs/INVESTIGACION.md](docs/INVESTIGACION.md).
 
-## El método en cinco líneas
+## El método en cuatro pasos
 
-1. Irradiancia satelital horaria en cada central, corregida bajo las nubes, más temperatura y viento.
-2. Un modelo físico la convierte en la energía que la central pudo inyectar.
-3. El diseño de cada central (seguidor o fijo, inclinación y potencia de los paneles) se ajusta con horas sin restricción, siempre de otros meses.
-4. Se compara con la generación real y con el registro del Coordinador, con banda de incertidumbre.
-5. Cuatro compuertas dicen cuánto se le puede creer. Si una falla, la diferencia se llama brecha no explicada, no vertimiento.
+1. **Estimamos la radiación solar** de cada hora en cada central, con información satelital corregida bajo las nubes.
+2. **Calculamos cuánto podía producir cada central** con un modelo físico que considera la temperatura, el viento y su diseño: seguidor o fijo, inclinación y potencia de los paneles. El diseño se ajusta con horas sin restricción, siempre de otros meses.
+3. **Comparamos con lo que realmente inyectó** y con el registro del Coordinador, con banda de incertidumbre.
+4. **Comprobamos si la diferencia es confiable** con cuatro pruebas de validación. Si una falla, la diferencia se llama brecha no explicada, no vertimiento.
 
-El detalle está en [METHOD.md](METHOD.md) (en inglés).
+El detalle está en [METHOD.md](METHOD.md) (en inglés, donde las pruebas se llaman *gates*).
 
 ## Qué puedes hacer con esto
 
@@ -77,27 +80,29 @@ uv run curtailment all --from 2025-04 --to 2026-11
 
 La descarga se guarda en `data/raw/` y se retoma si se corta. Lo más lento es el pronóstico diario, unas 200 consultas por mes: `--no-forecast` lo omite.
 
-`uv run pytest` corre las compuertas sobre la muestra, sin red ni key.
+`uv run pytest` corre las pruebas de validación sobre la muestra, sin red ni key.
 
 ## Limitaciones
 
-- **Por central el modelo es bastante menos preciso que por flota.** Mira el error de la central antes de usar su cifra.
+- **Por central el modelo es bastante menos preciso que para el conjunto.** Mira el error de la central antes de usar su cifra.
 - **El satélite ve más sol del que llega bajo las nubes.** El modelo lo corrige con una curva común a todo el país, que quita la mayor parte del error y no todo. El visor muestra el error de cada zona por separado.
-- **Las centrales con batería** se publican marcadas y quedan fuera de las compuertas 3 y 4.
+- **Las centrales con batería** se publican marcadas y quedan fuera de las pruebas 3 y 4.
 - **En verano a mediodía casi no hay horas sin restricción** con que comprobar la estimación.
 - **Una brecha con precio cero puede tener otras causas:** decisión de la central, límite local de red, pruebas o una falla corta. Las instrucciones de despacho que publica el Coordinador muestran cuándo había una orden de limitar, no siempre por qué.
 - **El registro oficial no es una anotación de órdenes.** Es el pronóstico del día anterior menos la generación, así que hereda el error de ese pronóstico.
 
-**Visor público: <https://vertimiento.cl>.** Muestra las cifras con sus bandas y las cuatro pruebas. Es un proyecto independiente, sin relación con el Coordinador, que está invitado a revisar y corregir. Los datos horarios se descargan en [Releases](https://github.com/Schuchhardt/curtailment-cl/releases): la [serie principal](https://github.com/Schuchhardt/curtailment-cl/releases/tag/v1.0) y, aparte, la [serie histórica](https://github.com/Schuchhardt/curtailment-cl/releases/tag/history-v1.0).
+**Visor público: <https://vertimiento.cl>.** Muestra las cifras con sus bandas y las cuatro pruebas. El Coordinador está invitado a revisar y corregir. Los datos horarios se descargan en [Releases](https://github.com/Schuchhardt/curtailment-cl/releases): la [serie principal](https://github.com/Schuchhardt/curtailment-cl/releases/tag/v1.0) y, aparte, la [serie histórica](https://github.com/Schuchhardt/curtailment-cl/releases/tag/history-v1.0).
 
 ## Glosario
 
 | Español | Inglés en los datos | Qué es |
 |---|---|---|
 | Vertimiento, recorte, reducción | *curtailment* | Energía renovable disponible que no se inyecta |
-| Energía disponible | `available_mwh` | Lo que la central pudo inyectar con el sol que tuvo |
+| Energía disponible | `available_mwh` | Estimación de lo que la central podía inyectar con el sol que tuvo |
 | Generación real | `injected_mwh` | Lo que inyectó |
+| Brecha estimada | `available_mwh` − `injected_mwh` | Energía disponible estimada menos energía inyectada. No es necesariamente un vertimiento |
 | Registro de reducciones | `registry_mwh` | La cifra oficial del Coordinador |
+| Prueba de validación | *gate* | Criterio que dice cuánto se le puede creer a la estimación |
 | Pronóstico del Programa Diario | `forecast_mwh` | Disponibilidad prevista el día anterior |
 | Costo marginal (CMg) | `price_usd_mwh` | Precio horario de la energía en la barra de la central |
 | Barra | *busbar* | Punto de conexión a la red |
@@ -121,10 +126,12 @@ El trabajo previo, central por central, está en [fases 0 y 1](docs/FASES_0_Y_1.
 
 **Try it without a key:** run the commands under "Probar sin key, con la muestra". They load eight test plants whose sun and prices are real and whose energy and registry are made up.
 
-**How much solar energy each solar plant in Chile could have generated, hour by hour, computed from physics and compared with the official curtailment registry.**
+**How much solar energy could Chile's plants have generated?** An independent hourly estimate of the solar energy available at each plant, compared with what it actually injected into the grid and with the official records of reductions.
+
+The difference between estimated available energy and injected energy is a **gap**. It is not necessarily curtailment: it can also come from faults, from decisions of the plant or from model error. That is why every figure carries its uncertainty band, and why the validation tests are published even when they fail.
 
 <!-- results:en:start -->
-**723 plants, 12.2 GW, 2025-04 to 2026-11.** In unrestricted hours the model reproduces fleet generation with a mean error of 2.3 % of capacity.
+**723 plants, 12.2 GW of observed capacity, 2025-04 to 2026-11.** In unrestricted hours the model reproduces fleet generation with a mean error of 2.3 % of capacity.
 
 | Error in unrestricted hours, % of capacity | Hours | RMSE | MAE | Bias |
 |---|---|---|---|---|
@@ -138,27 +145,27 @@ El trabajo previo, central por central, está en [fases 0 y 1](docs/FASES_0_Y_1.
 
 A single plant does worse: median MAE of 5.9 %. 503 of 723 meet the three limits on their own.
 
-| Gate | Result |
+| Validation test | Result |
 |---|---|
-| 1. The model reproduces unrestricted generation | **fails** (1 of 20 months outside the limit: 2025-04 (bias 4.93 %)) |
-| 2. Both estimators agree in clear hours | passes (MAE 4.0 %, bias -1.9 %; test redefined in version 2: it fails the earlier one) |
-| 3. The total matches the registry where the registry has an entry | passes |
-| 4. The gap depends on the system, not on the model | passes (control plants: -0.14 [-0.38; 0.17] % of capacity; it had to include zero) |
+| 1. Does the model reproduce generation when there are no restrictions? | **fails** (1 of 20 months outside the limit: 2025-04 (bias 4.93 %)) |
+| 2. Does a second independent method give similar results? | passes (MAE 4.0 %, bias -1.9 %; test redefined in version 2: it fails the earlier one) |
+| 3. Are the results consistent with the official registry? | passes |
+| 4. Is the observed difference related to the state of the system? | passes (control plants: -0.14 [-0.38; 0.17] % of capacity; it had to include zero) |
 
 **Since not all four pass, no difference is presented as curtailment.**
 <!-- results:en:end -->
 
-**Method in five lines.** (1) Hourly satellite irradiance at each plant, corrected under cloud, plus temperature and wind. (2) A physical model turns it into the energy the plant could have injected. (3) The design of each plant (tracker or fixed, tilt, panel capacity) is fitted on unrestricted hours, always from other months. (4) The result is compared with measured generation and with the official registry, with an uncertainty band. (5) Four gates say how far to trust it; if one fails, the difference is called an unexplained gap, not curtailment. Full description in [METHOD.md](METHOD.md).
+**Method in four steps.** (1) We estimate solar irradiance at each plant and hour, from satellite data corrected under cloud. (2) We calculate how much each plant could produce, with a physical model that considers temperature, wind and its design (tracker or fixed, tilt, panel capacity), fitted on unrestricted hours, always from other months. (3) We compare it with what the plant actually injected and with the official registry, with an uncertainty band. (4) We check whether the difference can be trusted, with four validation tests (*gates* in the code and in METHOD.md); if one fails, the difference is called an unexplained gap, not curtailment. Full description in [METHOD.md](METHOD.md).
 
 **Use it.** [Web viewer](web/README.md), [MCP server](mcp/README.md), [catalogue of the grid operator's APIs](docs/API_CATALOGUE.md), and `data/siting.json` for where and when energy costs close to nothing. To rebuild everything, follow the commands above; you need a free API key from the [Coordinador's portal](https://portal.api.coordinador.cl).
 
-**Wind, hills, trees and buildings** were measured at every plant. Wind may explain about 7 of the 377 unexplained GWh and hills 0.2. No correction met the rules set beforehand, so the estimate did not change: [rules and results](docs/SITE_PROTOCOL.md), [web page](https://vertimiento.cl/en/research).
+**Wind, hills, trees and buildings** were measured at every plant. Wind may explain about 7 of the 377 GWh of difference in zero-price hours without a recorded reduction, and hills 0.2. No correction met the rules set beforehand, so the estimate did not change: [rules and results](docs/SITE_PROTOCOL.md), [web page](https://vertimiento.cl/en/research).
 
-**Before April 2025** there is a separate series, January 2024 to March 2025, from another satellite product (NSRDB). It passes the fleet error and the comparison with the registry but fails the control gate, so it can only be used for hours with a registry entry. 2022 and 2023 were calculated too and are not published: physics gives 33 % and 36 % more than the registry, over the 15 % limit. Rules and results: [docs/HISTORY_PROTOCOL.md](docs/HISTORY_PROTOCOL.md).
+**Before April 2025** there is a separate series, January 2024 to March 2025, from another satellite product (NSRDB). It passes the fleet error and the comparison with the registry but fails the control test, so it can only be used for hours with a registry entry. 2022 and 2023 were calculated too and are not published: the estimate gives 33 % and 36 % more than the registry, over the 15 % limit. Rules and results: [docs/HISTORY_PROTOCOL.md](docs/HISTORY_PROTOCOL.md).
 
-**Limitations.** Accuracy per plant is well below fleet accuracy, so read each plant's own error first. The satellite sees more sun than arrives under cloud; one curve for the whole country takes out most of that error, not all, so the viewer shows the error of each zone. Plants with batteries are flagged and left out of gates 3 and 4. In summer there are almost no unrestricted midday hours to check against. A gap at zero price may have causes other than curtailment. The official registry is the day-ahead forecast minus generation, so it inherits that forecast's error.
+**Limitations.** Accuracy per plant is well below fleet accuracy, so read each plant's own error first. The satellite sees more sun than arrives under cloud; one curve for the whole country takes out most of that error, not all, so the viewer shows the error of each zone. Plants with batteries are flagged and left out of tests 3 and 4. In summer there are almost no unrestricted midday hours to check against. A gap at zero price may have causes other than curtailment. The official registry is the day-ahead forecast minus generation, so it inherits that forecast's error.
 
-**Public viewer: <https://vertimiento.cl>.** It shows the figures with their bands and the four gates. This is an independent project, not affiliated with the grid operator, which is invited to review and correct it. The hourly data can be downloaded from [Releases](https://github.com/Schuchhardt/curtailment-cl/releases): the [main series](https://github.com/Schuchhardt/curtailment-cl/releases/tag/v1.0) and, separately, the [historical series](https://github.com/Schuchhardt/curtailment-cl/releases/tag/history-v1.0).
+**Public viewer: <https://vertimiento.cl>.** It shows the figures with their bands and the four tests. This is an independent project, not affiliated with the grid operator, which is invited to review and correct it. The hourly data can be downloaded from [Releases](https://github.com/Schuchhardt/curtailment-cl/releases): the [main series](https://github.com/Schuchhardt/curtailment-cl/releases/tag/v1.0) and, separately, the [historical series](https://github.com/Schuchhardt/curtailment-cl/releases/tag/history-v1.0).
 
 **Correct or contribute.** If you know a plant and see wrong data, [use this form](https://github.com/Schuchhardt/curtailment-cl/issues/new?template=plant-data.yml); no coding needed. For anything else see [CONTRIBUTING.md](CONTRIBUTING.md#contributing).
 
