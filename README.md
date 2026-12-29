@@ -86,7 +86,7 @@ La descarga se guarda en `data/raw/` y se retoma si se corta. Lo más lento es e
 - **Una brecha con precio cero puede tener otras causas:** decisión de la central, límite local de red, pruebas o una falla corta. Las instrucciones de despacho que publica el Coordinador muestran cuándo había una orden de limitar, no siempre por qué.
 - **El registro oficial no es una anotación de órdenes.** Es el pronóstico del día anterior menos la generación, así que hereda el error de ese pronóstico.
 
-**Visor público: <https://vertimiento.cl>.** Muestra las cifras con sus bandas y las cuatro pruebas. Es un proyecto independiente, sin relación con el Coordinador, que está invitado a revisar y corregir. El dataset horario en Parquet todavía no se publica como release.
+**Visor público: <https://vertimiento.cl>.** Muestra las cifras con sus bandas y las cuatro pruebas. Es un proyecto independiente, sin relación con el Coordinador, que está invitado a revisar y corregir. Los datos horarios se descargan en [Releases](https://github.com/Schuchhardt/curtailment-cl/releases): la [serie principal](https://github.com/Schuchhardt/curtailment-cl/releases/tag/v1.0) y, aparte, la [serie histórica](https://github.com/Schuchhardt/curtailment-cl/releases/tag/history-v1.0).
 
 ## Glosario
 
@@ -154,7 +154,7 @@ A single plant does worse: median MAE of 5.9 %. 503 of 723 meet the three limits
 
 **Limitations.** Accuracy per plant is well below fleet accuracy, so read each plant's own error first. The satellite sees more sun than arrives under cloud; one curve for the whole country takes out most of that error, not all, so the viewer shows the error of each zone. Plants with batteries are flagged and left out of gates 3 and 4. In summer there are almost no unrestricted midday hours to check against. A gap at zero price may have causes other than curtailment. The official registry is the day-ahead forecast minus generation, so it inherits that forecast's error.
 
-**Public viewer: <https://vertimiento.cl>.** It shows the figures with their bands and the four gates. This is an independent project, not affiliated with the grid operator, which is invited to review and correct it. The hourly Parquet dataset is not published as a release yet.
+**Public viewer: <https://vertimiento.cl>.** It shows the figures with their bands and the four gates. This is an independent project, not affiliated with the grid operator, which is invited to review and correct it. The hourly data can be downloaded from [Releases](https://github.com/Schuchhardt/curtailment-cl/releases): the [main series](https://github.com/Schuchhardt/curtailment-cl/releases/tag/v1.0) and, separately, the [historical series](https://github.com/Schuchhardt/curtailment-cl/releases/tag/history-v1.0).
 
 **Correct or contribute.** If you know a plant and see wrong data, [use this form](https://github.com/Schuchhardt/curtailment-cl/issues/new?template=plant-data.yml); no coding needed. For anything else see [CONTRIBUTING.md](CONTRIBUTING.md#contributing).
 
