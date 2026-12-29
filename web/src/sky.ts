@@ -1,6 +1,7 @@
 /** Maps: every plant as a dot, by zone, and the satellite view of one plant (Google, only when the reader asks for it). */
 import { chart, type Drawing } from "./chart";
-import { h, num, s, t, type Child } from "./dom";
+import { h, num, s, SERVER, t, type Child } from "./dom";
+import { url } from "./links";
 import { plants, positions, type Plant, type ZoneMap } from "./data";
 
 /** Steps of the official registry over the whole period, GWh. */
@@ -71,14 +72,14 @@ function plantMap(all: Plant[], zones: Record<string, ZoneMap>, names: Record<st
       "Each dot is a plant. Size is its capacity; colour, the energy the official registry recorded as curtailed over the whole period. Each zone has its own scale. Choose a dot to open the plant."),
     height: (w) => (w < NARROW ? 760 : 500), count: rows.length,
     draw: (w, height) => draw(rows, zones, names, w, height),
-    open: (i) => { location.hash = `#/planta/${rows[i].id}`; },
+    open: (i) => { location.href = url("planta", rows[i].id); },
     tip: (i) => ({ head: rows[i].name, rows: [
       { label: t("Comuna", "Commune"), value: rows[i].commune }, { label: t("Capacidad", "Capacity"), value: size(rows[i]) },
       { color: "var(--registry)", label: t("Registro", "Registry"), value: listed(rows[i]) }] }),
     footer: h("ul", { class: "ramp" }, [...STEPS, 0].map((_, i) => h("li", {}, h("i", { style: `background:${shade(i)}` }), label(i))),
       h("li", {}, h("i", { style: "background:var(--muted)" }), t("No figura en el registro", "Not in the registry"))),
     table: { head: [t("Planta", "Plant"), t("Comuna", "Commune"), t("Región", "Region"), t("Capacidad", "Capacity"), t("Registro", "Registry")],
-      rows: rows.map((p) => [h("a", { href: `#/planta/${p.id}` }, p.name), p.commune, p.region, size(p), listed(p)]) },
+      rows: rows.map((p) => [h("a", { href: url("planta", p.id) }, p.name), p.commune, p.region, size(p), listed(p)]) },
   });
 }
 
@@ -95,13 +96,14 @@ export function plantDots(names: Record<string, [string, string, string]>): HTML
       box.replaceChildren(h("p", { class: "empty" }, t("No se pudo cargar el mapa de plantas. ", "The map of plants could not be loaded. "), h("button", { click: fill }, t("Reintentar", "Try again"))));
     }
   };
+  if (SERVER) return box;
   const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); void fill(); } }, { rootMargin: "600px" });
   near.observe(box);
   return box;
 }
 
 /** Public by nature: it travels in the page. It must be restricted to the Maps Embed API and to the domain of the site. */
-const KEY: string | undefined = import.meta.env.GOOGLE_MAPS_API_KEY;
+const KEY: string = __MAPS_KEY__;
 /** Zoom that shows the plant and its surroundings, by capacity. */
 const zoom = (mw: number) => (mw >= 250 ? 13 : mw >= 30 ? 14 : mw >= 5 ? 15 : 16);
 
@@ -112,12 +114,12 @@ export function satellite(p: Plant, [lat, lon]: [number, number], corrected: boo
     t("Abrir en Google Maps", "Open in Google Maps"));
   const show = () => {
     const frame = h("iframe", { title: t(`Vista satelital de ${p.name}`, `Satellite view of ${p.name}`), allowfullscreen: true, referrerpolicy: "strict-origin-when-cross-origin", tabindex: 0,
-      src: `https://www.google.com/maps/embed/v1/place?${new URLSearchParams({ key: KEY!, q: place, zoom: String(zoom(p.mw)), maptype: "satellite", language: t("es", "en") })}` });
+      src: `https://www.google.com/maps/embed/v1/place?${new URLSearchParams({ key: KEY, q: place, zoom: String(zoom(p.mw)), maptype: "satellite", language: t("es", "en") })}` });
     view.replaceChildren(frame);
     frame.focus({ preventScroll: true });
   };
   if (KEY) view.append(h("button", { click: show }, t("Ver desde el satélite", "See it from the satellite")), h("p", { class: "note" }, t("Al abrirla, el navegador se conecta con Google.", "Opening it connects the browser to Google.")));
-  return h("section", { id: "sky" }, h("h2", {}, t("La planta desde el satélite", "The plant from the satellite")), KEY && view,
+  return h("section", { id: "sky" }, h("h2", {}, t("La planta desde el satélite", "The plant from the satellite")), KEY ? view : false,
     h("p", { class: "note" }, corrected ? [t("El catálogo del Coordinador ubica esta planta lejos de sus paneles. Aquí se usa la posición de ", "The grid operator's catalogue places this plant elsewhere, away from its panels. The position used here comes from "),
       h("a", { href: "https://www.openstreetmap.org/copyright" }, "OpenStreetMap"), t(", revisada con imágenes satelitales. ", ", checked against satellite images. ")] : t("Ubicación según el catálogo del Coordinador: puede marcar un acceso o un punto cercano a los paneles, y la foto puede ser anterior a la planta. ",
       "Position from the grid operator's catalogue: it may mark an entrance or a point near the panels, and the picture may be older than the plant. "), link, "."));
