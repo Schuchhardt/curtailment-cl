@@ -60,12 +60,17 @@ def clear_sky_ghi(d):
     return out
 
 
+def clear_hours(d):
+    """Daylight hours with a sky close to the clear one, in plants that were working."""
+    x = d[(d.zenith < 80) & ~d.status.isin(["night", "outage", "reduced"])].copy()
+    x["kc"] = x.ghi / clear_sky_ghi(x)
+    return x[x.kc.between(0.9, 1.15)]
+
+
 def gate2(d):
     """Clear hours: do the physical and the empirical estimators agree? The empirical one is an upper envelope (95 % quantile) of real
     output, so it is compared with the same envelope of the physical estimate. `against_central_estimate` is the version 1 test."""
-    x = d[(d.zenith < 80) & ~d.status.isin(["night", "outage", "reduced"])].copy()
-    x["kc"] = x.ghi / clear_sky_ghi(x)
-    x = x[x.kc.between(0.9, 1.15)]
+    x = clear_hours(d)
     s = x[["envelope_mwh", "model_envelope_mwh", "available_mwh", "cap"]].groupby(x.time_utc).sum()
     fleet = score((s.envelope_mwh - s.model_envelope_mwh) / s.cap * 100)
     return {"plant_hours": score((x.envelope_mwh - x.model_envelope_mwh) / x.cap * 100), "fleet": fleet,
@@ -85,6 +90,27 @@ def gate3(d):
             "months_outside_tolerance": int(((t.physical_gwh / t.registry_gwh - 1).abs() > GATE3_TOLERANCE).sum()),
             "monthly_correlation": round(float(t.corr().iloc[0, 1]), 3),
             "plants": int(x.plant_id.nunique()), "tolerance": GATE3_TOLERANCE, "pass": bool(abs(r - 1) <= GATE3_TOLERANCE)}
+
+
+def gap_hours(d):
+    """Hours that gate 4 compares, with the gap in % of capacity."""
+    x = d[d.comparable & d.status.isin(["zero_price", "unrestricted"]) & (d.available_mwh > 0.15 * d.cap)].copy()
+    x["y"], x["month"] = (x.available_mwh - x.injected_mwh) / x.cap * 100, x.date.str[:7]
+    return x
+
+
+def groups(x):
+    """The plants in the registry, the control plants, and the half of these (odd plant id) that took no part in the cloud curve."""
+    return (("curtailable", x.in_registry), ("placebo", ~x.in_registry), ("placebo_held_out", ~x.in_registry & (x.plant_id % 2 == 1)))
+
+
+def matched_hours(x, high=30, cell=("plant_id", "month", "hour")):
+    """How much matched_gap has to go on: cells with both kinds of hours, and the hours in them."""
+    cell = list(cell)
+    a = x[x.status == "zero_price"].groupby(cell).size()
+    b = x[(x.status == "unrestricted") & (x.price_usd_mwh > high)].groupby(cell).size()
+    j = pd.concat([a.rename("a"), b.rename("b")], axis=1, join="inner")
+    return {"cells": len(j), "zero_price_hours": int(j.a.sum()), "high_price_hours": int(j.b.sum())}
 
 
 def matched_gap(x, high=30, cell=("plant_id", "month", "hour")):
@@ -126,12 +152,11 @@ def gate4(d, n=200):
     """Is the unregistered gap a model artefact? Small distributed plants (PMGD) face the same sun and the same model but
     receive no curtailment orders: they are the placebo. A real effect shows in the curtailable plants only. The placebo has to
     hold twice: on all of them, and on the half (odd plant id) that took no part in learning the cloud curve."""
-    x = d[d.comparable & d.status.isin(["zero_price", "unrestricted"]) & (d.available_mwh > 0.15 * d.cap)].copy()
-    x["y"], x["month"] = (x.available_mwh - x.injected_mwh) / x.cap * 100, x.date.str[:7]
+    x = gap_hours(d)
     slim = x[["plant_id", "date", "month", "hour", "status", "price_usd_mwh", "y"]].assign(
         sky=(x.ghi / clear_sky_ghi(x)).clip(0, 1.2).round(1))
     out = {}
-    for name, sel in (("curtailable", x.in_registry), ("placebo", ~x.in_registry), ("placebo_held_out", ~x.in_registry & (x.plant_id % 2 == 1))):
+    for name, sel in groups(x):
         s = slim[sel]
         out[name] = {"gap_pct_capacity": round(matched_gap(s), 2), "interval_90": matched_gap_interval(s, n),
                      "interval_90_weekly_blocks": matched_gap_interval(s, n, block=7),   # reported, not used to pass

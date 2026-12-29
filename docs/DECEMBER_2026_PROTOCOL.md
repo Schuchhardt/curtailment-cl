@@ -25,6 +25,22 @@ joined the two protocols: C's blocks, M's bias conditions and M's reserved contr
 6. **The wording follows the whole period** (METHOD.md). The gates are also run on April 2025 to December 2026. April 2025 is outside the limit
    of gate 1, so a good December does not turn the gap into curtailment. It says that version 4 holds on a month nobody had seen.
 
+## What one month can say (measured on 29 December 2026, before the test)
+
+The gates were made for the whole period. The same code was run on each of the 20 months of release v1.0, all of them already seen, one
+at a time (`tools/gates_by_month.py`):
+
+| Gate | Months that pass alone | Why the others do not |
+|---|---|---|
+| 1 | 19 of 20 | April 2025 |
+| 2 | 15 of 20 | Bias of −4.1 to −6.1 from October 2025 to January 2026, and in November 2026 |
+| 3 | 13 of 20 | METHOD.md already says that single months can be outside |
+| 4 | 3 of 20 | In most, price explains less than sky and sun do; in some, the control plants do not include zero |
+| All four | 2 of 20 | June and July 2025 |
+
+December 2025 passes 1 and 3 and fails 2 and 4. **So version 4 is expected to fail gates 2 and 4 in December 2026 too, and that would not show that it
+got worse.** Gate 1 is the one that tells something new about the model in a single month. Rule 4 stays as written; these figures have to be shown next to the result.
+
 ## What is reported and does not decide
 
 7. **Each zone, on its own** (M). A zone that fails is shown as failing, and one where the four gates pass says so with its name.
@@ -43,5 +59,13 @@ joined the two protocols: C's blocks, M's bias conditions and M's reserved contr
       the average plant;
     - no use of price, date or registry in a correction;
     - tested once, on months not yet published when the change is frozen.
+
+## How it is run
+
+`curtailment gates` runs it (`curtailment_cl/december.py`) when December 2026 is the last month of the dataset, and writes `december.json`. A later build
+calibrates December with January too, so it does not run it again. If a day of the month lacks generation, prices, registry or an estimate, the
+gates are not computed and the notes of the release say so; the test is then run by hand with `--to 2026-12` once the data are complete.
+Blocks use the coordinates of `plants.parquet`, with three decimals. That gives the 345 and 378 plants of C, and the seven positions
+corrected on 28 December stay in their block.
 
 The monthly release runs on day 20 and builds the dataset with the new month. That first run is this test, whether or not anyone is watching.
