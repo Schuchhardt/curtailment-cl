@@ -44,3 +44,13 @@ same is required among the plants they touch, and nothing may get worse for the 
 
 A candidate that fails is written down with its numbers. No limit, gate or hour class changes. The registry enters no estimate. Whatever is chosen is called a
 candidate, not version 5, until December 2026 has been run.
+
+## Added on 29 December, after the first wind measurement
+
+- **Gusts.** The first measurement, with NASA POWER, showed no difference between trackers and fixed arrays. That source has no gusts, so hourly gusts from ERA5
+  (0.25°, read from the open Open-Meteo archive) were added and the same comparison was repeated.
+- **A pattern seen after splitting by zone, not predicted.** With gusts, development trackers of the whole country show nothing, but the 17 of Norte Grande lose 4.7 % of capacity
+  [2.1 to 8.7] at gusts of 10 to 12.5 m/s and 7.7 % [3.9 to 12.6] above, on 28 and 7 days. A split made after seeing the pooled result proves nothing by itself.
+- **Confirmation, fixed before looking.** Trackers of Norte Grande in *test* blocks, whose response to wind has not been looked at, all published months. Confirmed if the loss
+  at gusts above 10 m/s, against hours of the same plant, month and hour of day with gusts under 8 m/s, is above zero with its 90 % band (days resampled). Norte Chico, Centro and Sur are reported next to it.
+- If confirmed, it is used only to say how much of the gap wind may explain. A correction for one zone was not among the candidates, so it is not one.
