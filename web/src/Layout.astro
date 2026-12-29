@@ -61,7 +61,7 @@ const json = (x: object) => JSON.stringify(x).replace(/</g, "\\u003c");
       <footer class="foot"><div>
         <nav aria-label={t("Más páginas", "More pages")}>{PLAIN.map((k) => <a href={url(k, undefined, lang)} aria-current={k === view && !missing ? "page" : undefined}>{label(k, lang)}</a>)}</nav>
         <p>{t("Proyecto independiente y de código abierto. No tiene relación con el Coordinador Eléctrico Nacional.", "Independent, open-source project. Not affiliated with the Coordinador Eléctrico Nacional.")}</p>
-        <p><a href="https://github.com/Schuchhardt/curtailment-cl">{t("Código y método en GitHub", "Code and method on GitHub")}</a>{t(". Datos: Coordinador, Open-Meteo, NSRDB y NASA POWER.", ". Data: Coordinador, Open-Meteo, NSRDB and NASA POWER.")}</p>
+        <p><a href="https://github.com/Schuchhardt/curtailment-cl">{t("Código y método en GitHub", "Code and method on GitHub")}</a>{t(". Datos: Coordinador, Open-Meteo, NSRDB, NASA POWER, Copernicus y OpenStreetMap.", ". Data: Coordinador, Open-Meteo, NSRDB, NASA POWER, Copernicus and OpenStreetMap.")}</p>
       </div></footer>
     </div>
   </body>

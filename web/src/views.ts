@@ -5,9 +5,10 @@ import type { Key } from "./links";
 import { methodView } from "./method";
 import { overviewView } from "./overview";
 import { plantView } from "./plant";
+import { researchView } from "./research";
 import { sitingView } from "./siting";
 
-const VIEWS: Partial<Record<Key, (arg?: string) => Promise<Child[]>>> = { "": overviewView, planta: plantView, emplazamiento: sitingView, metodo: methodView };
+const VIEWS: Partial<Record<Key, (arg?: string) => Promise<Child[]>>> = { "": overviewView, planta: plantView, emplazamiento: sitingView, metodo: methodView, investigacion: researchView };
 
 /** Opens or folds every technical detail of the page. It sits under the title, only where there is something to open. */
 function depthButton() {

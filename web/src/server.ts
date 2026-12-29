@@ -12,13 +12,14 @@ export interface Page { key: Key; arg?: string; lang: Lang }
 export interface Meta { title: string; description: string; data: object[] }
 
 export async function pages(): Promise<Page[]> {
-  const args: Record<Key, string[]> = { "": [], metodo: [], planta: (await plants()).map((p) => String(p.id)), emplazamiento: (await siting()).map((b) => slug(b.id)),
+  const args: Record<Key, string[]> = { "": [], metodo: [], investigacion: [], planta: (await plants()).map((p) => String(p.id)), emplazamiento: (await siting()).map((b) => slug(b.id)),
     regiones: (await regions()).map((r) => r.slug), preguntas: [], datos: [] };
   return KEYS.flatMap((key) => (["es", "en"] as const).flatMap((lang) => [{ key, lang }, ...args[key].map((arg) => ({ key, lang, arg }))]));
 }
 
 const LABEL: Record<Key, () => string> = {
   "": () => t("Resumen", "Overview"), planta: () => t("Plantas", "Plants"), emplazamiento: () => t("Dónde y cuándo", "Where and when"), metodo: () => t("Método", "Method"),
+  investigacion: () => t("Investigación", "Research"),
   regiones: () => t("Regiones", "Regions"), preguntas: () => t("Preguntas frecuentes", "Frequently asked questions"), datos: () => t("Datos abiertos", "Open data"),
 };
 export const label = (key: Key, lang: Lang) => { setLang(lang); return LABEL[key](); };
@@ -88,6 +89,8 @@ async function meta({ key, arg }: Page): Promise<Meta> {
     description: t("Costo marginal real por barra y por hora del sistema eléctrico chileno, para elegir dónde y cuándo consumir: baterías, hidrógeno, bombeo o cómputo.", "Real marginal cost by busbar and hour of the Chilean grid, to choose where and when to consume: batteries, hydrogen, pumping or computing."), data: [] };
   if (key === "metodo") return { title: t("Método: cómo se estima la energía solar disponible", "Method: how available solar energy is estimated"),
     description: t("Física, datos satelitales y cuatro pruebas con límites fijos para estimar, hora a hora, la energía que las plantas solares de Chile pudieron entregar.", "Physics, satellite data and four gates with fixed limits to estimate, hour by hour, the energy the solar plants of Chile could have delivered."), data: [] };
+  if (key === "investigacion") return { title: t("Viento, cerros y árboles: qué explican de la energía solar que falta", "Wind, hills and trees: what they explain of the missing solar energy"),
+    description: t("Medimos cuánto sol tapan los cerros, los árboles y las construcciones junto a cada planta solar de Chile, y cuánto cuesta el viento. Con los estudios que revisamos.", "We measured how much sun hills, trees and buildings hide at every solar plant of Chile, and what wind costs. With the studies we reviewed."), data: [] };
   const description = t("Estimación independiente, hora a hora, de la energía solar disponible en Chile, comparada con el registro oficial de reducciones.", "Independent, hour-by-hour estimate of the solar energy available in Chile, compared with the official curtailment registry.");
   return { title: t("¿Cuánta energía solar pudo entregar Chile?", "How much solar energy could Chile have delivered?"), description,
     data: [{ "@type": "WebSite", "@id": `${SITE}/#site`, name: "curtailment-cl", alternateName: "vertimiento.cl", url: SITE, inLanguage: ["es", "en"], publisher: { "@id": OWNER["@id"] } }, wholeSet(o)] };
@@ -155,7 +158,7 @@ ${t("Al usar estas cifras:", "When using these figures:")}
 
 ## ${t("Páginas principales", "Main pages")}
 
-${await lines(["", "preguntas", "metodo", "datos", "regiones", "planta", "emplazamiento"])}
+${await lines(["", "preguntas", "metodo", "investigacion", "datos", "regiones", "planta", "emplazamiento"])}
 
 ## ${t("Regiones", "Regions")}
 
@@ -174,6 +177,6 @@ ${(await Promise.all((await regions()).map((r) => item("regiones", r.slug, r.nam
 });
 export const llmsFull = (lang: Lang) => alone(lang, async () => {
   const parts: string[] = [];
-  for (const key of ["", "preguntas", "metodo", "datos", "regiones", "emplazamiento", "planta"] as Key[]) parts.push(await asMarkdown({ key, lang }));
+  for (const key of ["", "preguntas", "metodo", "investigacion", "datos", "regiones", "emplazamiento", "planta"] as Key[]) parts.push(await asMarkdown({ key, lang }));
   return parts.join("\n---\n\n");
 });

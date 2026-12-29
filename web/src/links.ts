@@ -1,15 +1,16 @@
 /** Address of every page, in both languages. Spanish lives at the root and English under /en. */
 import { getLang, type Lang } from "./dom";
 
-export type Key = "" | "planta" | "emplazamiento" | "metodo" | "regiones" | "preguntas" | "datos";
+export type Key = "" | "planta" | "emplazamiento" | "metodo" | "investigacion" | "regiones" | "preguntas" | "datos";
 const PATHS: Record<Key, Record<Lang, string>> = {
   "": { es: "", en: "" }, planta: { es: "planta", en: "plants" },
   emplazamiento: { es: "emplazamiento", en: "where-and-when" }, metodo: { es: "metodo", en: "method" },
+  investigacion: { es: "investigacion", en: "research" },
   regiones: { es: "regiones", en: "regions" }, preguntas: { es: "preguntas", en: "questions" }, datos: { es: "datos", en: "open-data" },
 };
 export const KEYS = Object.keys(PATHS) as Key[];
 /** Pages with controls, in the menu. The others are plain text, linked from the foot of the page. */
-export const LIVE = KEYS.slice(0, 4), PLAIN = KEYS.slice(4);
+export const LIVE = KEYS.slice(0, 5), PLAIN = KEYS.slice(5);
 /** The path without its first slash. */
 export const path = (key: Key, arg?: string | number, lang: Lang = getLang()) => [lang === "en" && "en", PATHS[key][lang], arg].filter(Boolean).join("/");
 export const url = (key: Key, arg?: string | number, lang?: Lang) => `/${path(key, arg, lang)}`;

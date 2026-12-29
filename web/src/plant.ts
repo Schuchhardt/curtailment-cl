@@ -5,7 +5,8 @@ import { busbar, dayName, h, monthName, num, range, s, SERVER, t, type Child } f
 import { slug, url } from "./links";
 import { finder } from "./finder";
 import { satellite } from "./sky";
-import { hourly, overview, plantMonths, plants, positions, STATUS, WHY, type Band, type Hourly, type Plant, type PlantMonth } from "./data";
+import { around } from "./around";
+import { hourly, overview, plantMonths, plants, positions, surroundings, STATUS, WHY, type Band, type Hourly, type Plant, type PlantMonth } from "./data";
 
 const fold = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const SHOWN = 50;   // rows of the search list; typing narrows it
@@ -217,7 +218,7 @@ export async function plantView(id?: string): Promise<Child[]> {
   const p = id ? all.find((x) => x.id === +id) : (usable.length ? usable : all).reduce((a, b) => (b.registry > a.registry ? b : a));
   if (!p) return [h("h1", {}, t("Planta no encontrada", "Plant not found")), h("p", {}, h("a", { href: url("planta") }, t("Volver al explorador", "Back to the explorer")))];
   // The satellite view is an extra: without its file the page still works
-  const [months, zones] = await Promise.all([plantMonths(p.id), positions().catch(() => ({}))]), keys = Object.keys(months);
+  const [months, zones, sites] = await Promise.all([plantMonths(p.id), positions().catch(() => ({})), surroundings().catch(() => null)]), keys = Object.keys(months);
   const first = `${keys[0]}-01`, lastDay = (m: string) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();
   const last = `${keys.at(-1)}-${lastDay(keys.at(-1)!)}`;
   const zone = Object.values(zones).find((z) => z.plants[p.id]), spot = zone?.plants[p.id];
@@ -278,6 +279,7 @@ export async function plantView(id?: string): Promise<Child[]> {
     head,
     slot,
     spot && satellite(p, spot, zone!.corrected.includes(p.id)),
+    spot && sites?.[p.id] && around(sites[p.id], spot[0]),
     deep(t("error de la estimación en esta planta y tabla mes a mes", "estimation error at this plant and month-by-month table"),
       score(p, o.limits),
       monthsTable(p, months, (m) => { show(`${m}-01`); date.focus(); slot.scrollIntoView({ block: "start" }); })),

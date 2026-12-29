@@ -11,7 +11,7 @@ const all = new Set(files.map(address)), titles = new Map(), texts = new Map();
 const json = (f) => JSON.parse(readFileSync(new URL(`../public/data/${f}`, import.meta.url), "utf8"));
 const plants = new Map(json("plants.json").map((p) => [String(p.id), p]));
 const regions = new Set([...plants.values()].map((p) => p.region)).size;
-assert.equal(files.length, 2 * (7 + plants.size + json("siting.json").length + regions));
+assert.equal(files.length, 2 * (8 + plants.size + json("siting.json").length + regions));
 
 for (const f of files) {
   const { document } = parseHTML(readFileSync(dist + f, "utf8")), here = address(f), get = (q, a) => document.querySelector(q)?.getAttribute(a);

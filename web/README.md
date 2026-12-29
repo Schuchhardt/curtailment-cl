@@ -33,6 +33,8 @@ npm test -- /tmp/shots                      # HTML of every page, then a browser
 - Maps (`src/sky.ts`): `public/positions.json` holds positions and zone outlines. It is versioned, apart from the export; rewrite it with
   `uv run --with shapely tools/plant_positions.py` when plants are added or `overrides.json` moves one (it reads the plants of `web/data.tar.gz`, so run `npm run pack` first).
 - Section “before April 2025” (`src/history.ts`): `public/history.json`, versioned apart from the export. Rewrite it with `uv run python -m curtailment_cl.history publish`.
+- Wind, hills, trees and buildings (`src/research.ts`, `src/around.ts`): `public/research.json` and `public/surroundings.json`, versioned apart from the export and
+  written by `tools/site/results.py`. The published estimate does not use them.
 - Satellite view of a plant: set `GOOGLE_MAPS_API_KEY` in `.env.local` at the root of the repository (outside git) or, in Vercel, as an environment
   variable of the project. `astro.config.mjs` lets only this one reach the page. The key is visible in the page: restrict it to the Maps Embed API and to the site's domain. Google is contacted
   only when the reader opens the view. Without a key the page shows only a link to Google Maps.

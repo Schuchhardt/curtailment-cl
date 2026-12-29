@@ -34,7 +34,7 @@ const url = `http://localhost:${server.port}/`;
 const browser = await playwright.chromium.launch();
 const fmt = (v, k) => new Intl.NumberFormat("es-CL", { minimumFractionDigits: k, maximumFractionDigits: k, useGrouping: "always" }).format(v).replace("-", "−");
 const problems = [];
-const pages = { resumen: "", planta: "planta", dia: `planta/${ref.id}?dia=${ref.date}`, emplazamiento: "emplazamiento", metodo: "metodo" };
+const pages = { resumen: "", planta: "planta", dia: `planta/${ref.id}?dia=${ref.date}`, emplazamiento: "emplazamiento", metodo: "metodo", investigacion: "investigacion" };
 
 for (const [size, viewport] of Object.entries({ phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 900 } }))
   for (const colorScheme of ["light", "dark"]) {
@@ -82,6 +82,20 @@ const values = await page.locator(".figure .value").allTextContents();
 assert.equal(values[0], `${fmt(ref.registry, 0)} GWh`);
 assert.equal(values[1], `${fmt(ref.gap, 0)} GWh`);
 assert.equal(values[2], `${fmt(ref.zero, 0)} GWh`);
+
+// The study of wind and surroundings: its figures are those of its own file, and each plant shows its horizon
+const study = await (await fetch(`${url}research.json`)).json(), sites = await (await fetch(`${url}surroundings.json`)).json();
+await page.goto(`${url}investigacion`);
+await page.waitForSelector("main[data-ready]");
+const told = await page.locator("main").textContent();
+assert(told.includes(`unos ${fmt(study.wind.gap.explained_gwh, 0)} (`) && told.includes(fmt(study.candidates.L.plant.mae, 2)));
+assert.equal(await page.locator("main svg.plot").count(), 2);
+const [siteId, site] = Object.entries(sites).find(([id, x]) => ref.by_plant[id] && x.hl >= 0.1) ?? [];
+if (siteId && (await (await fetch(`${url}positions.json`)).text()).includes(`"${siteId}"`)) {
+  await page.goto(`${url}planta/${siteId}`);
+  await page.waitForSelector("main[data-ready]");
+  assert((await page.locator("#around").textContent()).includes(`los cerros le quitan ${fmt(site.hl, 1)} %`));
+}
 
 // Hour table and tooltip, reached with the keyboard alone
 await page.goto(`${url}#/planta/${ref.id}/${ref.date}`);      // an address of the first version of the site still arrives

@@ -1,6 +1,6 @@
 /** What each page says in plain sentences, with its figures taken from the data. The server shows it at the end of the page, and
  * writes it as Markdown for assistants and search engines. Rule of the project: until the four gates pass, a difference is a gap, not curtailment. */
-import { historyData, overview, plantMonths, plants, positions, siting, STATUS, WHY, type Overview, type Plant } from "./data";
+import { historyData, overview, plantMonths, plants, positions, research, siting, STATUS, WHY, type Overview, type Plant } from "./data";
 import { busbar, gwh, monthName, num, pct, range, t } from "./dom";
 import { slug, url, type Key } from "./links";
 import { fromNode, mdTable } from "./markdown";
@@ -251,6 +251,22 @@ async function dataPage() {
     t(`curtailment-cl, estimación horaria independiente de la energía solar disponible en Chile, ${site}, licencia CC BY 4.0. Cite también las fuentes originales: ${OPERATOR}, Open-Meteo, NSRDB (NREL) y NASA POWER.`, `curtailment-cl, independent hourly estimate of available solar energy in Chile, ${site}, CC BY 4.0 licence. Cite the original sources too: ${OPERATOR}, Open-Meteo, NSRDB (NREL) and NASA POWER.`),
     caveat(o));
 }
+/** The study of docs/INVESTIGACION.md, with the figures of research.json. */
+async function study() {
+  const x = await research(), G = x.wind.gap, S = x.surroundings, base = x.candidates.base.plant.mae, best = x.candidates.L.plant.mae, g = x.wind.confirmation.norte_grande.tracker.at(-1)!;
+  return join(t("## Respuestas rápidas", "## Quick answers"),
+    t("### ¿El viento, los cerros o los árboles explican la energía solar que falta?", "### Do wind, hills or trees explain the missing solar energy?"),
+    t(`Muy poco. De los ${num(x.gap.gwh)} GWh de brecha a precio cero sin registro, el viento explicaría unos ${num(G.explained_gwh)} GWh (${range(num(G.band_gwh[0]), num(G.band_gwh[1]))}) y los cerros ${num(x.hills.gap.explained_gwh, 1)} GWh.`,
+      `Very little. Of the ${num(x.gap.gwh)} GWh gap at zero price without a registry entry, wind would explain about ${num(G.explained_gwh)} GWh (${range(num(G.band_gwh[0]), num(G.band_gwh[1]))}) and hills ${num(x.hills.gap.explained_gwh, 1)} GWh.`),
+    g.loss != null && g.band && join(t("### ¿Cuánto pierde una planta solar con viento fuerte?", "### How much does a solar plant lose in strong wind?"),
+      t(`En el Norte Grande, las plantas con seguidor pierden ${num(g.loss, 1)} % de su capacidad (${range(num(g.band[0], 1), num(g.band[1], 1))}) con ráfagas sobre ${g.from_kmh} km/h. No es seguro que la causa sea el seguidor. En el Centro y el Sur no se ve pérdida.`,
+        `In the far north, plants with trackers lose ${num(g.loss, 1)} % of capacity (${range(num(g.band[0], 1), num(g.band[1], 1))}) at gusts above ${g.from_kmh} km/h. It is not certain that the tracker is the cause. In the centre and the south no loss is seen.`)),
+    t("### ¿Cuánta sombra dan los árboles y las construcciones?", "### How much shade do trees and buildings cast?"),
+    t(`Poca: a ${S.near_over_1pct} de ${S.plants} plantas les quitan más de 1 % de la energía del año, con un máximo de ${num(S.max_near, 1)} %.`, `Little: at ${S.near_over_1pct} of ${S.plants} plants they take more than 1 % of the year's energy, at most ${num(S.max_near, 1)} %.`),
+    t("### ¿Cambió la estimación publicada?", "### Did the published estimate change?"),
+    t(`No. Se probaron cuatro correcciones con reglas escritas de antemano y ninguna las cumplió. La mejor baja el error de una planta promedio de ${num(base, 2)} a ${num(best, 2)} % de la capacidad.`, `No. Four corrections were tried under rules written in advance, and none met them. The best lowers the error of an average plant from ${num(base, 2)} to ${num(best, 2)} % of capacity.`),
+    t(`El [informe completo](${REPO}/blob/main/docs/INVESTIGACION.md) está en GitHub.`, `The [full report](${REPO}/blob/main/docs/INVESTIGACION.md), in Spanish, is on GitHub.`));
+}
 async function method() {
   const prose = (await methodView()).find((e) => (e as Element).classList?.contains("prose")) as Element;
   return fromNode(prose);
@@ -271,6 +287,7 @@ async function raw(key: Key, arg: string | undefined, whole: boolean): Promise<s
   if (key === "regiones") return arg ? region(arg) : regionIndex();
   if (key === "preguntas") return faq();
   if (key === "datos") return dataPage();
+  if (key === "investigacion") return study();
   return whole ? method() : "";
 }
 /** `whole`: for the Markdown version, with what the page shows as charts and tables. */

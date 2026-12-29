@@ -29,6 +29,8 @@ Una central suelta se equivoca más: MAE mediano de 5,9 %. 503 de 723 cumplen lo
 
 **Antes de abril de 2025** hay una serie aparte, de enero de 2024 a marzo de 2025, con otro producto satelital (NSRDB). Pasa el error de flota y el contraste con el registro, pero falla la prueba de control, así que solo sirve para las horas con registro. 2022 y 2023 también se calcularon y no se publican: la física da 33 % y 36 % más que el registro, sobre el límite de 15 %. Reglas y resultados: [docs/HISTORY_PROTOCOL.md](docs/HISTORY_PROTOCOL.md).
 
+**¿Y si fue el viento, un cerro o un árbol?** Lo medimos en cada planta. El viento explicaría unos 7 de los 377 GWh sin explicar y los cerros 0,2. Ninguna corrección cumplió las reglas fijadas antes, así que la estimación no cambió. Informe completo, con los estudios que revisamos: [docs/INVESTIGACION.md](docs/INVESTIGACION.md).
+
 ## El método en cinco líneas
 
 1. Irradiancia satelital horaria en cada central, corregida bajo las nubes, más temperatura y viento.
@@ -149,6 +151,8 @@ A single plant does worse: median MAE of 5.9 %. 503 of 723 meet the three limits
 **Method in five lines.** (1) Hourly satellite irradiance at each plant, corrected under cloud, plus temperature and wind. (2) A physical model turns it into the energy the plant could have injected. (3) The design of each plant (tracker or fixed, tilt, panel capacity) is fitted on unrestricted hours, always from other months. (4) The result is compared with measured generation and with the official registry, with an uncertainty band. (5) Four gates say how far to trust it; if one fails, the difference is called an unexplained gap, not curtailment. Full description in [METHOD.md](METHOD.md).
 
 **Use it.** [Web viewer](web/README.md), [MCP server](mcp/README.md), [catalogue of the grid operator's APIs](docs/API_CATALOGUE.md), and `data/siting.json` for where and when energy costs close to nothing. To rebuild everything, follow the commands above; you need a free API key from the [Coordinador's portal](https://portal.api.coordinador.cl).
+
+**Wind, hills, trees and buildings** were measured at every plant. Wind may explain about 7 of the 377 unexplained GWh and hills 0.2. No correction met the rules set beforehand, so the estimate did not change: [rules and results](docs/SITE_PROTOCOL.md), [web page](https://vertimiento.cl/en/research).
 
 **Before April 2025** there is a separate series, January 2024 to March 2025, from another satellite product (NSRDB). It passes the fleet error and the comparison with the registry but fails the control gate, so it can only be used for hours with a registry entry. 2022 and 2023 were calculated too and are not published: physics gives 33 % and 36 % more than the registry, over the 15 % limit. Rules and results: [docs/HISTORY_PROTOCOL.md](docs/HISTORY_PROTOCOL.md).
 
