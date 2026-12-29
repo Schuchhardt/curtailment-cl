@@ -54,3 +54,16 @@ candidate, not version 5, until December 2026 has been run.
 - **Confirmation, fixed before looking.** Trackers of Norte Grande in *test* blocks, whose response to wind has not been looked at, all published months. Confirmed if the loss
   at gusts above 10 m/s, against hours of the same plant, month and hour of day with gusts under 8 m/s, is above zero with its 90 % band (days resampled). Norte Chico, Centro and Sur are reported next to it.
 - If confirmed, it is used only to say how much of the gap wind may explain. A correction for one zone was not among the candidates, so it is not one.
+
+## Added on 29 December, after the first three candidates
+
+On 176 development plants **H, O and H+O all fail the rule**. H lowers the error (average plant 6.161 to 6.108 %, fleet 3.242 to 3.231 %) and the bias, but the bias at midday grows from
+1.923 to 1.955 % and from 2.424 to 2.446 %. O changes nothing overall and is worse among the plants with most trees. W had no basis for the whole country and was not built.
+
+Midday changes because the plant is calibrated again: once the hidden hours stop pulling the fit down, the fit rises everywhere. One more candidate follows from that, and is
+declared here before running it:
+
+- **L**: the plant is calibrated exactly as in version 4. Only then is direct light taken out of the ten-minute steps when the sun is under the terrain. No other hour can change.
+
+Same rule, same plants. It was designed after seeing H fail, on the same development data, so passing here is weaker evidence than a first attempt. If it passes, it runs
+once on the test blocks from April to November 2026. If it fails there, the matter ends. If it passes, it goes to December 2026 next to version 4, which stays published.
