@@ -20,7 +20,7 @@ export function gateBanner(o: Overview): HTMLElement {
           "With all four passed, the gap can be read as an estimate of curtailment, always with its band.")
       : t("Mientras falte alguna, estas cifras son una brecha de medición sin explicar, no una estimación de vertimiento.",
           "Until all pass, these figures are an unexplained measurement gap, not an estimate of curtailment."),
-    " ", h("a", { href: "#/", click: (e: Event) => { e.preventDefault(); document.getElementById("gates")?.scrollIntoView(); } }, t("Ver las cuatro pruebas", "See the four gates")));
+    " ", h("a", { href: "#gates" }, t("Ver las cuatro pruebas", "See the four gates")));
 }
 
 function figure(label: Child, value: string, unit: string, band: string | null, detail: Child) {
@@ -151,13 +151,14 @@ function dome(o: Overview): HTMLElement {
   const box = h("div", {}), out = h("output", { for: "month" });
   let stage: Stage | null = null, frame = 0, timer = 0;
   const stop = () => {
-    cancelAnimationFrame(frame); clearInterval(timer); timer = 0;
+    if (frame) cancelAnimationFrame(frame);
+    clearInterval(timer); timer = 0;
     stage?.upTo(null);
     tour.textContent = t("Recorrer los meses", "Go through the months");
   };
   const show = (i: number) => {
     box.replaceChildren(dayDome(o, months[i], top, (x) => { stage = x; x.upTo(null); }));
-    slider.value = String(i); out.value = monthName(months[i]); slider.setAttribute("aria-valuetext", monthName(months[i]));
+    slider.value = String(i); out.textContent = monthName(months[i]); slider.setAttribute("aria-valuetext", monthName(months[i]));
   };
   const slider = h("input", { id: "month", type: "range", min: 0, max: months.length - 1, step: 1, value: months.length - 1, input: () => { stop(); show(+slider.value); } });
   /** One day in four seconds, then the finished picture. */

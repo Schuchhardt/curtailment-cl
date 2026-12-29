@@ -1,7 +1,7 @@
 /** Two depths of reading: the simple layer is always on screen, the technical one unfolds under each picture. Also motion on entry. */
-import { h, t, type Child } from "./dom";
+import { h, SERVER, t, type Child } from "./dom";
 
-let technical = localStorage.getItem("detail") === "1";
+let technical = !SERVER && localStorage.getItem("detail") === "1";
 export const isTechnical = () => technical;
 let listener: (() => void) | null = null;
 /** Called when the depth changes. One at a time: the view on screen. */
@@ -16,7 +16,7 @@ export function setTechnical(v: boolean) {
 export const deep = (label: string, ...children: Child[]) =>
   h("details", { class: "deep", open: technical }, h("summary", {}, h("b", {}, t("Detalle técnico", "Technical detail")), h("span", {}, label)), h("div", { class: "deep-body" }, children));
 
-export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const calm = () => SERVER || matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** Adds `seen` the first time the element enters the screen; `live` while it stays there. */
 export function onView<T extends Element>(el: T): T {
   if (calm()) { el.classList.add("seen"); return el; }

@@ -30,7 +30,7 @@ packages = ["curtailment_cl"]
 
 [tool.ruff]
 line-length = 120
-extend-exclude = ["tools/history"]   # kept as they ran
+extend-exclude = ["tools/history", "tools/site"]   # kept as they ran
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

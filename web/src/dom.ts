@@ -26,12 +26,12 @@ export const s = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Attrs = {
   build(document.createElementNS("http://www.w3.org/2000/svg", tag), attrs, children);
 
 export type Lang = "es" | "en";
-let lang: Lang = localStorage.getItem("lang") === "en" ? "en" : "es";
+/** True while the page is being written on the server: nothing to click, measure or animate. */
+export const SERVER = import.meta.env.SSR;
+let lang: Lang = !SERVER && document.documentElement.lang === "en" ? "en" : "es";
 export const getLang = () => lang;
-export function setLang(l: Lang) {
-  lang = l;
-  localStorage.setItem("lang", l);
-}
+/** For the server. In the browser the address decides. */
+export const setLang = (l: Lang) => { lang = l; };
 /** Both languages stand side by side at the place of use. */
 export const t = (es: string, en: string) => (lang === "es" ? es : en);
 

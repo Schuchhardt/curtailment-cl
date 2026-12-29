@@ -45,7 +45,7 @@ export interface History {
   years: { from: string; to: string; mae: number; bias: number; registry_gwh: number; physical_gwh: number; ratio: number; joined: boolean; passes: boolean[]; months_outside: string[] }[];
 }
 export interface Plant {
-  id: number; name: string; region: string; commune: string; owner: string; mw: number; peak: number; band: [number, number]; mount: string; busbar: string | null;
+  id: number; name: string; region: string; commune: string; lat: number; lon: number; owner: string; mw: number; peak: number; band: [number, number]; mount: string; busbar: string | null;
   hours: number; rmse: number; mae: number; bias: number; pass: boolean; storage: boolean; understated: boolean; in_registry: boolean; registry: number;
 }
 export interface PlantMonth {
@@ -60,14 +60,18 @@ export interface Busbar {
   cost_8h_yesterday: number | null; stretch: number; days4: number; heat?: Record<string, Column>;
 }
 
+async function read(path: string): Promise<unknown> {
+  if (import.meta.env.SSR) return JSON.parse(await (await import("node:fs/promises")).readFile(`public/${path}`, "utf8"));
+  const r = await fetch(`/${path}`);
+  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+  return r.json();
+}
 const cache = new Map<string, Promise<unknown>>();
 function load<T>(path: string): Promise<T> {
   let p = cache.get(path) as Promise<T> | undefined;
   if (!p) {
-    p = fetch(path).then((r) => {
-      if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
-      return r.json() as Promise<T>;
-    });
+    p = read(path) as Promise<T>;
+    if (import.meta.env.SSR && path.startsWith("data/p/")) return p;      // 115 MB in all: not kept while the site is built
     p.catch(() => cache.delete(path));
     cache.set(path, p);
   }
@@ -84,7 +88,16 @@ export const plants = () => load<Plant[]>("data/plants.json");
 export const siting = () => load<Busbar[]>("data/siting.json");
 type Stored = Pick<Hourly, "status" | "inj"> & Partial<Hourly>;   // a column without values is left out of the file
 const plantFile = (id: number) => load<{ months: Record<string, PlantMonth>; hours: Record<string, Stored> }>(`data/p/${id}.json`);
-export const plantMonths = (id: number) => plantFile(id).then((x) => x.months);
+const monthsOf = new Map<number, Promise<Record<string, PlantMonth>>>();
+export function plantMonths(id: number) {
+  let p = monthsOf.get(id);
+  if (!p) {
+    p = plantFile(id).then((x) => x.months);
+    p.catch(() => monthsOf.delete(id));
+    monthsOf.set(id, p);
+  }
+  return p;
+}
 /** One month of a plant, with the price of its busbar. The band is the estimate plus two constants, cut at 0 and at the peak. */
 export async function hourly(p: Plant, month: string): Promise<Hourly | null> {
   const [file, prices] = await Promise.all([plantFile(p.id), p.busbar ? load<Record<string, Column>>(`data/b/${p.busbar}.json`) : {} as Record<string, Column>]);
@@ -112,3 +125,24 @@ export const STATUS: [string, string][] = [
   ["Sin precio", "No price"],
   ["Sin irradiancia satelital", "No satellite irradiance"],
 ];
+
+/** Wind loss at one range of gusts, % of capacity, with its 90 % band. */
+export interface Gust { from_kmh: number; to_kmh: number | null; loss: number | null; band: [number, number] | null; hours: number; plants: number; days: number }
+interface FitErrors { mae: number; bias: number; midday_bias: number }
+export interface Candidate { plant: FitErrors; fleet: FitErrors; hours_moved?: { share: number; before: { mae: number; bias: number }; after: { mae: number; bias: number } };
+  rule?: { error_falls: boolean; by_enough: boolean; bias_no_worse: boolean; kept: boolean } }
+/** Written by tools/site/results.py: the study of docs/INVESTIGACION.md. */
+export interface Research {
+  wind: { development: Record<string, Gust[]>; norte_grande_development: Gust[]; confirmation: Record<string, Record<string, Gust[]>>; gap: { explained_gwh: number; band_gwh: [number, number]; share_of_hours_windy: number } };
+  hills: { rows: { side: string; hidden: string; bias: number; mae: number; hours: number; plants: number }[]; gap: { explained_gwh: number; plants: number } };
+  near: { rows: { side: string; shaded: string; bias: number; hours: number; plants: number }[] };
+  candidates: Record<"base" | "H" | "O" | "HO" | "L", Candidate> & { plants: number; hours: number };
+  gap: { gwh: number; band_gwh: [number, number] };
+  surroundings: { plants: number; mapped: number; hills_over_1pct: number; near_over_1pct: number; median_hills: number; median_near: number; max_hills: number; max_near: number; hill_over_5deg: number };
+  where: { sun_over_20: number; hidden_hours: number; hidden_error: number; corr_hills: number; corr_near: number; plants: number };
+}
+export const research = () => load<Research>("research.json");
+/** h: height of the hills in degrees, every 10 degrees from north to the east; hl, nl: share of a clear year hidden by hills, and by trees and buildings, %;
+ *  t: share of the 200 m around with trees, %; o: 1 when the outline of the plant is mapped. */
+export interface Around { h: number[]; hl: number; nl: number; t: number; o: 0 | 1 }
+export const surroundings = () => load<Record<string, Around>>("surroundings.json");

@@ -13,7 +13,7 @@ body:
     attributes:
       label: Central / Plant
       description: Nombre, y el enlace a su página en el visor si lo tienes. / Name, and the link to its page in the viewer if you have it.
-      placeholder: "PFV …, https://vertimiento.cl/#/planta/…"
+      placeholder: "PFV …, https://vertimiento.cl/planta/…"
     validations:
       required: true
   - type: dropdown

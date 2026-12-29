@@ -1,5 +1,5 @@
 /** One figure: title, legend, SVG redrawn at its real width, tooltip (pointer, touch and arrow keys) and table twin. */
-import { h, s, t, type Child } from "./dom";
+import { h, s, SERVER, t, type Child } from "./dom";
 
 export interface TipRow { color?: string; value: string; label: string }
 export interface Drawing {
@@ -21,6 +21,7 @@ export interface ChartOptions {
   open?: (i: number) => void;
 }
 
+const DRAWN = 640;
 export function chart(o: ChartOptions): HTMLElement {
   const tall = (w: number) => (typeof o.height === "number" ? o.height : o.height(w));
   const tip = h("div", { class: "tip", hidden: true });
@@ -68,7 +69,12 @@ export function chart(o: ChartOptions): HTMLElement {
     const next = current < 0 ? (o.start ?? 0) : current + move;
     if (next >= 0 && next < o.count) select(next, true);
   });
-  new ResizeObserver(([entry]) => {
+  if (SERVER) {      // drawn at a usual width and scaled to fit, until the browser draws it at its own
+    svg.setAttribute("viewBox", `0 0 ${DRAWN} ${tall(DRAWN)}`);
+    svg.setAttribute("width", "100%");
+    svg.setAttribute("height", String(tall(DRAWN)));
+    svg.append(...o.draw(DRAWN, tall(DRAWN)).body);
+  } else new ResizeObserver(([entry]) => {
     const w = Math.floor(entry.contentRect.width);
     if (!w || w === width) return;
     width = w;
