@@ -35,7 +35,7 @@ async function render(moved = false) {
   const [path = "", ...args] = location.hash.replace(/^#\/?/, "").split("/").map((x) => { try { return decodeURIComponent(x); } catch { return x; } });
   const key = Object.hasOwn(routes, path) ? path : "", route = routes[key], other = getLang() === "es" ? "en" : "es";
   document.documentElement.lang = getLang();
-  document.title = `${route.label()} | curtailment-cl`;
+  document.title = `${key ? route.label() : t("¿Cuánta energía solar pudo entregar Chile?", "How much solar energy could Chile have delivered?")} | curtailment-cl`;
   skip.textContent = t("Saltar al contenido", "Skip to content");
   bar.replaceChildren(h("div", {}, h("a", { class: "brand", href: "#/", "aria-label": t("curtailment-cl, inicio", "curtailment-cl, home") }, logo()),
     h("nav", { "aria-label": t("Secciones", "Sections") }, Object.entries(routes).map(([k, r]) =>
