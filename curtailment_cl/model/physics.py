@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import pvlib
 
-from ..config import ALBEDO, GAMMA, MONTHS_MEMORY, RATIOS, SHAPES, SHIFTS, STEPS
+from ..config import ALBEDO, CLOUD_CLEARNESS, CLOUD_FACTOR, GAMMA, MONTHS_MEMORY, RATIOS, SHAPES, SHIFTS, STEPS
 
 
 def sun_position(index, lat, lon, altitude=1200):
@@ -11,6 +11,21 @@ def sun_position(index, lat, lon, altitude=1200):
     mid = index - pd.to_timedelta(30, unit="min")
     s = pvlib.solarposition.get_solarposition(mid.tz_localize("UTC"), lat, lon, altitude)
     return s.set_index(index)[["apparent_zenith", "azimuth"]]
+
+
+def clear_sky_ghi(index, lat, lon):
+    """Clear-sky irradiance in the middle of each hour, with the altitude and the monthly turbidity that pvlib tabulates for the place.
+    `index` is the UTC end of the hour."""
+    mid = pd.DatetimeIndex(index) - pd.to_timedelta(30, unit="min")
+    place = pvlib.location.Location(lat, lon, altitude=max(pvlib.location.lookup_altitude(lat, lon), 0))
+    return place.get_clearsky(mid.tz_localize("UTC"), model="ineichen").ghi.values
+
+
+def under_cloud(d, lat, lon):
+    """The same hours with the satellite's excess under cloud taken out. It depends on the sky alone: not on price, date or plant."""
+    clear = clear_sky_ghi(d.index, lat, lon)
+    clearness = np.where(clear > 10, d.ghi / np.maximum(clear, 10), 1)
+    return d.assign(**{c: d[c] * np.interp(clearness, CLOUD_CLEARNESS, CLOUD_FACTOR) for c in ("ghi", "dni", "dhi")})
 
 
 def fine_weather(d, lat, lon, altitude=1200):

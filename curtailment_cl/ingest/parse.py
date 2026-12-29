@@ -132,6 +132,8 @@ def link_names(plants, generation, registry_keys, programme):
         reg = fixed[str(p.plant_id)] if str(p.plant_id) in fixed else next((k for k in ks if k in registry_keys), None)
         if reg not in registry_keys:
             reg = None
+        # The programme moves some plants to another busbar during the period: these keep the one of the published series
+        bar = OVERRIDES["busbar"].get(str(p.plant_id), bar)
         out.append((series[0] if series else None, reg, bar))
     out = pd.DataFrame(out, columns=["generation_name", "registry_key", "busbar"], index=plants.index)
     for c in ("generation_name", "registry_key"):

@@ -34,10 +34,15 @@ export interface Overview {
     gate1: { fleet: Score; months: Record<string, Score>; plants_tested: number; plants_passed: number; median_plant_mae: number; pass: boolean };
     gate2: { plant_hours: Score; fleet: Score; against_central_estimate: Score; pass: boolean };
     gate3: { registry_gwh: number; physical_gwh: number; ratio: number; plants: number; months: Record<string, unknown>; months_outside_tolerance: number; pass: boolean };
-    gate4: { curtailable: Contrast; placebo: Contrast; r2_added_by_system: number; r2_added_by_model: number; pass: boolean };
+    gate4: { curtailable: Contrast; placebo: Contrast; placebo_held_out: Contrast; placebo_by_zone: Record<string, Contrast>; r2_added_by_system: number; r2_added_by_model: number; pass: boolean };
   };
   limits: { rmse: number; mae: number; bias: number; gate3: number; fleet_share: number; price_free: number; price_zero: number;
             reduced_days: number; reduced_ratio: number };
+}
+/** Months before the main series, from curtailment_cl/history.py. `passes`: gate 1 for the fleet, then gates 2, 3 and 4. */
+export interface History {
+  plants: number; listed: number; registry: number; gap: Band; months: Record<string, Band & { registry: number }>;
+  years: { from: string; to: string; mae: number; bias: number; registry_gwh: number; physical_gwh: number; ratio: number; joined: boolean; passes: boolean[]; months_outside: string[] }[];
 }
 export interface Plant {
   id: number; name: string; region: string; commune: string; owner: string; mw: number; peak: number; band: [number, number]; mount: string; busbar: string | null;
@@ -59,7 +64,7 @@ const cache = new Map<string, Promise<unknown>>();
 function load<T>(path: string): Promise<T> {
   let p = cache.get(path) as Promise<T> | undefined;
   if (!p) {
-    p = fetch(`data/${path}`).then((r) => {
+    p = fetch(path).then((r) => {
       if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
       return r.json() as Promise<T>;
     });
@@ -68,15 +73,21 @@ function load<T>(path: string): Promise<T> {
   }
   return p;
 }
-export const overview = () => load<Overview>("overview.json");
-export const plants = () => load<Plant[]>("plants.json");
-export const siting = () => load<Busbar[]>("siting.json");
+export interface ZoneMap { outline: [lon: number, lat: number][]; plants: Record<string, [lat: number, lon: number]>;
+  /** Moved away from the catalogue, and those whose figures still use the old place. */ corrected: number[]; pending: number[] }
+/** Written by tools/plant_positions.py, apart from the export. */
+export const positions = () => load<Record<string, ZoneMap>>("positions.json");
+export const overview = () => load<Overview>("data/overview.json");
+/** Kept apart from the export, like the positions. The page works without it. */
+export const historyData = () => load<History>("history.json").catch(() => null);
+export const plants = () => load<Plant[]>("data/plants.json");
+export const siting = () => load<Busbar[]>("data/siting.json");
 type Stored = Pick<Hourly, "status" | "inj"> & Partial<Hourly>;   // a column without values is left out of the file
-const plantFile = (id: number) => load<{ months: Record<string, PlantMonth>; hours: Record<string, Stored> }>(`p/${id}.json`);
+const plantFile = (id: number) => load<{ months: Record<string, PlantMonth>; hours: Record<string, Stored> }>(`data/p/${id}.json`);
 export const plantMonths = (id: number) => plantFile(id).then((x) => x.months);
 /** One month of a plant, with the price of its busbar. The band is the estimate plus two constants, cut at 0 and at the peak. */
 export async function hourly(p: Plant, month: string): Promise<Hourly | null> {
-  const [file, prices] = await Promise.all([plantFile(p.id), p.busbar ? load<Record<string, Column>>(`b/${p.busbar}.json`) : {} as Record<string, Column>]);
+  const [file, prices] = await Promise.all([plantFile(p.id), p.busbar ? load<Record<string, Column>>(`data/b/${p.busbar}.json`) : {} as Record<string, Column>]);
   const x = file.hours[month];
   if (!x) return null;
   const none: Column = x.inj.map(() => null), av = x.av ?? none;

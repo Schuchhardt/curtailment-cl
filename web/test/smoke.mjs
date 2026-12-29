@@ -63,6 +63,19 @@ for (const [size, viewport] of Object.entries({ phone: { width: 390, height: 844
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: "es-CL" });
 page.on("pageerror", (e) => problems.push(String(e)));
 await page.goto(url);
+// The technical layer starts folded, one button opens all of it and the choice is remembered
+assert.equal(await page.locator("details.deep[open]").count(), 0);
+assert(await page.locator("details.deep").count() >= 3);
+await page.locator("#depth").click();
+assert.equal(await page.locator("details.deep:not([open])").count(), 0);
+await page.reload();
+await page.locator("details.deep[open]").first().waitFor();
+await page.locator("#depth").click();
+assert.equal(await page.locator("details.deep[open]").count(), 0);
+// The historical series shows its own totals and every period, published or not
+const past = await (await fetch(`${url}history.json`)).json(), section = await page.locator("#history").textContent();
+assert(section.includes(`${fmt(past.registry / 1e3, 0)} GWh`) && section.includes(`${fmt(past.gap.gap / 1e3, 0)} GWh`));
+assert.equal(await page.locator("#history details.deep tbody tr").count(), past.years.length);
 const values = await page.locator(".figure .value").allTextContents();
 assert.equal(values[0], `${fmt(ref.registry, 0)} GWh`);
 assert.equal(values[1], `${fmt(ref.gap, 0)} GWh`);
@@ -72,8 +85,11 @@ assert.equal(values[2], `${fmt(ref.zero, 0)} GWh`);
 await page.goto(`${url}#/planta/${ref.id}/${ref.date}`);
 await page.locator(".slot summary").click();
 const cells = await page.locator(".slot tbody tr").nth(ref.hour - 1).locator("td").allTextContents();
-const band = `${fmt(ref.available_mwh, 2)} (${fmt(ref.available_low_mwh, 2)} – ${fmt(ref.available_high_mwh, 2)})`;
-assert.deepEqual([cells[1], cells[2], cells[3], cells[6]], [band, fmt(ref.injected_mwh, 2), fmt(ref.registry_mwh, 2), fmt(ref.price_usd_mwh, 1)]);
+// The site rebuilds the band from values stored to the kWh, so its edges can round to the next hundredth; the estimate is exact
+const [best, ...edges] = cells[1].match(/[\d.,]+/g), near = (text, v) => Math.abs(+text.replaceAll(".", "").replace(",", ".") - v) < 0.011;
+assert.equal(best, fmt(ref.available_mwh, 2));
+assert(edges.length === 2 && near(edges[0], ref.available_low_mwh) && near(edges[1], ref.available_high_mwh), `band: ${cells[1]}`);
+assert.deepEqual([cells[2], cells[3], cells[6]], [fmt(ref.injected_mwh, 2), fmt(ref.registry_mwh, 2), fmt(ref.price_usd_mwh, 1)]);
 await page.locator(".slot svg.plot").focus();
 await page.keyboard.press("ArrowRight");
 const steps = ref.hour - 1 - 12;
@@ -102,6 +118,30 @@ await page.locator("#hours").focus();
 await page.keyboard.press("End");
 await page.getByText("24 h a day", { exact: false }).first().waitFor();
 
+// Map of plants (the sample has no positions, so the test places its plants): loads when near, holds every plant, and a dot opens its plant with the keyboard and with the mouse
+const map = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: "es-CL" });
+map.on("pageerror", (e) => problems.push(String(e)));
+const outside = [];
+map.on("request", (r) => { if (!r.url().startsWith(url)) outside.push(r.url()); });
+const everyone = await (await fetch(`${url}data/plants.json`)).json();
+await map.route("**/positions.json", async (route) => {
+  const zones = await (await route.fetch()).json(), known = new Set(Object.values(zones).flatMap((z) => Object.keys(z.plants)));
+  everyone.filter((p) => !known.has(String(p.id))).forEach((p, i) => { zones.norte_grande.plants[p.id] = [-20 - i / 2, -69.5]; });
+  await route.fulfill({ json: zones });
+});
+await map.goto(url);
+await map.locator(".dots").scrollIntoViewIfNeeded();
+await map.locator(".dots svg.plot").waitFor();
+assert.equal(await map.locator(".dots .plant").count(), everyone.length);
+await map.locator(".dots svg.plot").focus();
+await map.keyboard.press("ArrowRight");
+const first = await map.locator(".dots .tip strong").textContent();
+await map.keyboard.press("Enter");
+await map.locator(".plant-head h2").waitFor();
+assert.equal(await map.locator(".plant-head h2").textContent(), first);
+assert.match(await map.locator('#sky a[href*="google.com"]').getAttribute("href"), /^https:\/\/www\.google\.com\/maps\/.*center=-\d/);
+assert.deepEqual(outside, []);      // nothing reaches Google before the reader asks
+
 // Monthly files add up to findings.by_plant for every plant (kWh rounding only)
 for (const [id, [reg, gap, zero]] of Object.entries(ref.by_plant)) {
   const months = Object.values((await (await fetch(`${url}data/p/${id}.json`)).json()).months);
@@ -109,6 +149,12 @@ for (const [id, [reg, gap, zero]] of Object.entries(ref.by_plant)) {
   for (const [a, b] of [[sum((m) => m.registry), reg], [sum((m) => m.with.gap), gap], [sum((m) => m.without.gap), zero]])
     assert(Math.abs(a - b) < 0.011, `plant ${id}: ${a} vs ${b}`);
 }
+// Without motion the pictures are complete and nothing keeps moving
+const still = await browser.newPage({ reducedMotion: "reduce" });
+await still.goto(url);
+await still.waitForSelector("main:not([aria-busy]) h1");
+await still.waitForLoadState("networkidle");
+assert.equal(await still.evaluate(() => document.getAnimations().length), 0);
 const evil = await browser.newPage();
 await evil.route("**/plants.json", async (route) => {
   const body = await (await route.fetch()).json();

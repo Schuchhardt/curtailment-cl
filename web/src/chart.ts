@@ -11,21 +11,25 @@ export interface Drawing {
 }
 export interface ChartOptions {
   title: string; note?: Child; legend?: { color: string; label: string; kind: "bar" | "line" | "band" | "whisker" }[];
-  height: number; count: number; step?: number; start?: number;
+  /** Fixed, or by width when the drawing is arranged differently on a phone. */
+  height: number | ((width: number) => number); count: number; step?: number; start?: number;
   draw: (width: number, height: number) => Drawing;
   tip: (i: number) => { head: string; rows: TipRow[] };
   table: { head: string[]; rows: Child[][] };
   footer?: Child;
+  /** Mouse click, second tap or Enter on an item. */
+  open?: (i: number) => void;
 }
 
 export function chart(o: ChartOptions): HTMLElement {
+  const tall = (w: number) => (typeof o.height === "number" ? o.height : o.height(w));
   const tip = h("div", { class: "tip", hidden: true });
   const live = h("p", { class: "sr", "aria-live": "polite" });
   const svg = s("svg", {
-    class: "plot", height: o.height, tabindex: 0, role: "img",
-    "aria-label": `${o.title}. ${t("Use las flechas para recorrer los valores; la tabla está debajo.", "Use the arrow keys to step through values; the table is below.")}`,
+    class: o.open ? "plot opens" : "plot", height: tall(0), tabindex: 0, role: "img",
+    "aria-label": `${o.title}. ${t("Use las flechas para recorrer los valores; la tabla está debajo.", "Use the arrow keys to step through values; the table is below.")}${o.open ? t(" Enter abre el elegido.", " Enter opens the chosen one.") : ""}`,
   });
-  const box = h("div", { class: "plot-box", style: `height:${o.height}px` }, svg, tip);
+  const box = h("div", { class: "plot-box", style: `height:${tall(0)}px` }, svg, tip);
   let d: Drawing, width = 0, current = -1;
 
   function select(i: number, speak = false) {
@@ -41,7 +45,7 @@ export function chart(o: ChartOptions): HTMLElement {
     const w = tip.offsetWidth;
     const right = m.x + 14 + w <= width;
     tip.style.left = `${Math.max(0, Math.min(right ? m.x + 14 : m.x - 14 - w, width - w))}px`;
-    tip.style.top = `${Math.max(0, Math.min(m.y, o.height) - 20)}px`;
+    tip.style.top = `${Math.max(0, Math.min(m.y, tall(width)) - 20)}px`;
     if (speak) live.textContent = `${head}. ${rows.map((r) => `${r.label}: ${r.value}`).join(". ")}`;
   }
   const at = (e: PointerEvent) => {
@@ -49,13 +53,16 @@ export function chart(o: ChartOptions): HTMLElement {
     select(d.hit(e.clientX - r.left, e.clientY - r.top));
   };
   svg.addEventListener("pointermove", at);
-  svg.addEventListener("pointerdown", at);
+  let before = -1;      // a first tap shows the item, a second one opens it
+  svg.addEventListener("pointerdown", (e) => { before = current; at(e); if (e.pointerType === "mouse") before = current; });
+  if (o.open) svg.addEventListener("click", () => { if (current >= 0 && current === before) o.open!(current); });
   svg.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && select(-1));
   svg.addEventListener("blur", () => select(-1));
   svg.addEventListener("keydown", (e) => {
     const step = o.step ?? 1;
     const move = { ArrowRight: step, ArrowLeft: -step, ArrowDown: step > 1 ? 1 : 0, ArrowUp: step > 1 ? -1 : 0 }[e.key];
     if (e.key === "Escape") return select(-1);
+    if (e.key === "Enter" && o.open && current >= 0) return o.open(current);
     if (!move) return;
     e.preventDefault();
     const next = current < 0 ? (o.start ?? 0) : current + move;
@@ -66,7 +73,9 @@ export function chart(o: ChartOptions): HTMLElement {
     if (!w || w === width) return;
     width = w;
     svg.setAttribute("width", String(w));
-    d = o.draw(w, o.height);
+    svg.setAttribute("height", String(tall(w)));
+    box.style.height = `${tall(w)}px`;
+    d = o.draw(w, tall(w));
     svg.replaceChildren(...d.body);
     select(-1);
   }).observe(box);
@@ -116,6 +125,24 @@ export function column(x: number, w: number, y0: number, y1: number, color: stri
 /** Path through the non-null points; a gap in the data is a gap in the line. */
 export function linePath(p: (readonly [number, number] | null)[]) {
   return p.reduce((d, q, i) => (q ? `${d}${p[i - 1] ? "L" : "M"}${q[0].toFixed(1)} ${q[1].toFixed(1)}` : d), "");
+}
+
+/** Smooth curve through every point that never rises above or dips below its neighbours (monotone cubic). `at` reads it at any x. */
+export function smooth(p: (readonly [number, number])[]) {
+  const n = p.length, k = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0]));
+  const m = p.map((_, i) => (i === 0 ? k[0] : i === n - 1 ? k[n - 2] : k[i - 1] * k[i] <= 0 ? 0 : (2 * k[i - 1] * k[i]) / (k[i - 1] + k[i])));
+  const f = (v: number) => v.toFixed(1);
+  const d = p.reduce((s, q, i) => {
+    if (!i) return `M${f(q[0])} ${f(q[1])}`;
+    const o = p[i - 1], w = (q[0] - o[0]) / 3;
+    return `${s}C${f(o[0] + w)} ${f(o[1] + m[i - 1] * w)} ${f(q[0] - w)} ${f(q[1] - m[i] * w)} ${f(q[0])} ${f(q[1])}`;
+  }, "");
+  const at = (x: number) => {
+    const i = Math.max(0, Math.min(n - 2, p.findIndex((q) => q[0] > x) - 1)), last = x >= p[n - 1][0] ? n - 2 : i;
+    const [a, b] = [p[last], p[last + 1]], w = b[0] - a[0], u = Math.max(0, Math.min(1, (x - a[0]) / w));
+    return (2 * u ** 3 - 3 * u ** 2 + 1) * a[1] + (u ** 3 - 2 * u ** 2 + u) * w * m[last] + (3 * u ** 2 - 2 * u ** 3) * b[1] + (u ** 3 - u ** 2) * w * m[last + 1];
+  };
+  return { d, at };
 }
 
 export interface BarSeries { label: string; color: string; value: (m: string) => number; band?: (m: string) => [number, number] }

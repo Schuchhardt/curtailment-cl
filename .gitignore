@@ -3,6 +3,8 @@ phase1/data/
 .venv/
 __pycache__/
 .env
+.env.*
+!.env.example
 data/raw/
 mcp/dist/
 .pytest_cache/
@@ -16,3 +18,5 @@ data/findings.json
 data/flows.json
 dist/
 dist-notes.md
+# Years before April 2025, computed on their own (docs/HISTORY_PROTOCOL.md)
+data/history/

@@ -1,7 +1,9 @@
 import { badge } from "./overview";
+import { deep, isTechnical, onDepth, onView } from "./depth";
 import { chart, column, linePath, scale, table, ticks, yAxis } from "./chart";
 import { busbar, dayName, h, monthName, num, range, s, t, type Child } from "./dom";
-import { hourly, overview, plantMonths, plants, STATUS, WHY, type Band, type Hourly, type Plant, type PlantMonth } from "./data";
+import { satellite } from "./sky";
+import { hourly, overview, plantMonths, plants, positions, STATUS, WHY, type Band, type Hourly, type Plant, type PlantMonth } from "./data";
 
 const fold = (x: string) => x.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const SHOWN = 50;   // rows of the search list; typing narrows it
@@ -73,10 +75,24 @@ function score(p: Plant, L: { rmse: number; mae: number; bias: number }) {
       [row("RMSE", p.rmse, L.rmse, "≤"), row("MAE", p.mae, L.mae, "≤"), row(t("Sesgo", "Bias"), p.bias, L.bias, "±")]));
 }
 
-function dayChart(d: Hourly, day: string, inRegistry: boolean) {
+/** The day in one sentence and one bar, before the chart. Silent when the comparison means nothing. */
+function dayPlain(d: Hourly, day: string, storage: boolean): Child {
+  const at = (+day.slice(8) - 1) * 24, cut = (c: (number | null)[]) => c.slice(at, at + 24), status = cut(d.status);
+  const inj = cut(d.inj), av = cut(d.av), sum = (c: (number | null)[]) => c.reduce<number>((a, v) => a + (v ?? 0), 0);
+  const known = sum(inj.map((v, i) => (av[i] == null ? null : v))), could = sum(av);
+  if (storage || status.includes(1) || status.includes(2) || !(could > 0)) return false;
+  const got = Math.max(0, Math.round((known / could) * 100));
+  const text = got > 103 ? t("Ese día entregó algo más de lo que estimamos: el cálculo se quedó corto.", "That day it delivered slightly more than we estimate: the calculation fell short.")
+    : got >= 97 ? t("Ese día entregó casi todo lo que el sol permitía.", "That day it delivered almost everything the sun allowed.")
+    : t(`Ese día entregó unas ${got} de cada 100 partes de energía que el sol permitía.`, `That day it delivered about ${got} of every 100 parts of energy the sun allowed.`);
+  return h("div", { class: "day-plain" }, h("p", { class: "lead" }, h("strong", {}, text)),
+    onView(h("div", { class: "fill", "aria-hidden": "true" }, h("i", { style: `width:${Math.min(100, got)}%` }))));
+}
+
+function dayChart(d: Hourly, day: string, inRegistry: boolean, technical: boolean) {
   const at = (+day.slice(8) - 1) * 24, cut = (c: (number | null)[]) => c.slice(at, at + 24);
   const [inj, av, lo, hi, reg, price, status, ord, say, why] = [d.inj, d.av, d.lo, d.hi, d.reg, d.price, d.status, d.ord, d.say, d.why].map(cut);
-  const ordered = ord.some((v) => v != null);
+  const ordered = technical && ord.some((v) => v != null);
   if (inj.every((v) => v == null)) return h("p", { class: "empty" }, t("No hay datos para este día.", "No data for this day."));
   const max = (...c: (number | null)[][]) => Math.max(0, ...c.flat().map((v) => v ?? 0));
   const sum = (c: (number | null)[]) => c.reduce<number>((a, v) => a + (v ?? 0), 0);
@@ -89,7 +105,8 @@ function dayChart(d: Hourly, day: string, inRegistry: boolean) {
   const outage = status.includes(1), partial = status.includes(2);
   return chart({
     title: dayName(day),
-    note: [t("Arriba, energía por hora (MWh). Abajo, precio de la barra (USD/MWh).", "Top, energy per hour (MWh). Bottom, busbar price (USD/MWh)."),
+    note: [technical ? t("Arriba, energía por hora (MWh). Abajo, precio de la barra (USD/MWh).", "Top, energy per hour (MWh). Bottom, busbar price (USD/MWh).")
+        : t("Energía por hora, en MWh. El espacio entre las dos líneas es lo que no se entregó. Al abrir todo el detalle técnico se ven también el precio y las órdenes.", "Energy per hour, in MWh. The space between the two lines is what was not delivered. Opening all the technical detail also shows the price and the orders."),
       outage && h("strong", {}, " ", t("La planta no inyectó en todo el día: se trata como indisponibilidad, no como brecha.", "The plant did not inject all day: treated as an outage, not as a gap.")),
       partial && h("strong", {}, " ", t("La planta operaba con parte de su capacidad: el día queda fuera de las brechas.", "The plant was running on part of its capacity: the day is left out of the gaps."))],
     legend: [{ color: "var(--available)", label: t("Disponible estimada", "Estimated available"), kind: "line" },
@@ -98,11 +115,11 @@ function dayChart(d: Hourly, day: string, inRegistry: boolean) {
              ...(inRegistry ? [{ color: "var(--registry)", label: t("Registro de reducción", "Curtailment registry"), kind: "bar" as const }] : []),
              ...(ordered ? [{ color: "var(--order)", label: t("Orden de despacho", "Dispatch order"), kind: "line" as const },
                             { color: "var(--stated)", label: t("Disponible según la orden", "Available, per the order"), kind: "line" as const }] : []),
-             { color: "var(--ink)", label: t("Precio", "Price"), kind: "line" }],
-    height: 420, count: 24, start: 12,
+             ...(technical ? [{ color: "var(--ink)", label: t("Precio", "Price"), kind: "line" as const }] : [])],
+    height: technical ? 420 : 300, count: 24, start: 12,
     draw(w) {
       const x0 = 44, slot = (w - x0) / 24, x = (i: number) => x0 + slot * (i + 0.5);
-      const te = ticks(0, max(hi, av, inj, reg, ord, say)), tp = ticks(Math.min(0, ...price.map((v) => v ?? 0)), Math.max(1, max(price)), 2);
+      const te = ticks(0, max(hi, av, inj, reg, ...(technical ? [ord, say] : []))), tp = ticks(Math.min(0, ...price.map((v) => v ?? 0)), Math.max(1, max(price)), 2);
       const y = scale(0, te.at(-1)!, 260, 12), yp = scale(tp[0], tp.at(-1)!, 390, 305);
       const pts = (c: (number | null)[], f: (v: number) => number) => c.map((v, i) => (v == null ? null : ([x(i), f(v)] as const)));
       const known = [...av.keys()].filter((i) => av[i] != null);
@@ -110,31 +127,32 @@ function dayChart(d: Hourly, day: string, inRegistry: boolean) {
       const every = w < 560 ? 4 : 2, digits = te[1] < 1 ? 1 : 0;
       return {
         body: [
-          ...yAxis(te, y, x0, w, (v) => num(v, digits || (v % 1 ? 1 : 0))), ...yAxis(tp, yp, x0, w, (v) => num(v)),
+          ...yAxis(te, y, x0, w, (v) => num(v, digits || (v % 1 ? 1 : 0))), ...(technical ? yAxis(tp, yp, x0, w, (v) => num(v)) : []),
           ...reg.flatMap((v, i) => (v ? [column(x(i) - Math.min(20, slot - 2) / 2, Math.min(20, slot - 2), y(0), y(v), "var(--registry)")] : [])),
           s("path", { class: "area", d: area, fill: "var(--available)" }),
           s("path", { class: "line", d: linePath(pts(av, y)), stroke: "var(--available)" }),
           s("path", { class: "line", d: linePath(pts(inj, y)), stroke: "var(--injected)" }),
-          s("path", { class: "line dash", d: linePath(pts(say, y)), stroke: "var(--stated)" }),
-          s("path", { class: "line dash", d: linePath(pts(ord, y)), stroke: "var(--order)" }),
-          s("path", { class: "line", d: linePath(pts(price, yp)), stroke: "var(--ink)" }),
+          ...(technical ? [
+            s("path", { class: "line dash", d: linePath(pts(say, y)), stroke: "var(--stated)" }),
+            s("path", { class: "line dash", d: linePath(pts(ord, y)), stroke: "var(--order)" }),
+            s("path", { class: "line", d: linePath(pts(price, yp)), stroke: "var(--ink)" })] : []),
           ...Array.from({ length: 24 }, (_, i) => i).filter((i) => i % every === 0).map((i) =>
-            s("text", { class: "tick", x: x0 + slot * i, y: 410, "text-anchor": i ? "middle" : "start" }, `${i} h`)),
+            s("text", { class: "tick", x: x0 + slot * i, y: technical ? 410 : 282, "text-anchor": i ? "middle" : "start" }, `${i} h`)),
         ],
         hit: (px) => (px < x0 - 10 ? -1 : Math.max(0, Math.min(23, Math.floor((px - x0) / slot)))),
-        mark: (i) => ({ x: x(i), y: 40, el: s("g", {}, s("line", { class: "cross", x1: x(i), x2: x(i), y1: 12, y2: 390 }),
+        mark: (i) => ({ x: x(i), y: 40, el: s("g", {}, s("line", { class: "cross", x1: x(i), x2: x(i), y1: 12, y2: technical ? 390 : 260 }),
           ...([[av, y, "available"], [inj, y, "injected"], [price, yp, "ink"]] as const).map(([c, f, k]) =>
-            c[i] == null ? null : s("circle", { class: "dot", cx: x(i), cy: f(c[i]!), r: 4, fill: `var(--${k})` }))) }),
+            c[i] == null || (k === "ink" && !technical) ? null : s("circle", { class: "dot", cx: x(i), cy: f(c[i]!), r: 4, fill: `var(--${k})` }))) }),
       };
     },
     tip: (i) => ({ head: `${hour(i)}. ${label(i)}`, rows: [
       { color: "var(--available)", label: t("Disponible", "Available"), value: MWH(av[i]) + bandText(i) },
       { color: "var(--injected)", label: t("Inyectada", "Injected"), value: inj[i] == null ? "–" : MWH(inj[i]) },
       { color: "var(--registry)", label: t("Registro", "Registry"), value: regText(i) },
-      ...(ord[i] == null ? [] : [{ color: "var(--order)", label: t("Orden", "Order"), value: `${num(ord[i], 1)} MW` },
+      ...(!technical || ord[i] == null ? [] : [{ color: "var(--order)", label: t("Orden", "Order"), value: `${num(ord[i], 1)} MW` },
                                  { color: "var(--stated)", label: t("Disponible según la orden", "Available, per the order"), value: `${num(say[i], 1)} MW` },
                                  { label: t("Motivo de la orden", "Reason of the order"), value: reason(i) }]),
-      { color: "var(--ink)", label: t("Precio", "Price"), value: usd(price[i]) }] }),
+      ...(technical ? [{ color: "var(--ink)", label: t("Precio", "Price"), value: usd(price[i]) }] : [])] }),
     footer: h("p", { class: "totals" }, t("Total del día: ", "Day total: "),
       h("strong", {}, `${num(sum(inj), 1)} MWh`), t(" inyectados; ", " injected; "),
       av.every((v) => v == null) ? t("sin estimación de energía disponible", "no estimate of available energy")
@@ -164,9 +182,11 @@ export async function plantView(id?: string, askedDay?: string): Promise<Child[]
   const usable = all.filter((p) => p.pass && !p.storage);
   const p = id ? all.find((x) => x.id === +id) : (usable.length ? usable : all).reduce((a, b) => (b.registry > a.registry ? b : a));
   if (!p) return [h("h1", {}, t("Planta no encontrada", "Plant not found")), h("p", {}, h("a", { href: "#/planta" }, t("Volver al explorador", "Back to the explorer")))];
-  const months = await plantMonths(p.id), keys = Object.keys(months);
+  // The satellite view is an extra: without its file the page still works
+  const [months, zones] = await Promise.all([plantMonths(p.id), positions().catch(() => ({}))]), keys = Object.keys(months);
   const first = `${keys[0]}-01`, lastDay = (m: string) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();
   const last = `${keys.at(-1)}-${lastDay(keys.at(-1)!)}`;
+  const zone = Object.values(zones).find((z) => z.plants[p.id]), spot = zone?.plants[p.id];
   const slot = h("div", { class: "slot", "aria-busy": "true" });
   let day = askedDay && /^\d{4}-\d\d-\d\d$/.test(askedDay) && askedDay >= first && askedDay <= last ? askedDay : last;
 
@@ -185,7 +205,7 @@ export async function plantView(id?: string, askedDay?: string): Promise<Child[]
       const x = months[d.slice(0, 7)] ? await hourly(p!, d.slice(0, 7)) : null;
       if (day !== d) return; // a later choice won
       const wasOpen = slot.querySelector("details")?.open;
-      slot.replaceChildren(x ? dayChart(x, d, p!.in_registry) : h("p", { class: "empty" }, t("No hay datos para este mes.", "No data for this month.")));
+      slot.replaceChildren(...(x ? [dayPlain(x, d, p!.storage), dayChart(x, d, p!.in_registry, isTechnical())].filter((e): e is Node => e instanceof Node) : [ h("p", { class: "empty" }, t("No hay datos para este mes.", "No data for this month."))]));
       if (wasOpen) slot.querySelector("details")!.open = true;
     } catch {
       if (day === d) slot.replaceChildren(h("p", { class: "empty" }, t("No se pudieron cargar los datos. ", "The data could not be loaded. "), h("button", { click: () => show(d) }, t("Reintentar", "Try again"))));
@@ -193,21 +213,26 @@ export async function plantView(id?: string, askedDay?: string): Promise<Child[]
     if (day === d) slot.removeAttribute("aria-busy");
   }
   void show(day, false);
+  onDepth(() => void show(day, false));
 
   return [
     h("div", { class: "hero" }, h("h1", {}, t("Explorador de plantas", "Plant explorer")),
       h("div", { class: "filters" }, picker(all, p),
         h("div", {}, h("label", { for: "day" }, t("Día", "Day")), h("div", { class: "day" }, prev, date, next)))),
     h("div", { class: "plant-head" }, h("h2", {}, p.name),
-      h("p", {}, `${place(p)}. ${num(p.mw, 1)} MW ${t("netos", "net")}, ${p.mount === "tracker" ? t("con seguidor solar", "with solar tracker") : t("estructura fija", "fixed mount")}. ${t("Propietario", "Owner")}: ${p.owner}. `,
+      h("p", {}, `${place(p)}. ${num(p.mw, 1)} MW ${t("netos", "net")}, ${p.mount === "tracker" ? t("con seguidor solar", "with solar tracker") : t("estructura fija", "fixed mount")}. ${t("Propietario", "Owner")}: ${p.owner.replace(/\.$/, "")}. `,
         p.busbar && [t("Precio medido en ", "Price taken at "), h("a", { href: `#/emplazamiento/${encodeURIComponent(p.busbar)}` }, busbar(p.busbar)), "."]),
       p.understated && h("p", { class: "banner" }, t("Esta planta estuvo limitada casi siempre y nunca mostró su capacidad completa. La estimación es un mínimo y no entra en los totales.",
         "This plant was limited almost always and never showed its full capacity. The estimate is a lower bound and is left out of the totals.")),
+      zone?.pending.includes(p.id) && h("p", { class: "banner" }, t("Corregimos la ubicación de esta planta. La energía disponible y las brechas que se muestran aún se calcularon con la ubicación anterior, la del catálogo; se actualizarán al recalcular el modelo.",
+        "We corrected the position of this plant. The available energy and the gaps shown were still computed with the earlier position, the one in the catalogue; they will be updated when the model is run again.")),
       p.storage && h("p", { class: "banner" }, t("Esta planta tiene baterías: parte de la energía se inyecta en otra hora, así que la brecha horaria no se puede leer directamente y no entra en los totales.",
         "This plant has storage: part of its energy is injected at another hour, so its hourly gap cannot be read directly and is left out of the totals.")),
       !p.in_registry && h("p", { class: "banner" }, t("Esta planta no figura en el registro oficial de reducciones.", "This plant does not appear in the official curtailment registry."))),
     slot,
-    score(p, o.limits),
-    monthsTable(p, months, (m) => { show(`${m}-01`); date.focus(); slot.scrollIntoView({ block: "start" }); }),
+    spot && satellite(p, spot, zone!.corrected.includes(p.id)),
+    deep(t("error de la estimación en esta planta y tabla mes a mes", "estimation error at this plant and month-by-month table"),
+      score(p, o.limits),
+      monthsTable(p, months, (m) => { show(`${m}-01`); date.focus(); slot.scrollIntoView({ block: "start" }); })),
   ];
 }

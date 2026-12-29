@@ -10,9 +10,12 @@
 #   - GitHub stops schedules in public repositories after 60 days without activity. A manual run is always possible.
 # Failed gates do not stop a release: the notes and gates.json say so. Failed tests or an incomplete dataset do.
 #
-# NOTHING LEAVES THE RUNNER until the repository variable RELEASE_APPROVED is set to `true` (Settings > Secrets and variables
-# > Actions > Variables). The repository is public, so run artifacts and summaries are public too: the dataset is released
-# only after the Coordinador was offered a review. Until then a run only checks that the pipeline works.
+# The repository variable RELEASE_APPROVED (Settings > Secrets and variables > Actions > Variables) switches publishing on. While it
+# is `true`, the run of day 20 publishes a new version without anyone looking at it first. With any other value a run only checks that
+# the pipeline works, and nothing leaves the runner: the repository is public, so run artifacts and summaries are public too.
+# The first release (v1.0, 29 December 2026) was published by hand, by decision of the author and without a previous review by the
+# Coordinador, which is invited to review and correct the data at any time.
+# The download needs the repository secret SIP_USER_KEY.
 name: Release
 
 on:

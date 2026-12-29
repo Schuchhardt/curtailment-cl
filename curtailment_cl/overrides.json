@@ -14,6 +14,7 @@
   "578": "VALLE SOLAR ESTE 2",
   "579": "VALLE SOLAR OESTE 2",
   "586": "MALAQUITA SOLAR 2",
+  "590": "CACHIYUYO SOLAR 2",
   "643": "PFV ANDES SOLAR IIA",
   "2044": "PMGD PFV El Ingenio",
   "2115": "PMGD PFV El Trigal",
@@ -43,6 +44,12 @@
   "2066": "PMGD PFV Cauquenes",
   "2077": "PFV RAULI",
   "1802": "RAULI"
+ },
+ "busbar": {
+  "456": "Bolero033",
+  "1908": "Cardones110",
+  "2288": "Mulchen220",
+  "2364": "Miraflores110"
  },
  "excluded": {
   "400": "PFV JAMA: two units reported under four overlapping series"
@@ -103,6 +110,34 @@
   "ANDESSOLAR3": "ANDES3"
  },
  "position": {
+  "356": [
+   -25.5126,
+   -70.1663
+  ],
+  "1696": [
+   -22.5331,
+   -68.8204
+  ],
+  "1751": [
+   -34.3572,
+   -71.0052
+  ],
+  "1891": [
+   -34.596,
+   -71.344
+  ],
+  "1900": [
+   -26.6763,
+   -69.9495
+  ],
+  "1913": [
+   -32.907,
+   -70.5376
+  ],
+  "2127": [
+   -33.2681,
+   -70.7862
+  ],
   "1983": [
    -22.8484,
    -68.9444

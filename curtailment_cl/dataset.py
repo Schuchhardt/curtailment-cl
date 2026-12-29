@@ -22,7 +22,7 @@ from .config import (
 )
 from .ingest import parse
 from .model.envelope import envelope, geometry
-from .model.physics import Calibration, candidates, output, sun_position
+from .model.physics import Calibration, candidates, output, sun_position, under_cloud
 
 STATUS = ("night", "outage", "reduced", "registry", "unrestricted", "low_price", "zero_price", "no_price", "no_irradiance")
 
@@ -101,7 +101,8 @@ def one_plant(p, months, registry, forecast):
     if d.injected_mwh.max() < 0.5:
         return None
     sun = sun_position(d.index, p["lat"], p["lon"])
-    units = candidates(d.fillna({"T2M": 15, "WS10M": 3}).fillna({"ghi": 0, "dni": 0, "dhi": 0}), p["lat"], p["lon"])
+    sky = d.fillna({"T2M": 15, "WS10M": 3}).fillna({"ghi": 0, "dni": 0, "dhi": 0})
+    units = candidates(under_cloud(sky, p["lat"], p["lon"]), p["lat"], p["lon"])
     d["available_mwh"], d["envelope_mwh"], d["model_envelope_mwh"], cap, design = estimate(d, sun, units)
     if d.available_mwh.isna().all():
         return None
