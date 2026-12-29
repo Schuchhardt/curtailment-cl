@@ -146,6 +146,7 @@ export async function sitingView(asked?: string): Promise<Child[]> {
   }
   function pick(b: Busbar) {
     chosen = b;
+    document.querySelectorAll("main > .text").forEach((e) => e.remove());      // it speaks of the busbar of the first load
     history.replaceState(null, "", url("emplazamiento", slug(b.id)));
     drawRanking();
     drawDetail();

@@ -88,7 +88,16 @@ export const plants = () => load<Plant[]>("data/plants.json");
 export const siting = () => load<Busbar[]>("data/siting.json");
 type Stored = Pick<Hourly, "status" | "inj"> & Partial<Hourly>;   // a column without values is left out of the file
 const plantFile = (id: number) => load<{ months: Record<string, PlantMonth>; hours: Record<string, Stored> }>(`data/p/${id}.json`);
-export const plantMonths = (id: number) => plantFile(id).then((x) => x.months);
+const monthsOf = new Map<number, Promise<Record<string, PlantMonth>>>();
+export function plantMonths(id: number) {
+  let p = monthsOf.get(id);
+  if (!p) {
+    p = plantFile(id).then((x) => x.months);
+    p.catch(() => monthsOf.delete(id));
+    monthsOf.set(id, p);
+  }
+  return p;
+}
 /** One month of a plant, with the price of its busbar. The band is the estimate plus two constants, cut at 0 and at the peak. */
 export async function hourly(p: Plant, month: string): Promise<Hourly | null> {
   const [file, prices] = await Promise.all([plantFile(p.id), p.busbar ? load<Record<string, Column>>(`data/b/${p.busbar}.json`) : {} as Record<string, Column>]);

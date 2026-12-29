@@ -329,3 +329,13 @@ main > .prose { display: block; columns: 2 30rem; column-gap: clamp(2rem, 5vw, 4
   .where { grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.75rem; } .where small { font-size: 0.75rem; }
 }
 @media (forced-colors: active) { .key i, .hbar-track > i, .scene .big i, .fill, .fill i { forced-color-adjust: none; } }
+
+/* Plain text: answers at the end of each page, and the pages without controls */
+.text { gap: 0.6rem; }
+.text > p, .text > ul { max-width: 75ch; }
+.text > h3 { margin-top: 0.75rem; }
+.text ul { padding-left: 1.25rem; display: grid; gap: 0.4rem; }
+.text code { overflow-wrap: anywhere; font-size: 0.9em; }
+.text table:has(code) :is(th, td) { white-space: normal; text-align: left; }
+.foot nav { display: flex; flex-wrap: wrap; gap: 0.35rem 1.25rem; margin-bottom: 0.5rem; }
+.foot nav a { padding: 0.25rem 0; background: none; border-radius: 0; backdrop-filter: none; text-decoration: underline; color: inherit; }

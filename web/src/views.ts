@@ -7,7 +7,7 @@ import { overviewView } from "./overview";
 import { plantView } from "./plant";
 import { sitingView } from "./siting";
 
-const VIEWS: Record<Key, (arg?: string) => Promise<Child[]>> = { "": overviewView, planta: plantView, emplazamiento: sitingView, metodo: methodView };
+const VIEWS: Partial<Record<Key, (arg?: string) => Promise<Child[]>>> = { "": overviewView, planta: plantView, emplazamiento: sitingView, metodo: methodView };
 
 /** Opens or folds every technical detail of the page. It sits under the title, only where there is something to open. */
 function depthButton() {
@@ -16,7 +16,7 @@ function depthButton() {
   return button;
 }
 export async function content(key: Key, arg?: string): Promise<Element[]> {
-  const parts = (await VIEWS[key](arg)).filter((c): c is Element => c instanceof Node);
+  const parts = (await VIEWS[key]!(arg)).filter((c): c is Element => c instanceof Node);
   const hero = parts.findIndex((e) => e.classList.contains("hero"));
   if (hero >= 0 && parts.some((e) => e.matches("details.deep") || e.querySelector("details.deep"))) parts.splice(hero + 1, 0, depthButton());
   return parts;

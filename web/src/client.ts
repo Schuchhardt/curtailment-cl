@@ -10,7 +10,8 @@ async function start() {
     // Whoever was already typing or had unfolded something keeps it
     const busy = document.activeElement, typed = busy instanceof HTMLInputElement && busy.type === "text" ? busy.value : null, before = typed !== null && typed !== (busy as HTMLInputElement).defaultValue;
     const open = [...main.querySelectorAll("details")].map((d) => d.open);
-    main.replaceChildren(...fresh);
+    // The text at the end has no controls, so it stays as the server wrote it
+    main.replaceChildren(...fresh, ...main.querySelectorAll(":scope > .text"));
     const folds = [...main.querySelectorAll("details")];
     if (folds.length === open.length) folds.forEach((d, i) => { d.open ||= open[i]; });
     main.dataset.ready = "";

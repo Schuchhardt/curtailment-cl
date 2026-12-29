@@ -17,6 +17,9 @@ npm test -- /tmp/shots                      # HTML of every page, then a browser
 
 - Addresses are in `src/links.ts`: `/planta/2108?dia=2026-10-20`, `/emplazamiento/d-almagro-110`, `/metodo`. The old ones (`#/planta/2108`) are redirected in the browser.
 - `src/server.ts` gives each page its title, description and structured data, and lists the pages for the build and `sitemap.xml`. `test/pages.mjs` checks them all.
+- `src/text.ts` holds what each page says in plain sentences, in both languages, with its figures taken from the data. The page shows it at the end, and the same
+  text makes the Markdown version (`/planta/2108.md`), `/llms.txt` and `/llms-full.txt` (`/en/…` in English). Edit it there, never in the output.
+- Do not block `/data/` in `robots.txt`: crawlers that run the page need it.
 - Code that measures, animates or listens must not run on the server: guard it with `SERVER` (`src/dom.ts`).
 - Search on the map (`src/finder.ts`): drawn from `public/positions.json`, without any outside service.
 - The export stops if `gates.json` or `findings.json` were made from other hourly data.
