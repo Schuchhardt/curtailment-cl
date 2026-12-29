@@ -96,7 +96,14 @@ jobs:
           SIP_USER_KEY: ${{ secrets.SIP_USER_KEY }}
           MONTH: ${{ steps.plan.outputs.month }}
         timeout-minutes: 300
-        run: uv run --frozen curtailment fetch --from "$MONTH" --to "$MONTH"
+        # The services fail for minutes at a time. What is on disk is not downloaded again
+        run: |
+          for attempt in 1 2 3 4 5; do
+            uv run --frozen curtailment fetch --from "$MONTH" --to "$MONTH" && exit 0
+            echo "::warning::download attempt $attempt failed"
+            [ "$attempt" = 5 ] || sleep 600
+          done
+          exit 1
       - if: always() && steps.plan.outcome == 'success'
         uses: actions/cache/save@v6
         with:
