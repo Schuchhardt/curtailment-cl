@@ -87,3 +87,4 @@ The comparison of rule 2 cannot be made. The historic page ends on 14 July 2024 
 - In 2022 and 2023, 160 of 196 GWh and 282 of 479 GWh of the excess come from hours where the registry notes less than 10 % of the available energy. The data do not say whether the registry is short or the estimate is high.
 - PFV Bolero is missing: today's programme files link it to a busbar without price, the published series to another one. Found after the results, so the history was not computed again.
 - February 2025 is outside the limits because of 25 and 26 February, the days of the national blackout: without them its MAE is 3.09 and its bias 2.74. The gate is reported with those days.
+- After these results, the busbars of PFV Bolero and three small plants (1908, 2288, 2364) were fixed in `overrides.json` to those of the published series. The files of the history were made before that: building it again would add PFV Bolero and change the prices of the other three.

@@ -59,6 +59,8 @@ def test_link_names():
     r = parse.link_names(p, ["Uno (Solar)", "PMGD PFV TRES"], {"UNO": {}}, {900001: ("", "", "Cardones220")})
     assert r.iloc[0].to_list() == ["Uno (Solar)", "UNO", "Cardones220"]
     assert r.iloc[1].isna().all()
+    bolero = pd.DataFrame({"plant_id": [456], "name": ["PFV BOLERO"]})
+    assert parse.link_names(bolero, ["PFV BOLERO"], {}, {456: ("", "", "Laberinto220")}).busbar[0] == "Bolero033"
     with pytest.raises(ValueError, match="ambiguous"):
         parse.link_names(p, ["UNO", "PFV UNO"], {}, {})
 

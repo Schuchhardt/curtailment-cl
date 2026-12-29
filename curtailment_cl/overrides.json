@@ -45,6 +45,12 @@
   "2077": "PFV RAULI",
   "1802": "RAULI"
  },
+ "busbar": {
+  "456": "Bolero033",
+  "1908": "Cardones110",
+  "2288": "Mulchen220",
+  "2364": "Miraflores110"
+ },
  "excluded": {
   "400": "PFV JAMA: two units reported under four overlapping series"
  },
