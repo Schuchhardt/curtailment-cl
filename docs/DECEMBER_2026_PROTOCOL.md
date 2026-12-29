@@ -50,6 +50,30 @@ got worse.** Gate 1 is the one that tells something new about the model in a sin
    of gate 4 in December would be no surprise.
 10. The number of hours and plants behind each figure.
 
+## Amendment of 29 December 2026: control plants held at a cap
+
+Written the same day as the rest, after looking at November 2026 and before this project had any data of December. Rule 13 changes which plants the
+gates see; it does not change the model, the limits, the hour classes or any published figure.
+
+On 10 November 2026 the Coordinador capped 121 small plants (PMGD) at 15 % of installed capacity after a fault; 16 % from 25 November, and, according to the
+[press](https://electromineria.cl/coordinador-electrico-eleva-limite-inyeccion-89-pmgd/), 21 % for 89 of them from 25 December. A plant held at a cap is not a control, nor are its hours unrestricted, whatever its price and registry say. The filter for
+reduced days takes out most of those hours, not all.
+
+13. **New: those plants are left out of the four gates on December**, and of what is reported by zone, at midday and for the test blocks. They are the 91 of
+    `curtailment_cl/limited_pmgd.json`: median output of hours 11 to 17 between 12 and 20 % of observed capacity on 10 or more of the 19 days from 12
+    to 30 November (`tools/limited_pmgd.py`).
+    - The list comes from November alone and is now fixed. They stay out for the whole month, released or not, and no plant is added or removed because of its
+      output in December: that would be choosing by the result.
+    - It is a guess from behaviour, because no official list was found. In the 19 earlier months the same rule marks 0 to 6 plants, and none from June to October 2026.
+      Around 30 of the 121 are missing: hydro and wind plants, which this project does not cover, or solar ones that did not behave so clearly.
+    - If the official list is obtained before the result is known, it replaces this one, with its source written down.
+    - **The gates with every plant are computed and published next to it** (`gates_with_every_plant`). If the two differ, that is said wherever the result is given.
+
+Rehearsed on two months already seen, the rule changes no outcome. November 2026: gate 1 passes, 2, 3 and 4 fail, with and without them; the control plants go
+from −1.34 (−2.02 to −0.47) to −1.10 (−1.66 to −0.43). December 2025: 1 and 3 pass, 2 and 4 fail, both ways.
+
+The gates on the whole period (rule 6) keep every plant, so they stay comparable with those already published.
+
 ## After the test
 
 11. If a gate fails, version 4 stays published with that failure. December is then a seen month.

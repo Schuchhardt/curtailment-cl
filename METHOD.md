@@ -144,6 +144,12 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
   kept out of the cloud curve −0.10 (−0.36 to 0.18). On their own, those of Norte Chico read 0.75 (0.30 to 1.19) and those of Sur −0.51 (−0.89 to −0.14).
 - **The control gap in energy is not zero.** It is 82 GWh (21 to 145), of which hours with a control in the same month and hour give 0.1 GWh. The total
   subtracts one mean bias for all hours, and the bias of zero-price hours is not that mean. Read the 377 GWh of the plants in the registry with that in mind.
+- **In November 2026 some control plants were really limited.** After a fault on 8 November the Coordinador capped 121 small plants (PMGD) at 15 % of
+  installed capacity from the 10th, and at 16 % from the 25th ([Diario Financiero](https://www.df.cl/empresas/energia/nueva-falla-electrica-provoca-desconexion-de-pmgd-y-coordinador-limita-al),
+  [Redimin](https://www.redimin.cl/el-coordinador-levanto-limites-de-inyeccion-a-un-grupo-de-pequenas-centrales-tras-la-falla-de-noviembre)). The registry does not
+  record it. No list of them was found; 91 control plants behave that way (`tools/limited_pmgd.py`) and give 19 of the 82 GWh. That part is not
+  model error. Of the 52 GWh of that month 33 remain unexplained, and 19 of October 2026; they also show under clear skies and at normal prices.
+  The published figures and gates keep these plants. The December 2026 test leaves them out (rule 13 of its protocol).
 - **The control group is no longer next to the plants it controls.** In the two northern zones it has 123 plants; in Centro and Sur, 519. The
   plants in the registry are mostly northern. Read the zone table before the total.
 - **Plants limited almost always.** The estimate is clipped at the plant's highest output. A plant in the registry that never reached 75 % of its

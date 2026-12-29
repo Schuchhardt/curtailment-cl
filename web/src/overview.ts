@@ -40,6 +40,10 @@ function gate(n: number, title: string, question: string, pass: boolean, checks:
     extra && h("p", { class: "note" }, extra));
 }
 
+/** A real limit on control plants, which is not model error. The figure is of that month alone: tools/limited_pmgd.py. */
+const capped = (o: Overview) => o.months.includes("2026-11") && t("Unos 19 GWh son de centrales pequeñas que el Coordinador sí limitó, al 15 % de su capacidad, tras una falla del 8 de noviembre de 2026.",
+  "About 19 GWh come from small plants that the grid operator did limit, to 15 % of their capacity, after a fault on 8 November 2026.");
+
 function gates(o: Overview) {
   const { gate1: a, gate2: b, gate3: c, gate4: d } = o.gates, L = o.limits;
   const months = Object.values(a.months), good = months.filter((m) => m.rmse <= L.rmse && m.mae <= L.mae && Math.abs(m.bias) <= L.bias).length;
@@ -66,8 +70,8 @@ function gates(o: Overview) {
       ], t(`${num(c.physical_gwh, 1)} GWh contra ${num(c.registry_gwh, 1)} GWh en ${c.plants} centrales comparables, sin descontar el sesgo del modelo; la cifra de arriba sí lo descuenta. Mes a mes, ${c.months_outside_tolerance} de ${Object.keys(c.months).length} quedan fuera del 15 %.`,
            `${num(c.physical_gwh, 1)} GWh against ${num(c.registry_gwh, 1)} GWh in ${c.plants} comparable plants, not corrected for model bias; the figure at the top is. Month by month, ${c.months_outside_tolerance} of ${Object.keys(c.months).length} are outside 15 %.`)),
     gate(4, names[3],
-      t("Las centrales pequeñas que no reciben órdenes de reducción sirven de control: usan el mismo modelo, así que no deberían mostrar brecha. Brecha en % de la capacidad, con intervalo de 90 %.",
-        "Small plants that receive no curtailment orders are the control group: same model, so they should show no gap. Gap in % of capacity, with a 90 % interval."), d.pass, [
+      t("Las centrales pequeñas que no figuran en el registro sirven de control: usan el mismo modelo, así que no deberían mostrar brecha. Brecha en % de la capacidad, con intervalo de 90 %.",
+        "Small plants that are not in the registry are the control group: same model, so they should show no gap. Gap in % of capacity, with a 90 % interval."), d.pass, [
         [t("Centrales con registro", "Plants in the registry"), ci(d.curtailable), t("mayor que 0", "above 0"), cl > 0],
         [t("Centrales de control", "Control plants"), ci(d.placebo), t("incluye el 0", "includes 0"), pl <= 0 && 0 <= ph],
         [t("Mitad que no se usó para corregir las nubes", "Half not used to correct for cloud"), ci(d.placebo_held_out), t("incluye el 0", "includes 0"), hl <= 0 && 0 <= hh],
@@ -375,7 +379,7 @@ export async function overviewView(): Promise<Child[]> {
             spans0 && t("La banda incluye el cero.", "The band includes zero.")]),
         figure(t("Comparación con centrales de control", "Comparison with control plants"), gwh(P.gap), "GWh", b(P),
           [t(`La misma cuenta en ${P.plants} centrales que no están en el registro. Lo esperado es cerca de cero.`, `The same calculation at ${P.plants} plants that are not in the registry. Close to zero is expected.`), " ",
-            P.low > 0 || P.high < 0 ? t("El intervalo no incluye el cero: queda error del modelo, que se ve por zona más abajo.", "The interval does not include zero: some model error remains, shown by zone below.") : false]),
+            P.low > 0 || P.high < 0 ? t("El intervalo no incluye el cero: queda error del modelo, que se ve por zona más abajo.", "The interval does not include zero: some model error remains, shown by zone below.") : false, " ", capped(o)]),
         figure(t("Energía total inyectada", "Total energy injected"), gwh(o.injected), "GWh", null,
           t(`${o.plants} centrales, todas las horas.`, `${o.plants} plants, all hours.`))),
     h("div", { class: "charts" },

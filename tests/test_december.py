@@ -1,5 +1,6 @@
 import json
 import shutil
+import zlib
 
 import numpy as np
 import pytest
@@ -66,6 +67,24 @@ def test_an_incomplete_month_shows_no_result(sample, last, column):
     r = december.run(h.assign(**{column: h[column].where(h.date != f"{last}-30", np.nan)}), plants, n=5, month=last)
     assert not r["coverage"]["complete"] and "gates" not in r and "zones" not in r
     assert "Not run" in "\n".join(december.notes(r))
+
+
+def test_capped_plants_are_left_out_and_shown_next_to_it(sample, last, monkeypatch):
+    h, plants = sample
+    out = plants.plant_id[~plants.in_registry].iloc[:2].tolist()
+    monkeypatch.setattr(december, "LIMITED", out)
+    r = december.run(h, plants, n=5, month=last)
+    d = gates.join(h[h.date.str[:7] == last], plants)
+    assert r["left_out"]["plants"] == d[d.plant_id.isin(out)].plant_id.nunique() > 0
+    assert r["gates_with_every_plant"] == december.clean(december.judge(d, n=5))
+    assert r["gates"] == december.clean(december.judge(d[~d.plant_id.isin(out)], n=5))
+    assert r["gates"]["gate4"]["placebo"]["plants"] < r["gates_with_every_plant"]["gate4"]["placebo"]["plants"]
+
+
+def test_the_list_of_capped_plants_does_not_change():
+    """Frozen before December was seen. The official list may replace it, with its source, only before the result is known."""
+    assert len(december.LIMITED) == len(set(december.LIMITED)) == 91
+    assert zlib.crc32(json.dumps(december.LIMITED).encode()) == 3692653992
 
 
 def test_blocks():

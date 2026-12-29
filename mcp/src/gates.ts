@@ -22,8 +22,8 @@ const READING: Record<(typeof NAMES)[number], (g: Row) => string> = {
     `registry ${g.registry_gwh} GWh, ratio ${g.ratio}, tolerance ${g.tolerance}. ` +
     verdict(g, "It does: no sign of unit or clock errors.", "It does not, which may point to unit, clock or scale errors."),
   gate4: (g) =>
-    `Is the difference related to the state of the power system, and not to the model? Extra gap at zero price: ${interval(g.curtailable)} in plants that receive ` +
-    `curtailment orders, ${interval(g.placebo)} in small plants that do not (placebo). ` +
+    `Is the difference related to the state of the power system, and not to the model? Extra gap at zero price: ${interval(g.curtailable)} in plants of ` +
+    `the registry, ${interval(g.placebo)} in small plants outside it (placebo). ` +
     `Variance explained beyond the other group: system variables ${g.r2_added_by_system}, model variables ${g.r2_added_by_model}. ` +
     verdict(g, "The effect is separated from model error.", "The effect is not separated from model error by this test."),
 };

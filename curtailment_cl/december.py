@@ -2,8 +2,10 @@
 
 `curtailment gates` runs it when December 2026 is the last month of the dataset, and only then: in later builds the month is calibrated
 with the ones after it too, and that is another estimate. The result is data/december.json. It never changes gates.json."""
+import json
 import math
 import zlib
+from pathlib import Path
 
 import pandas as pd
 
@@ -12,6 +14,8 @@ from .config import TEST_MONTH
 from .export import clean
 
 GROUPS = ("curtailable", "placebo", "placebo_held_out")
+# Small plants held at a cap by the Coordinador since 10 November 2026, listed from their output of that month: tools/limited_pmgd.py, rule 13
+LIMITED = json.loads((Path(__file__).parent / "limited_pmgd.json").read_text())
 
 
 def due(h):
@@ -82,9 +86,12 @@ def run(h, plants, n=200, month=TEST_MONTH):
     out = {"protocol": "docs/DECEMBER_2026_PROTOCOL.md", "month": month, "coverage": coverage(h, month)}
     if not out["coverage"]["complete"]:
         return clean(out)
-    d = gates.join(h[h.date.str[:7] == month], plants)
+    every = gates.join(h[h.date.str[:7] == month], plants)
+    d = every[~every.plant_id.isin(LIMITED)]
+    out["left_out"] = {"why": "held at a cap by the grid operator", "plants": int(every.plant_id.nunique() - d.plant_id.nunique())}
     out["gates"] = judge(d, n)
     # From here on: reported, does not decide
+    out["gates_with_every_plant"] = judge(every, n)
     out["zones"] = {z: judge(x, n) for z, x in d.groupby("zone")}
     noon = d[(d.status == "unrestricted") & d.hour.between(11, 16)]
     bias = ((noon.available_mwh - noon.injected_mwh) / noon.cap * 100).groupby(noon.plant_id).mean().abs()
@@ -104,8 +111,10 @@ def notes(r):
         lacking = ", ".join(f"{k} {c[k]} of {c['days']} days" for k in ("generation", "price", "registry", "estimate") if c[k] < c["days"])
         return [*lines, f"**Not run: the month is incomplete ({lacking}).** Its gates were not computed.", ""]
     lines += [("The model was frozen before this month was published. These are the gates on this month alone; the rules are in "
-               f"`{r['protocol']}` and all the figures in `december.json`."), "", "| Gate | This month alone |", "|---|---|"]
-    lines += [f"| {g[-1]} | {v['outcome']} |" for g, v in r["gates"].items()]
+               f"`{r['protocol']}` and all the figures in `december.json`."), "",
+              f"The small plants that the grid operator held at a cap ({r['left_out']['plants']}) are left out, by a list fixed before the month was seen. The last column puts them back.",
+              "", "| Gate | This month alone | With every plant |", "|---|---|---|"]
+    lines += [f"| {g[-1]} | {v['outcome']} | {r['gates_with_every_plant'][g]['outcome']} |" for g, v in r["gates"].items()]
     return [*lines, "", ("The gates were made for the whole period: of the 20 months before this one, taken one at a time, 19 pass gate 1, 15 gate 2, "
              "13 gate 3, 3 gate 4, and 2 pass all four."), "",
             "\"Not decided\" means too few hours to tell. The table above, on the whole period, decides the wording.", ""]

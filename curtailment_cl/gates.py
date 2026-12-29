@@ -150,7 +150,7 @@ def matched_gap_interval(x, n=200, seed=0, block=1, high=30, cell=("plant_id", "
 
 def gate4(d, n=200):
     """Is the unregistered gap a model artefact? Small distributed plants (PMGD) face the same sun and the same model but
-    receive no curtailment orders: they are the placebo. A real effect shows in the curtailable plants only. The placebo has to
+    are not in the registry: they are the placebo. (In November 2026 some were capped after a fault: METHOD.md.) A real effect shows in the curtailable plants only. The placebo has to
     hold twice: on all of them, and on the half (odd plant id) that took no part in learning the cloud curve."""
     x = gap_hours(d)
     slim = x[["plant_id", "date", "month", "hour", "status", "price_usd_mwh", "y"]].assign(
