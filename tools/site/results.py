@@ -1,4 +1,4 @@
-# Every figure of the research page and of docs/SITE_STUDY.md, in one file: web/public/research.json, plus web/public/surroundings.json per plant
+# Every figure of the research page and of docs/INVESTIGACION.md, in one file: web/public/research.json, plus web/public/surroundings.json per plant
 import glob,json,numpy as np,pandas as pd
 R='work/site/'; W='./web/public/'
 k=['plant_id','month','hour']; p=pd.read_parquet(R+'../rel/plants.parquet').set_index('plant_id'); r3=lambda x:round(float(x),3)

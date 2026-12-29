@@ -67,3 +67,16 @@ declared here before running it:
 
 Same rule, same plants. It was designed after seeing H fail, on the same development data, so passing here is weaker evidence than a first attempt. If it passes, it runs
 once on the test blocks from April to November 2026. If it fails there, the matter ends. If it passes, it goes to December 2026 next to version 4, which stays published.
+
+## Result, 29 December
+
+**L fails too.** It moves 4.7 % of the hours; in them the error falls from 4.31 to 3.75 % and the bias from 2.26 to −0.17 %. Over all hours the average plant goes from 6.161 to
+6.137 % and the fleet from 3.242 to 3.221 %: 0.024 and 0.021, under the 0.05 that the rule asks. The bias does not get worse.
+
+- **No candidate is adopted. Version 4 does not change** and goes alone to December 2026.
+- The estimates of the candidates were not run on the test blocks. Unrestricted hours of those blocks were read for the wind confirmation, as declared above.
+- The confirmation of wind passed by a small margin: trackers of Norte Grande lose 1.7 % of capacity (0.1 to 3.0) at gusts above 36 km/h. The four fixed plants there lose as well (7.6 %, 2.1 to 12.3), so by
+  the prediction written above the loss cannot be put down to stow with certainty.
+- Of the 377 GWh of the gap without a registry entry, wind may explain 6.7 GWh (3.2 to 9.9) and hills 0.2.
+
+All figures: `web/public/research.json`. Full report, in Spanish: [INVESTIGACION.md](INVESTIGACION.md).

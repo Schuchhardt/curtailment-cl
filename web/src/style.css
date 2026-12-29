@@ -329,4 +329,9 @@ main > .prose { display: block; columns: 2 30rem; column-gap: clamp(2rem, 5vw, 4
   .where { grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.75rem; } .where small { font-size: 0.75rem; }
 }
 @media (forced-colors: active) { .key i, .hbar-track > i, .scene .big i, .fill, .fill i { forced-color-adjust: none; } }
-.studies td { white-space: normal; min-width: 7rem; } .studies td:nth-child(2) { min-width: 20rem; text-align: left; } .studies tbody th { min-width: 10rem; }
+.points { padding-left: 1.25rem; display: grid; gap: 0.6rem; max-width: 72ch; }
+.studies td { white-space: normal; min-width: 7rem; } .studies td:nth-child(2) { min-width: 20rem; text-align: left; } .studies thead th:nth-child(2) { text-align: left; } .studies tbody th { min-width: 10rem; }
+@media (max-width: 640px) {
+  .studies thead { display: none; } .studies tr { display: block; padding-block: 0.75rem; border-bottom: 1px solid var(--grid); }
+  .studies tbody th, .studies td { display: block; border: 0; padding: 0.1rem 0; text-align: left; min-width: 0 !important; } .studies td:last-child { color: var(--ink-2); }
+}

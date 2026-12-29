@@ -141,6 +141,10 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
   plants in the registry are mostly northern. Read the zone table before the total.
 - **Plants limited almost always.** The estimate is clipped at the plant's highest output. A plant in the registry that never reached 75 % of its
   catalogue capacity is flagged `capacity_understated`: its estimate is a lower bound, and it is out of gates 3 and 4 and of the findings.
+- **Wind and surroundings are not modelled.** Hills, trees, buildings and trackers lying flat in strong wind lower output, and the estimate ignores them. Measured in December
+  2026: at gusts above 36 km/h trackers of Norte Grande lose 1.7 % of capacity (0.1 to 3.0), and with a low sun fully behind a hill the estimate reads 3 to 6 points high. Together
+  they may explain about 7 of the 377 GWh. Four corrections were tried and none met the rule set beforehand, so the model did not change:
+  [docs/SITE_PROTOCOL.md](docs/SITE_PROTOCOL.md) and, in Spanish, [docs/INVESTIGACION.md](docs/INVESTIGACION.md).
 - **Hours without irradiance.** The satellite series has holes, among them 1 to 5 April 2025. Those hours stay in the dataset as `no_irradiance`,
   without an estimate. `findings.json` counts them.
 - **Two doubtful busbars.** PMGD Corso and PMGD Mitchi are priced, as the day-ahead programme states, at a busbar far from their

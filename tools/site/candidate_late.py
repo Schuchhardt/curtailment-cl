@@ -6,7 +6,7 @@ from curtailment_cl.model import physics as P
 R='work/'; part,parts,which=int(sys.argv[1]),int(sys.argv[2]),sys.argv[3]; V=sys.argv[4].split(',')
 p=pd.read_parquet(R+'rel/plants.parquet'); p['dev']=[zlib.crc32(f'{math.floor(2*a)}:{math.floor(2*b)}'.encode())%2==0 for a,b in zip(p.lat,p.lon)]
 halfB=~p.in_registry&(p.plant_id%2==1)
-p=p[p.dev&~halfB] if which=='dev' else p[~p.dev] if which=='test' else p
+p=p[p.dev&~halfB] if which=='dev' else p[p.in_registry&p.comparable] if which=='gap' else p[~p.dev] if which=='test' else p
 p=p.sort_values('plant_id')[part::parts]
 HZ=pd.read_parquet(R+'site/horizon.parquet'); z=[np.load(f'{R}site/near_{i}.npz') for i in range(4)]
 ids=np.concatenate([a['id'] for a in z]); BO=dict(zip(ids,np.concatenate([a['both'] for a in z])))
