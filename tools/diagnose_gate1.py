@@ -1,6 +1,6 @@
 """Where the bias of gate 1 comes from, read from the published web export alone: no key and no network.
 
-    mkdir -p /tmp/export && tar xzf web/data.tar.gz -C /tmp/export
+    mkdir -p /tmp/export && git show fa935bb:web/data.tar.gz | tar xz -C /tmp/export
     uv run python tools/diagnose_gate1.py /tmp/export/data
 
 It runs the contamination test of docs/MODEL_V4_PROTOCOL.md (section 2) and repeats gate 1 without the plants that share a connection

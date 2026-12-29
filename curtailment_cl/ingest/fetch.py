@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
-from ..config import RAW, ROOT, SOUTH_BUSBAR
+from ..config import NOTICE_MONTHS, RAW, ROOT, SOUTH_BUSBAR
 from .cen import CenClient
 
 MONTH_ES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre",
@@ -253,6 +253,27 @@ def orders(month, client=None):
         list(pool.map(one, todo))
 
 
+# Only these fields are kept: the answers also have free text and names of people
+NOTICES = {"works": ("solicitudes-trabajo", ("id", "type", "instalacion_nombre", "status", "tipo_solicitud", "fecha_inicio", "fecha_fin", "modified")),
+           "limits": ("limitaciones-transmision", ("id", "type", "instalacion_nombre", "id_central", "status", "potencia", "fecha_perturbacion",
+                                                    "fecha_retorno_estimada", "fecha_efectiva_retorno", "modified"))}
+
+
+def notices(month, client=None):
+    """Works and limitations declared by the plants, by the month they were created. The limitations are empty since August 2026."""
+    for kind, (resource, fields) in NOTICES.items():
+        for m in map(str, pd.period_range(end=month, periods=NOTICE_MONTHS, freq="M")):
+            f = RAW / "notices" / f"{kind}_{m}.json.gz"
+            if f.exists():
+                continue
+            client = client or CenClient()
+            rows = client.rows(f"{resource}/v4/findByDate", first=1, size=5000, startDate=f"{m}-01", endDate=str(pd.Period(m).end_time.date()))
+            rows = [{k: r.get(k) for k in fields} for r in rows if r["type"] == "central_generadora"]
+            if kind == "works" and not rows:
+                raise RuntimeError(f"no work requests for {m}: not published yet?")
+            _save(f, gzip.compress(json.dumps(rows, ensure_ascii=False).encode()))
+
+
 def sky(months):
     """Sun, temperature and wind at every plant."""
     from .parse import irradiance_cell, solar_plants, weather_cell
@@ -271,5 +292,6 @@ def everything(month, with_forecast=True):
     generation(month)
     registry(month)
     orders(month)
+    notices(month)
     if with_forecast:
         forecast(month)

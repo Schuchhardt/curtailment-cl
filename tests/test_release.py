@@ -1,6 +1,7 @@
 import hashlib
 import json
 import shutil
+import tarfile
 
 import duckdb
 import pytest
@@ -56,3 +57,23 @@ def test_release_refuses_incomplete_data(data, tmp_path, expected):
 @pytest.mark.parametrize("tags, new", [([], "v1.0"), (["v1.0", "v1.10", "v1.9", "note"], "v1.11")])
 def test_next_version(tags, new):
     assert release.next_version(tags) == new
+
+
+def test_site_figures_travel_in_the_release(data, tmp_path):
+    site, out = tmp_path / "site", tmp_path / "dist"
+    (site / "p").mkdir(parents=True)
+    first, last = duckdb.sql(f"select min(date), max(date) from '{data}/hourly/*.parquet'").fetchall()[0]
+    (site / "p" / "7.json").write_text("{}")
+    (site / "overview.json").write_text(json.dumps({"period": [first, "2020-01-01"]}))
+    with pytest.raises(SystemExit, match="curtailment_cl.export"):
+        release.build("v1.4", data, out, site)
+    (site / "overview.json").write_text(json.dumps({"period": [first, last]}))
+    release.build("v1.4", data, out, site)
+    packed = (out / release.SITE).read_bytes()
+    with tarfile.open(out / release.SITE) as t:
+        assert t.getnames() == ["data/overview.json", "data/p/7.json"]
+    release.pack(site, out / release.SITE)
+    assert (out / release.SITE).read_bytes() == packed      # the checksum does not depend on when it was made
+    release.point("v1.4", out, tmp_path / "data.json")
+    j = json.loads((tmp_path / "data.json").read_text())
+    assert j["url"].endswith("/v1.4/site-data.tar.gz") and j["sha256"] == hashlib.sha256(packed).hexdigest()

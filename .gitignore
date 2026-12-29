@@ -10,12 +10,11 @@ mcp/dist/
 .pytest_cache/
 .ruff_cache/
 node_modules/
-# Built locally. What the public viewer shows is versioned as web/data.tar.gz; the hourly dataset is not published yet.
+# Built locally. The dataset, and what the public viewer shows, are files of the releases (web/data.json names one).
 data/hourly/
 data/plants.*
 data/gates.json
 data/findings.json
-data/flows.json
 dist/
 dist-notes.md
 # Years before April 2025, computed on their own (docs/HISTORY_PROTOCOL.md)

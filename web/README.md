@@ -8,7 +8,7 @@ same view again with live controls and charts at their real width. Both sides ru
 
 ```sh
 uv run curtailment all                             # data/ (hourly, plants, gates, findings, siting)
-uv run python -m curtailment_cl.export      # data/ -> web/public/data (compact JSON; versioned only as web/data.tar.gz)
+uv run python -m curtailment_cl.export      # data/ -> web/public/data (compact JSON; a file of each release, not in git)
 cd web && npm ci
 npm run dev                                 # local site
 npm run build                               # web/dist, to be served from the root of a domain
@@ -33,7 +33,7 @@ npm test -- /tmp/shots                      # HTML of every page, then a browser
   «brecha no explicada» while a validation test fails. Say «vertimiento» only for the general concept, never for a gap. In English: “plant”, “estimated gap”, “test”.
 - Every text sits in the code in both languages: `t("español", "English")`. Data reaches the page only as text nodes (`src/dom.ts`).
 - Maps (`src/sky.ts`): `public/positions.json` holds positions and zone outlines. It is versioned, apart from the export; rewrite it with
-  `uv run --with shapely tools/plant_positions.py` when plants are added or `overrides.json` moves one (it reads the plants of `web/data.tar.gz`, so run `npm run pack` first).
+  `uv run --with shapely tools/plant_positions.py` when plants are added or `overrides.json` moves one (it reads `public/data/plants.json`, so run the export or `node data.mjs` first).
 - Section “before April 2025” (`src/history.ts`): `public/history.json`, versioned apart from the export. Rewrite it with `uv run python -m curtailment_cl.history publish`.
 - Wind, hills, trees and buildings (`src/research.ts`, `src/around.ts`): `public/research.json` and `public/surroundings.json`, versioned apart from the export and
   written by `tools/site/results.py`. The published estimate does not use them.
@@ -46,11 +46,13 @@ npm test -- /tmp/shots                      # HTML of every page, then a browser
 ## Deploy
 
 The site is public at <https://vertimiento.cl>. Every push to `main` deploys it: Vercel builds the folder `web` with
-`npm run build:site`, which unpacks `web/data.tar.gz` and runs the normal build (`web/vercel.json`). Vercel has no access to the raw
-data, so new figures reach the site only through that file. Pushes to `claude/*` branches do not deploy. To undo a bad deploy, use
+`npm run build:site`. It downloads the figures of the release named in `web/data.json`, checks them (`web/data.mjs`) and runs the normal build. Vercel
+has no access to the raw data, so new figures reach the site only through a release. The monthly workflow changes `data.json` by itself. Pushes to `claude/*` branches do not deploy. To undo a bad deploy, use
 Instant Rollback in the Vercel project, then fix `main`.
 
 ```sh
-uv run curtailment all && uv run python -m curtailment_cl.export
-cd web && npm run pack          # public/data -> data.tar.gz (about 28 MB; commit it only when the data change)
+# After a build by hand
+uv run python -m curtailment_cl.export && uv run python -m curtailment_cl.release --version v1.1
+gh release create v1.1 dist/* --notes-file dist-notes.md
+uv run python -m curtailment_cl.release --point-site v1.1     # then commit web/data.json
 ```

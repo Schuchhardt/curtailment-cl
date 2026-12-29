@@ -124,6 +124,11 @@ This source was found after the gates were defined, so it is not a gate and does
 is reported by the plants and reads high when they run freely; an order can also be due to reserves or to the local network; battery orders
 (`SAE`) are left out.
 
+Two more official sources are joined the same way, as labels (`curtailment_cl/notices.py`): `work_notice`, the share of the hour covered by a work that the
+plant asked to do disconnected, and `limit_notice`, the share under a limitation it declared, with `limit_notice_mw`, the MW it wrote. Those MW are mostly
+what the plant could still deliver and at times what it had lost, so they are published as written. A notice says that something was declared for that hour,
+not that it happened or that it explains the difference. Drafts and cancelled notices are left out. The limitations are practically empty since July 2026.
+
 ### Reason of each order
 
 The same instructions carry the reason that the Coordinador gives for them (`zona_desaclope`): a pro-rata reduction of the whole system, a

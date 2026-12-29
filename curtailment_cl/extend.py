@@ -98,7 +98,7 @@ def extend(month, out=OUT, workers=4):
     gone = before[~before.index.isin(now.plant_id)].reset_index()      # its earlier months stay published
     now = pd.concat([now, gone], ignore_index=True)[list(before.reset_index().columns)].sort_values("plant_id", ignore_index=True)
     missing = [n for i, n in zip(plants.plant_id, plants.name) if i not in set(info.plant_id)]
-    return dataset.add_orders(hourly, now, [month], workers), now, missing
+    return dataset.add_official(hourly, now, [month], workers), now, missing
 
 
 def main(argv=None):

@@ -8,7 +8,7 @@ from functools import partial
 import numpy as np
 import pandas as pd
 
-from . import instructions
+from . import instructions, notices
 from .config import (
     DAY_GHI,
     MIN_TRAIN_HOURS,
@@ -182,7 +182,7 @@ def build(months, workers=4):
     missing += [n for i, n in zip(plants.plant_id, plants.name) if i not in set(info.plant_id) and n not in missing]
     missing += [f"{n} (no coordinates)" for n in parse.solar_plants(located=False).get("name", [])]
     plants = labels(plants.merge(info, on="plant_id", how="inner"))
-    return add_orders(hourly, plants, months, workers), plants, missing
+    return add_official(hourly, plants, months, workers), plants, missing
 
 
 def labels(plants):
@@ -195,8 +195,13 @@ def labels(plants):
     return plants
 
 
+def add_official(hourly, plants, months, workers=4):
+    """What was ordered and declared, next to the finished estimates. It takes no part in them."""
+    return notices.add(add_orders(hourly, plants, months, workers), plants, months)
+
+
 def add_orders(hourly, plants, months, workers=4):
-    """Dispatch instructions next to the finished estimates. They take no part in them."""
+    """Dispatch instructions, hour by hour."""
     with ProcessPoolExecutor(workers) as pool:
         found = [x for x in pool.map(instructions.load, months) if x is not None]
     if not found:
@@ -214,7 +219,7 @@ def _job(job, months, registry):
 
 COLUMNS = ["plant_id", "time_utc", "date", "hour", "status", "injected_mwh", "available_mwh", "available_low_mwh",
            "available_high_mwh", "envelope_mwh", "model_envelope_mwh", "registry_mwh", "forecast_mwh", "price_usd_mwh", "south_price_usd_mwh", "ghi", "dni", "dhi",
-           "T2M", "WS10M", "zenith", *instructions.COLUMNS]
+           "T2M", "WS10M", "zenith", *instructions.COLUMNS, *notices.COLUMNS]
 
 
 def write(hourly, plants, out=OUT, keep=False):

@@ -23,7 +23,7 @@ def test_unpack_gives_back_every_month(published, sample):
     months = extend.unpack(f, out)
     assert months == sorted(x.stem for x in (FIXTURES / "hourly").glob("*.parquet"))
     key = ["plant_id", "time_utc"]
-    a, b = (x.sort_values(key, ignore_index=True)[dataset.COLUMNS] for x in (dataset.read(out)[0], sample[0]))
+    a, b = (x.sort_values(key, ignore_index=True)[list(sample[0].columns)] for x in (dataset.read(out)[0], sample[0]))
     pd.testing.assert_frame_equal(a, b, check_dtype=False, check_categorical=False)
     with pytest.raises(SystemExit, match="already has months"):
         extend.unpack(f, out)
@@ -53,7 +53,7 @@ def test_last_month_is_the_one_of_a_full_build(plant, tmp_path, monkeypatch):
     months = tuple(sorted(d.date.str[:7].unique()))
     full, _ = dataset.one_plant(p, months, {}, None)
     start, info = dataset.one_plant(p, months[:-1], {}, None)
-    extra = dict.fromkeys(dataset.instructions.COLUMNS, np.nan)
+    extra = dict.fromkeys([*dataset.instructions.COLUMNS, *dataset.notices.COLUMNS], np.nan)
     plants = pd.DataFrame([info])
     dataset.write(start.assign(**extra | {"order_zone": ""}), plants, tmp_path)
     before = {f.name: f.read_bytes() for f in (tmp_path / "hourly").iterdir()}

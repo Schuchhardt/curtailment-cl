@@ -1,4 +1,4 @@
-# Monthly release: take the last release, add the previous month to it, run the gates, publish.
+# Monthly release: take the last release, add the previous month to it, run the gates, publish, and show it on vertimiento.cl.
 #
 # Only the new month is downloaded and estimated. The rows already published have every input that calibrates it, so the raw files of the
 # earlier months are not needed, and those months stay as they were published (curtailment_cl/extend.py). Marginal costs are the
@@ -43,6 +43,7 @@ jobs:
     timeout-minutes: 350
     outputs:
       version: ${{ steps.plan.outputs.version }}
+      month: ${{ steps.plan.outputs.month }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -119,6 +120,16 @@ jobs:
           uv run --frozen curtailment gates
           uv run --frozen curtailment findings
           uv run --frozen curtailment siting
+      # The site is built and tested with the new figures before anything is published
+      - name: Site
+        run: |
+          uv run --frozen python -m curtailment_cl.export
+          cd web
+          npm ci
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+          npm run build
+          npm test
       - name: Release files
         env:
           VERSION: ${{ steps.plan.outputs.version }}
@@ -133,16 +144,25 @@ jobs:
           path: |
             dist
             dist-notes.md
+            data/gates.json
+            data/findings.json
+            data/plants.parquet
           if-no-files-found: error
 
   publish:
     needs: build
     if: vars.RELEASE_APPROVED == 'true' && (github.event_name == 'schedule' || inputs.publish)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
       - uses: actions/download-artifact@v8
         with:
           name: release
@@ -153,3 +173,25 @@ jobs:
           (cd dist && sha256sum -c SHA256SUMS)
           gh release create "$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "curtailment-cl $VERSION" --notes-file dist-notes.md
+      # Vercel publishes every push to main. The figures stay in the release: the commit only says which one
+      - name: Show it on the site
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          MONTH: ${{ needs.build.outputs.month }}
+        run: |
+          uv sync --frozen
+          uv run --frozen python -m curtailment_cl.release --point-site "$VERSION"
+          uv run --frozen python tools/render_readme.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data.json README.md
+          git commit -m "Show release $VERSION on the site"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          for i in $(seq 60); do
+            last="$(curl -fsS https://vertimiento.cl/data/overview.json | jq -r '.months[-1]' || true)"
+            [ "$last" = "$MONTH" ] && { echo "the site shows $MONTH"; exit 0; }
+            sleep 20
+          done
+          echo "::error::release $VERSION is published, but the site still shows $last: look at the deployment in Vercel"
+          exit 1

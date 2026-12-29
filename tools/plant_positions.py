@@ -2,13 +2,12 @@
 
     uv run --with shapely tools/plant_positions.py
 
-It is a file apart from web/data.tar.gz, so the maps need neither the hourly dataset nor a key. Positions are those the pipeline
+It is a file apart from web/public/data, so the maps need neither the hourly dataset nor a key. Positions are those the pipeline
 uses: the public catalogue of the Coordinador corrected by overrides.json. Outlines: Natural Earth 1:10m, public domain.
 `corrected` lists the plants moved away from the catalogue; `pending`, those whose published figures still use the old position. The
 second list empties once the dataset is rebuilt, exported and packed, and this script runs again.
 """
 import json
-import tarfile
 import urllib.request
 from pathlib import Path
 
@@ -43,8 +42,7 @@ def outline(shapes):
 def main():
     local = RAW / "plants.json"      # not written here: a cached catalogue would change what the pipeline reads
     catalogue = {c["id"]: c for c in (json.loads(local.read_text()) if local.exists() else get(CATALOGUE))}
-    with tarfile.open(ROOT / "web" / "data.tar.gz") as f:
-        plants = json.load(f.extractfile("data/plants.json"))
+    plants = json.loads((ROOT / "web" / "public" / "data" / "plants.json").read_text())      # python -m curtailment_cl.export, or node web/data.mjs
     shapes = {f["properties"]["iso_3166_2"]: f["geometry"] for f in get(OUTLINES)["features"] if f["properties"]["iso_a2"] == "CL"}
     out = {z: {"outline": outline([shapes[f"CL-{c}"] for c in codes if f"CL-{c}" in shapes]), "plants": {}, "corrected": [], "pending": []} for z, codes in CODES.items()}
     zone_of = {r: z for z, regions in ZONES.items() for r in regions}
