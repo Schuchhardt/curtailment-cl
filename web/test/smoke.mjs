@@ -34,7 +34,7 @@ const url = server.resolvedUrls.local[0];
 const browser = await playwright.chromium.launch();
 const fmt = (v, k) => new Intl.NumberFormat("es-CL", { minimumFractionDigits: k, maximumFractionDigits: k, useGrouping: "always" }).format(v).replace("-", "−");
 const problems = [];
-const pages = { resumen: "", planta: "planta", dia: `planta/${ref.id}/${ref.date}`, emplazamiento: "emplazamiento", metodo: "metodo" };
+const pages = { resumen: "", planta: "planta", dia: `planta/${ref.id}/${ref.date}`, emplazamiento: "emplazamiento", metodo: "metodo", investigacion: "investigacion" };
 
 for (const [size, viewport] of Object.entries({ phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 900 } }))
   for (const colorScheme of ["light", "dark"]) {

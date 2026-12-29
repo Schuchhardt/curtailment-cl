@@ -6,12 +6,14 @@ import { overviewView } from "./overview";
 import { plantView } from "./plant";
 import { sitingView } from "./siting";
 import { methodView } from "./method";
+import { researchView } from "./research";
 
 const routes: Record<string, { label: () => string; view: (...a: string[]) => Promise<Child[]> }> = {
   "": { label: () => t("Resumen", "Overview"), view: overviewView },
   planta: { label: () => t("Plantas", "Plants"), view: plantView },
   emplazamiento: { label: () => t("Dónde y cuándo", "Where and when"), view: sitingView },
   metodo: { label: () => t("Método", "Method"), view: methodView },
+  investigacion: { label: () => t("Investigación", "Research"), view: researchView },
 };
 /** A sun split by a day curve: above, what the sun allowed; below, what reached the grid. Same drawing as public/icon.svg. */
 const logo = () => s("svg", { viewBox: "0 0 32 32", "aria-hidden": "true" },
