@@ -34,11 +34,16 @@ def main(argv=None):
         dataset.write(h, plants)
         print(f"{len(h):,} plant-hours, {len(plants)} plants; not covered: {missing}")
     if run("gates"):
-        from . import dataset, gates
-        g = gates.run(*dataset.read())
+        from . import dataset, december, gates
+        h, plants = dataset.read()
+        g = gates.run(h, plants)
         dataset.write_json("gates.json", g)
         for k in ("gate1", "gate2", "gate3", "gate4"):
             print(k, "PASS" if g[k]["pass"] else "FAIL")
+        if december.due(h):
+            r = december.run(h, plants)
+            dataset.write_json("december.json", r)
+            print("\n".join(december.notes(r)))
     if run("findings"):
         from . import dataset, findings
         dataset.write_json("findings.json", findings.run(*dataset.read()))

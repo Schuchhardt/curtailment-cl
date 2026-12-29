@@ -7,7 +7,8 @@ The dataset covers solar plants in all of Chile, from Arica to Los Ríos. The mo
 Atacama: how it was chosen, what was rejected and how it did on months kept apart is in
 [docs/MODEL_V2_PROTOCOL.md](docs/MODEL_V2_PROTOCOL.md). It was then applied to the rest of the country without changing it. The rules for
 that were written before any result: [docs/NATIONAL_PROTOCOL.md](docs/NATIONAL_PROTOCOL.md). Version 4 also had to meet
-the stricter rules of [docs/MODEL_V4_PROTOCOL.md](docs/MODEL_V4_PROTOCOL.md), which govern the December 2026 test.
+the stricter rules of [docs/MODEL_V4_PROTOCOL.md](docs/MODEL_V4_PROTOCOL.md), and the rules of the December 2026 test are in
+[docs/DECEMBER_2026_PROTOCOL.md](docs/DECEMBER_2026_PROTOCOL.md).
 
 ## What is measured
 

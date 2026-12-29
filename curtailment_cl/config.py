@@ -21,6 +21,8 @@ RATIOS = np.geomspace(0.6, 3.2, 57)         # MW of DC per MW of inverter
 CLOUD_CLEARNESS, CLOUD_FACTOR = (0.2, 0.4, 0.55, 0.7, 0.85, 1.0), (0.581, 0.634, 0.789, 0.893, 0.994, 1.0)
 MONTHS_MEMORY = 2                           # a month this many months away weighs 1/e when a plant is calibrated
 
+TEST_MONTH = "2026-12"    # the month kept to test the frozen model: docs/DECEMBER_2026_PROTOCOL.md
+
 # Hour classes
 DAY_GHI = 50              # W/m2
 PRICE_FREE = 10           # USD/MWh; above it, with no registry entry, an hour counts as unrestricted

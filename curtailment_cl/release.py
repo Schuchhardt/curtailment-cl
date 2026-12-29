@@ -14,7 +14,8 @@ from pathlib import Path
 
 import duckdb
 
-from .config import OUT, ROOT
+from . import december
+from .config import OUT, ROOT, TEST_MONTH
 
 GATES = ("gate1", "gate2", "gate3", "gate4")
 WHAT = {"gate1": "Estimate against generation in unrestricted hours", "gate2": "Physical against empirical estimator, clear hours",
@@ -62,6 +63,10 @@ def build(version, data=OUT, out=ROOT / "dist"):
     a, b = (int(m[:4]) * 12 + int(m[5:]) for m in (months[0], months[-1]))
     if len(months) != b - a + 1:
         raise SystemExit(f"dataset has a hole between {months[0]} and {months[-1]}: {months}")
+    if months[-1] == TEST_MONTH:        # only this build: a later one calibrates that month with the ones after it
+        small.append("december.json")
+        if not (data / "december.json").exists():
+            raise SystemExit("dataset incomplete, missing december.json: run `curtailment gates`")
     gates, findings = (json.loads((data / n).read_text()) for n in ("gates.json", "findings.json"))
     judged = {max(gates["gate3"]["months"]), findings["period"][1][:7]}
     if judged != {months[-1]}:
@@ -75,7 +80,10 @@ def build(version, data=OUT, out=ROOT / "dist"):
     files = sorted(out.iterdir())
     (out / "SHA256SUMS").write_text("".join(f"{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}\n" for f in files))
     # Beside the folder, not inside: everything inside is uploaded as an asset
-    out.with_name(out.name + "-notes.md").write_text(notes(version, first, last, rows, plants, gates))
+    text = notes(version, first, last, rows, plants, gates)
+    if "december.json" in small:
+        text += "\n".join(december.notes(json.loads((data / "december.json").read_text())))
+    out.with_name(out.name + "-notes.md").write_text(text)
     return files
 
 

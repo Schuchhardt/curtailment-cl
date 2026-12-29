@@ -76,3 +76,32 @@ enters an estimate. Rejected candidates are published beside the accepted one.
 
 December 2026 onward, not yet published anywhere. Every choice is made on months already published; the chosen version runs on the new months
 once, and that result is published whatever it says.
+
+## Result of the contamination test (added afterwards)
+
+Run on 28 December 2026 on the version 3 dataset, as `web/data.tar.gz` had it then. The cloud curve had already been learned by then, in another
+branch, so the order asked for in section 2 was not kept. `tools/diagnose_gate1.py` repeats the test without a key on the current export. The export carries the
+hourly means of the ordered and the stated power, not `limited_share`, so an hour counts as limited when those means meet the rule in
+`config.py`. That is close to `limited_share > 0.5`, not identical.
+
+| Unrestricted hours | Tail (reads high by over 25 %) under an order | The rest under an order | Ratio |
+|---|---|---|---|
+| All plants | 1.09 % of 36,506 | 0.95 % of 1,434,434 | 1.15 |
+| Plants in the registry | 8.48 % of 4,691 | 14.78 % of 92,310 | 0.57 |
+| Hours with an order known | 41.5 % of 959 | 44.5 % of 30,631 | 0.93 |
+
+**The class is not contaminated: no ratio is near three.** By the rule fixed above, the bias belongs to the model and version 4 has to remove
+it. Leaving the limited hours out would not help either: April 2025 goes from 4.82 to 4.69. Only 39 plants have orders, so for the
+rest the test says nothing.
+
+**Plants with a battery.** Gates 3 and 4 leave them out and gate 1 does not. They add 1.52 of the 4.82 points of April 2025. Leaving them out
+does not make gate 1 pass: April 2025 stays at 4.06 and January 2026 goes out, at 4.10. Gate 1 keeps every plant. This was looked at after
+the result, so it is a description and not a proposal to change the gate.
+
+**Where April 2025 comes from.** The two northern zones add 3.22 of the 4.82 points, Centro and Sur 1.60. A correction for cloud acts mostly
+in the centre and south, so it may fix gate 4 and leave gate 1 failing. April 2025 is also the first month of the data: it is the
+only one calibrated with later months alone, the nearest ones with a lower sun. April 2026 has months on both sides and reads 3.08.
+The edge was tested later, in `CLOUD_PROTOCOL.md`: it may be a part of April, and it does not always push upwards.
+
+**With version 4** the answer is the same: ratios 1.23, 0.62 and 0.97. April 2025 reads 4.93; 4.82 without the hours under an order, and 4.56 without the
+battery plants, in that case with no other month outside.
