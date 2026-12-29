@@ -19,7 +19,7 @@ from .config import OUT, ROOT, TEST_MONTH
 
 GATES = ("gate1", "gate2", "gate3", "gate4")
 WHAT = {"gate1": "Estimate against generation in unrestricted hours", "gate2": "Physical against empirical estimator, clear hours",
-        "gate3": "Physical estimate against the registry, hours with an entry", "gate4": "Placebo: gap in plants that receive no orders"}
+        "gate3": "Physical estimate against the registry, hours with an entry", "gate4": "Placebo: gap in small plants outside the registry"}
 
 
 def next_version(tags):
