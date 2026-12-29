@@ -3,7 +3,8 @@ import { gwh, h, monthName, monthShort, num, pct, range, s, t, type Child } from
 import { calm, deep } from "./depth";
 import { measuresAgree, northShare, outOf100, reasons, trust, twoMeasures, whenMap, whereMap } from "./simple";
 import { plantDots } from "./sky";
-import { overview, type Contrast, type Overview } from "./data";
+import { history } from "./history";
+import { historyData, overview, type Contrast, type Overview } from "./data";
 
 export const badge = (ok: boolean) =>
   h("span", { class: `badge ${ok ? "ok" : "no"}` }, h("span", { "aria-hidden": "true" }, ok ? "✓" : "✕"), ok ? t("Pasa", "Pass") : t("No pasa", "Fail"));
@@ -314,7 +315,7 @@ function reference(r: Overview["reference"]): Child {
 }
 
 export async function overviewView(): Promise<Child[]> {
-  const o = await overview();
+  const [o, past] = await Promise.all([overview(), historyData()]);
   const S = o.same_hours, Z = o.zero_price, C = Z.curtailable, P = Z.placebo;
   const [from, to] = o.period.map((d) => monthName(d.slice(0, 7)));
   const b = (x: { low: number; high: number }, k = 0) => range(gwh(x.low, k), gwh(x.high, k));
@@ -372,6 +373,7 @@ export async function overviewView(): Promise<Child[]> {
     whenMap(o),
     congestion(o),
     zones(o),
+    history(past),
     h("section", { id: "gates" }, h("h2", {}, t("¿Se puede confiar en este cálculo? Cuatro pruebas", "Can this calculation be trusted? Four gates")),
       h("p", { class: "lead" }, t("Nos pusimos cuatro exámenes, con límites que no se mueven según el resultado. Publicamos también los que no pasamos.", "We set four exams, with limits that do not move with the results. The ones we fail are published too.")),
       trust(o),

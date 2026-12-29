@@ -46,7 +46,7 @@ export async function methodView(): Promise<Child[]> {
       h("h2", {}, t("Fuentes", "Sources")),
       h("ul", {},
         h("li", {}, t("Generación, registro de reducciones, costo marginal y catálogo de plantas: ", "Generation, curtailment registry, marginal cost and plant catalogue: "), h("a", { href: "https://www.coordinador.cl/" }, "Coordinador Eléctrico Nacional"), "."),
-        h("li", {}, t("Irradiancia satelital: ", "Satellite irradiance: "), h("a", { href: "https://open-meteo.com/" }, "Open-Meteo"), "."),
+        h("li", {}, t("Irradiancia satelital: ", "Satellite irradiance: "), h("a", { href: "https://open-meteo.com/" }, "Open-Meteo"), t(". Antes de abril de 2025: ", ". Before April 2025: "), h("a", { href: "https://nsrdb.nrel.gov/" }, "NSRDB (NREL)"), "."),
         h("li", {}, t("Temperatura y viento: ", "Temperature and wind: "), h("a", { href: "https://power.larc.nasa.gov/" }, "NASA POWER"), "."),
         h("li", {}, t("Límites de error: Norma Técnica de Coordinación y Operación (CNE), art. 2-93.", "Error limits: Norma Técnica de Coordinación y Operación (CNE), art. 2-93."))),
       h("p", {}, h("a", { href: "https://github.com/Schuchhardt/curtailment-cl" }, t("Código y método completo", "Code and full method")))),

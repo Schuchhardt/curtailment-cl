@@ -39,6 +39,11 @@ export interface Overview {
   limits: { rmse: number; mae: number; bias: number; gate3: number; fleet_share: number; price_free: number; price_zero: number;
             reduced_days: number; reduced_ratio: number };
 }
+/** Months before the main series, from curtailment_cl/history.py. `passes`: gate 1 for the fleet, then gates 2, 3 and 4. */
+export interface History {
+  plants: number; listed: number; registry: number; gap: Band; months: Record<string, Band & { registry: number }>;
+  years: { from: string; to: string; mae: number; bias: number; registry_gwh: number; physical_gwh: number; ratio: number; joined: boolean; passes: boolean[]; months_outside: string[] }[];
+}
 export interface Plant {
   id: number; name: string; region: string; commune: string; owner: string; mw: number; peak: number; band: [number, number]; mount: string; busbar: string | null;
   hours: number; rmse: number; mae: number; bias: number; pass: boolean; storage: boolean; understated: boolean; in_registry: boolean; registry: number;
@@ -73,6 +78,8 @@ export interface ZoneMap { outline: [lon: number, lat: number][]; plants: Record
 /** Written by tools/plant_positions.py, apart from the export. */
 export const positions = () => load<Record<string, ZoneMap>>("positions.json");
 export const overview = () => load<Overview>("data/overview.json");
+/** Kept apart from the export, like the positions. The page works without it. */
+export const historyData = () => load<History>("history.json").catch(() => null);
 export const plants = () => load<Plant[]>("data/plants.json");
 export const siting = () => load<Busbar[]>("data/siting.json");
 type Stored = Pick<Hourly, "status" | "inj"> & Partial<Hourly>;   // a column without values is left out of the file

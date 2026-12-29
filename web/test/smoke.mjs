@@ -72,6 +72,10 @@ await page.reload();
 await page.locator("details.deep[open]").first().waitFor();
 await page.locator("#depth").click();
 assert.equal(await page.locator("details.deep[open]").count(), 0);
+// The historical series shows its own totals and every period, published or not
+const past = await (await fetch(`${url}history.json`)).json(), section = await page.locator("#history").textContent();
+assert(section.includes(`${fmt(past.registry / 1e3, 0)} GWh`) && section.includes(`${fmt(past.gap.gap / 1e3, 0)} GWh`));
+assert.equal(await page.locator("#history details.deep tbody tr").count(), past.years.length);
 const values = await page.locator(".figure .value").allTextContents();
 assert.equal(values[0], `${fmt(ref.registry, 0)} GWh`);
 assert.equal(values[1], `${fmt(ref.gap, 0)} GWh`);
@@ -135,7 +139,7 @@ const first = await map.locator(".dots .tip strong").textContent();
 await map.keyboard.press("Enter");
 await map.locator(".plant-head h2").waitFor();
 assert.equal(await map.locator(".plant-head h2").textContent(), first);
-assert.match(await map.locator("#sky a").getAttribute("href"), /^https:\/\/www\.google\.com\/maps\/.*center=-\d/);
+assert.match(await map.locator('#sky a[href*="google.com"]').getAttribute("href"), /^https:\/\/www\.google\.com\/maps\/.*center=-\d/);
 assert.deepEqual(outside, []);      // nothing reaches Google before the reader asks
 
 // Monthly files add up to findings.by_plant for every plant (kWh rounding only)

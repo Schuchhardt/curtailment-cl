@@ -27,6 +27,8 @@ Una central suelta se equivoca más: MAE mediano de 5,9 %. 503 de 723 cumplen lo
 **Como no pasan las cuatro, ninguna diferencia se presenta como vertimiento.**
 <!-- results:es:end -->
 
+**Antes de abril de 2025** hay una serie aparte, de enero de 2024 a marzo de 2025, con otro producto satelital (NSRDB). Pasa el error de flota y el contraste con el registro, pero falla la prueba de control, así que solo sirve para las horas con registro. 2022 y 2023 también se calcularon y no se publican: la física da 33 % y 36 % más que el registro, sobre el límite de 15 %. Reglas y resultados: [docs/HISTORY_PROTOCOL.md](docs/HISTORY_PROTOCOL.md).
+
 ## El método en cinco líneas
 
 1. Irradiancia satelital horaria en cada central, corregida bajo las nubes, más temperatura y viento.
@@ -107,7 +109,7 @@ La descarga se guarda en `data/raw/` y se retoma si se corta. Lo más lento es e
 
 ## Citar
 
-Usa el botón **Cite this repository** de GitHub ([CITATION.cff](CITATION.cff)). Código bajo [MIT](LICENSE); datos bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fuentes originales: Coordinador Eléctrico Nacional, Open-Meteo y NASA POWER, que deben citarse también.
+Usa el botón **Cite this repository** de GitHub ([CITATION.cff](CITATION.cff)). Código bajo [MIT](LICENSE); datos bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fuentes originales: Coordinador Eléctrico Nacional, Open-Meteo, NSRDB (NREL) y NASA POWER, que deben citarse también.
 
 El trabajo previo, central por central, está en [fases 0 y 1](docs/FASES_0_Y_1.md).
 
@@ -148,10 +150,12 @@ A single plant does worse: median MAE of 5.9 %. 503 of 723 meet the three limits
 
 **Use it.** [Web viewer](web/README.md), [MCP server](mcp/README.md), [catalogue of the grid operator's APIs](docs/API_CATALOGUE.md), and `data/siting.json` for where and when energy costs close to nothing. To rebuild everything, follow the commands above; you need a free API key from the [Coordinador's portal](https://portal.api.coordinador.cl).
 
+**Before April 2025** there is a separate series, January 2024 to March 2025, from another satellite product (NSRDB). It passes the fleet error and the comparison with the registry but fails the control gate, so it can only be used for hours with a registry entry. 2022 and 2023 were calculated too and are not published: physics gives 33 % and 36 % more than the registry, over the 15 % limit. Rules and results: [docs/HISTORY_PROTOCOL.md](docs/HISTORY_PROTOCOL.md).
+
 **Limitations.** Accuracy per plant is well below fleet accuracy, so read each plant's own error first. The satellite sees more sun than arrives under cloud; one curve for the whole country takes out most of that error, not all, so the viewer shows the error of each zone. Plants with batteries are flagged and left out of gates 3 and 4. In summer there are almost no unrestricted midday hours to check against. A gap at zero price may have causes other than curtailment. The official registry is the day-ahead forecast minus generation, so it inherits that forecast's error.
 
 **Public viewer: <https://curtailment-cl.vercel.app>.** It shows the figures with their bands and the four gates. This is an independent project, not affiliated with the grid operator, which is invited to review and correct it. The hourly Parquet dataset is not published as a release yet.
 
 **Correct or contribute.** If you know a plant and see wrong data, [use this form](https://github.com/Schuchhardt/curtailment-cl/issues/new?template=plant-data.yml); no coding needed. For anything else see [CONTRIBUTING.md](CONTRIBUTING.md#contributing).
 
-**Cite.** See [CITATION.cff](CITATION.cff). Code MIT, data CC BY 4.0. Original sources: Coordinador Eléctrico Nacional, Open-Meteo, NASA POWER.
+**Cite.** See [CITATION.cff](CITATION.cff). Code MIT, data CC BY 4.0. Original sources: Coordinador Eléctrico Nacional, Open-Meteo, NSRDB (NREL), NASA POWER.

@@ -42,7 +42,7 @@ async function render(moved = false) {
       h("a", { href: `#/${k}`, "aria-current": k === key ? "page" : null }, r.label()))),
     h("button", { id: "lang", lang: other, click: () => { setLang(other); void render().then(() => document.getElementById("lang")?.focus()); } }, other === "en" ? "English" : "Español")));
   foot.replaceChildren(h("div", {}, h("p", {}, t("Proyecto independiente y de código abierto. No tiene relación con el Coordinador Eléctrico Nacional.", "Independent, open-source project. Not affiliated with the Coordinador Eléctrico Nacional.")),
-    h("p", {}, h("a", { href: "https://github.com/Schuchhardt/curtailment-cl" }, t("Código y método en GitHub", "Code and method on GitHub")), t(". Datos: Coordinador, Open-Meteo y NASA POWER.", ". Data: Coordinador, Open-Meteo and NASA POWER."))));
+    h("p", {}, h("a", { href: "https://github.com/Schuchhardt/curtailment-cl" }, t("Código y método en GitHub", "Code and method on GitHub")), t(". Datos: Coordinador, Open-Meteo, NSRDB y NASA POWER.", ". Data: Coordinador, Open-Meteo, NSRDB and NASA POWER."))));
   main.setAttribute("aria-busy", "true");
   onDepth(null);
   let content: Child[];
