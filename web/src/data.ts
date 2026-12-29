@@ -4,6 +4,8 @@ export interface Score { hours: number; rmse: number; mae: number; bias: number 
 export interface Contrast { gap_pct_capacity: number; interval_90: [number, number]; plants: number }
 /** Errors in % of capacity. Only `hours` when there are fewer than 50. */
 export interface Errors { hours: number; reference_mae?: number; reference_bias?: number; physical_mae?: number; physical_bias?: number }
+/** Gate 3 plant by plant: of the plants with more than `over` GWh in the registry, how many are inside its limit on their own. */
+export interface Spread { over: number; plants: number; inside: number }
 export interface Overview {
   period: [string, string]; months: string[]; plants: number; injected: number; registry: number;
   orders: null | { days_with_orders: number; plants_with_orders: number;
@@ -33,7 +35,7 @@ export interface Overview {
   gates: {
     gate1: { fleet: Score; months: Record<string, Score>; plants_tested: number; plants_passed: number; median_plant_mae: number; pass: boolean };
     gate2: { plant_hours: Score; fleet: Score; against_central_estimate: Score; pass: boolean };
-    gate3: { registry_gwh: number; physical_gwh: number; ratio: number; plants: number; months: Record<string, unknown>; months_outside_tolerance: number; pass: boolean };
+    gate3: { registry_gwh: number; physical_gwh: number; ratio: number; plants: number; months: Record<string, unknown>; months_outside_tolerance: number; pass: boolean; spread?: Spread | null };
     gate4: { curtailable: Contrast; placebo: Contrast; placebo_held_out: Contrast; placebo_by_zone: Record<string, Contrast>; r2_added_by_system: number; r2_added_by_model: number; pass: boolean };
   };
   limits: { rmse: number; mae: number; bias: number; gate3: number; fleet_share: number; price_free: number; price_zero: number;
@@ -81,7 +83,21 @@ export interface ZoneMap { outline: [lon: number, lat: number][]; plants: Record
   /** Moved away from the catalogue, and those whose figures still use the old place. */ corrected: number[]; pending: number[] }
 /** Written by tools/plant_positions.py, apart from the export. */
 export const positions = () => load<Record<string, ZoneMap>>("positions.json");
-export const overview = () => load<Overview>("data/overview.json");
+/** The total of gate 3 hides errors that cancel out. Counted from the files of each plant when the site is built; the browser reads the result. */
+let counted: Promise<Spread | null> | undefined;
+export const spread = (): Promise<Spread | null> => counted ??= import.meta.env.SSR ? count() : load<Spread>("spread.json").catch(() => null);
+async function count(): Promise<Spread> {
+  const over = 5, limit = (await load<Overview>("data/overview.json")).limits.gate3, ratios: number[] = [];
+  for (const p of (await plants()).filter((x) => x.in_registry && !x.storage && !x.understated && x.registry > over * 1000)) {
+    const months = Object.values((await plantFile(p.id)).months);
+    ratios.push(months.reduce((s, m) => s + m.with.gap, 0) / months.reduce((s, m) => s + m.registry, 0));
+  }
+  return { over, plants: ratios.length, inside: ratios.filter((r) => Math.abs(r - 1) <= limit).length };
+}
+export const overview = async (): Promise<Overview> => {
+  const [o, s] = await Promise.all([load<Overview>("data/overview.json"), spread()]);
+  return { ...o, gates: { ...o.gates, gate3: { ...o.gates.gate3, spread: s } } };
+};
 /** Kept apart from the export, like the positions. The page works without it. */
 export const historyData = () => load<History>("history.json").catch(() => null);
 export const plants = () => load<Plant[]>("data/plants.json");

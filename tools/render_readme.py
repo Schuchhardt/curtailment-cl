@@ -56,7 +56,7 @@ def block(es):
                 f"{g1['plants_passed']} de {g1['plants_tested']} cumplen los tres límites por sí solas."), "",
                 "| Prueba de validación | Resultado |", "|---|---|",
                 f"| 1. ¿El modelo reproduce la generación cuando no hay restricciones? | {st[0]}{bad_months(es)} |",
-                f"| 2. ¿Un segundo método independiente obtiene resultados similares? | {st[1]} (MAE {n(g2['mae'], es)} %, sesgo {n(g2['bias'], es)} %; criterio redefinido en la versión 2: con el anterior no pasa) |",
+                f"| 2. ¿Un segundo método, que no usa radiación, obtiene resultados similares? | {st[1]} (MAE {n(g2['mae'], es)} %, sesgo {n(g2['bias'], es)} %; criterio redefinido en la versión 2: con el anterior no pasa) |",
                 f"| 3. ¿Los resultados son consistentes con el registro oficial? | {st[2]} |",
                 f"| 4. ¿La diferencia observada se relaciona con las condiciones del sistema? | {st[3]} (centrales de control: {ctl(es)} % de la capacidad; debía incluir el cero) |"]
         end = "Las cuatro pasan." if all(passed) else \
@@ -71,7 +71,7 @@ def block(es):
                 f"{g1['plants_passed']} of {g1['plants_tested']} meet the three limits on their own."), "",
                 "| Validation test | Result |", "|---|---|",
                 f"| 1. Does the model reproduce generation when there are no restrictions? | {st[0]}{bad_months(es)} |",
-                f"| 2. Does a second independent method give similar results? | {st[1]} (MAE {n(g2['mae'], es)} %, bias {n(g2['bias'], es)} %; test redefined in version 2: it fails the earlier one) |",
+                f"| 2. Does a second method, which uses no irradiance, give similar results? | {st[1]} (MAE {n(g2['mae'], es)} %, bias {n(g2['bias'], es)} %; test redefined in version 2: it fails the earlier one) |",
                 f"| 3. Are the results consistent with the official registry? | {st[2]} |",
                 f"| 4. Is the observed difference related to the state of the system? | {st[3]} (control plants: {ctl(es)} % of capacity; it had to include zero) |"]
         end = "All four pass." if all(passed) else "**Since not all four pass, no difference is presented as curtailment.**"

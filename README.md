@@ -24,7 +24,7 @@ Una central suelta se equivoca más: MAE mediano de 5,9 %. 503 de 723 cumplen lo
 | Prueba de validación | Resultado |
 |---|---|
 | 1. ¿El modelo reproduce la generación cuando no hay restricciones? | **no pasa** (1 de 20 meses fuera del límite: 2025-04 (sesgo 4,93 %)) |
-| 2. ¿Un segundo método independiente obtiene resultados similares? | pasa (MAE 4,0 %, sesgo -1,9 %; criterio redefinido en la versión 2: con el anterior no pasa) |
+| 2. ¿Un segundo método, que no usa radiación, obtiene resultados similares? | pasa (MAE 4,0 %, sesgo -1,9 %; criterio redefinido en la versión 2: con el anterior no pasa) |
 | 3. ¿Los resultados son consistentes con el registro oficial? | pasa |
 | 4. ¿La diferencia observada se relaciona con las condiciones del sistema? | pasa (centrales de control: -0,14 [-0,38; 0,17] % de la capacidad; debía incluir el cero) |
 
@@ -148,7 +148,7 @@ A single plant does worse: median MAE of 5.9 %. 503 of 723 meet the three limits
 | Validation test | Result |
 |---|---|
 | 1. Does the model reproduce generation when there are no restrictions? | **fails** (1 of 20 months outside the limit: 2025-04 (bias 4.93 %)) |
-| 2. Does a second independent method give similar results? | passes (MAE 4.0 %, bias -1.9 %; test redefined in version 2: it fails the earlier one) |
+| 2. Does a second method, which uses no irradiance, give similar results? | passes (MAE 4.0 %, bias -1.9 %; test redefined in version 2: it fails the earlier one) |
 | 3. Are the results consistent with the official registry? | passes |
 | 4. Is the observed difference related to the state of the system? | passes (control plants: -0.14 [-0.38; 0.17] % of capacity; it had to include zero) |
 

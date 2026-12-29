@@ -2,7 +2,7 @@
 import { calm, onView } from "./depth";
 import { gwh, h, monthName, monthShort, num, pct, range, s, t, type Child } from "./dom";
 import { chart } from "./chart";
-import type { Overview } from "./data";
+import type { Overview, Spread } from "./data";
 
 const DAY = 86_400_000;
 /** Electricity use of a Chilean home, kWh a year. Ministerio de Energía, residential survey of 2018. */
@@ -188,9 +188,13 @@ export function northShare(o: Overview): number {
 /** The four gates as plain questions, with the same names on every page. */
 export const gateNames = () => [
   t("¿El modelo reproduce la generación cuando no hay restricciones?", "Does the model reproduce generation when there are no restrictions?"),
-  t("¿Un segundo método independiente obtiene resultados similares?", "Does a second, independent method give similar results?"),
+  t("¿Un segundo método, que no usa radiación, obtiene resultados similares?", "Does a second method, which uses no irradiance, give similar results?"),
   t("¿Los resultados son consistentes con el registro oficial?", "Are the results consistent with the official registry?"),
   t("¿La diferencia observada se relaciona con las condiciones del sistema?", "Is the observed difference related to the conditions of the system?")];
+
+/** The total can match because errors cancel out, and this says how often it does. */
+const spreadText = (s: Spread | null | undefined, limit: number) => (s?.plants ? t(` Es una prueba del total: de las ${s.plants} centrales con más de ${s.over} GWh en el registro, solo ${s.inside} están por sí solas dentro de ese ${num(limit * 100)} %. Las demás se desvían hacia arriba o hacia abajo y en parte se compensan.`,
+  ` It tests the total: of the ${s.plants} plants with more than ${s.over} GWh in the registry, only ${s.inside} are within that ${num(limit * 100)} % on their own. The others deviate up or down and partly cancel out.`) : "");
 
 /** The answers follow the result, never the other way round. */
 export function gateAnswers(o: Overview): { pass: boolean; question: string; answer: string }[] {
@@ -204,10 +208,10 @@ export function gateAnswers(o: Overview): { pass: boolean; question: string; ans
       + (a.pass ? "" : t(" Mientras no pase, no llamamos vertimiento a ninguna diferencia.", " Until it passes, we do not call any difference curtailment.")),
     (b.pass ? t(`Sí. Con cielo despejado difieren en ${num(b.fleet.mae, 1)} % de la capacidad.`, `Yes. Under clear skies they differ by ${num(b.fleet.mae, 1)} % of capacity.`)
       : t(`No lo suficiente: difieren en ${num(b.fleet.mae, 1)} % de la capacidad.`, `Not enough: they differ by ${num(b.fleet.mae, 1)} % of capacity.`))
-      + t(` El segundo método no usa radiación. El criterio se redefinió en la versión 2, después de ver que el anterior no pasaba; con el anterior, la diferencia es de ${num(b.against_central_estimate.mae, 1)} %, y el límite es ${num(L.mae)} %.`,
-        ` The second method uses no irradiance. The criterion was redefined in version 2, after seeing the earlier one fail; with the earlier one the difference is ${num(b.against_central_estimate.mae, 1)} %, and the limit is ${num(L.mae)} %.`),
-    t(`En las horas con registro, la estimación directa da ${num(Math.abs(c.ratio - 1) * 100)} % ${c.ratio >= 1 ? "más" : "menos"} que el total oficial. Aceptamos hasta ${num(L.gate3 * 100)} %. Sirve para detectar errores de escala, no para demostrar exactitud: el registro depende de un pronóstico.`,
-      `In hours with a registry entry, the direct estimate comes ${num(Math.abs(c.ratio - 1) * 100)} % ${c.ratio >= 1 ? "above" : "below"} the official total. We accept up to ${num(L.gate3 * 100)} %. It catches errors of scale and does not prove accuracy: the registry depends on a forecast.`),
+      + t(` Ambos se ajustan con la generación de la misma central, así que no son del todo independientes. El criterio se redefinió en la versión 2, después de ver que el anterior no pasaba; con el anterior, la diferencia es de ${num(b.against_central_estimate.mae, 1)} %, y el límite es ${num(L.mae)} %.`,
+        ` Both are fitted on the output of the same plant, so they are not fully independent. The criterion was redefined in version 2, after seeing the earlier one fail; with the earlier one the difference is ${num(b.against_central_estimate.mae, 1)} %, and the limit is ${num(L.mae)} %.`),
+    t(`En las horas con registro, la estimación directa da ${num(Math.abs(c.ratio - 1) * 100)} % ${c.ratio >= 1 ? "más" : "menos"} que el total oficial. Aceptamos hasta ${num(L.gate3 * 100)} %. Sirve para detectar errores de escala, no para demostrar exactitud: el registro depende de un pronóstico.${spreadText(c.spread, L.gate3)}`,
+      `In hours with a registry entry, the direct estimate comes ${num(Math.abs(c.ratio - 1) * 100)} % ${c.ratio >= 1 ? "above" : "below"} the official total. We accept up to ${num(L.gate3 * 100)} %. It catches errors of scale and does not prove accuracy: the registry depends on a forecast.${spreadText(c.spread, L.gate3)}`),
     t(`Las centrales de control no deberían mostrar una brecha adicional a precio cero. Dan ${num(d.placebo.gap_pct_capacity, 1)} % de la capacidad, con intervalo de ${range(num(d.placebo.interval_90[0], 1), num(d.placebo.interval_90[1], 1))}. ${d.pass ? "Los demás criterios también se cumplen." : off0 ? "El intervalo debía incluir el cero: queda error propio del modelo." : "Falla otro criterio, que está en el detalle."}`,
       `Control plants should show no additional gap at zero price. They give ${num(d.placebo.gap_pct_capacity, 1)} % of capacity, with an interval of ${range(num(d.placebo.interval_90[0], 1), num(d.placebo.interval_90[1], 1))}. ${d.pass ? "The other criteria are met too." : off0 ? "The interval had to include zero: some model error remains." : "Another criterion fails; see the detail."}`),
   ];
@@ -216,7 +220,7 @@ export function gateAnswers(o: Overview): { pass: boolean; question: string; ans
 export const trust = (o: Overview): HTMLElement => onView(h("ol", { class: "trust" }, gateAnswers(o).map(({ pass: ok, question, answer }) =>
   h("li", { class: ok ? "ok" : "no" }, h("span", { class: "sign", role: "img", "aria-label": ok ? t("Pasa", "Pass") : t("No pasa", "Fail") }, ok ? "✓" : "✕"), h("div", {}, h("h3", {}, question), h("p", {}, answer))))));
 /** Said wherever the gates are introduced. */
-export const gatesIntro = () => t("Aplicamos cuatro pruebas con criterios definidos previamente para evaluar si las estimaciones son suficientemente confiables. Publicamos los resultados de todas ellas, incluso cuando alguna no cumple los límites establecidos.",
-  "We apply four tests with criteria set beforehand to judge whether the estimates are reliable enough. We publish the results of all of them, even when one does not meet its limits.");
+export const gatesIntro = () => t("Aplicamos cuatro pruebas para evaluar si las estimaciones son suficientemente confiables. Publicamos los resultados de todas ellas, incluso cuando alguna no cumple los límites establecidos.",
+  "We apply four tests to judge whether the estimates are reliable enough. We publish the results of all of them, even when one does not meet its limits.");
 export const gatesChanged = () => t("Los límites no se ajustan al resultado. Dos pruebas sí cambiaron durante el desarrollo: la segunda se redefinió después de verla fallar, y a la cuarta se le agregó el grupo de control, que la hace más exigente.",
   "The limits are not adjusted to the outcome. Two tests did change during development: the second was redefined after seeing it fail, and the control group was added to the fourth, which makes it stricter.");

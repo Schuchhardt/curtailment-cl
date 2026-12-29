@@ -89,7 +89,8 @@ decided after seeing version 1 fail, and written down before running it. The ver
 `against_central_estimate`.
 
 Gate 3 is weak by construction. The registry inherits the day-ahead forecast, so agreement rules out errors of units or clock. It does not
-prove accuracy.
+prove accuracy. It also tests only the total, where errors of plants cancel out: of the 37 comparable plants with more than 5 GWh in the
+registry, 13 are within 15 % on their own (April 2025 to November 2026).
 
 **Gate 4.** The design asked that the gap depend on system variables and not on model variables. Two tests implement it:
 
