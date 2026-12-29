@@ -45,6 +45,10 @@ Where it is zero, a gap between `available_mwh` and `injected_mwh` has no offici
 
 The month being estimated never takes part in its own scale or its own observed capacity. The band does use every month.
 
+Each monthly release adds one month to the previous one and leaves the published months as they are (`curtailment extend`). So a month added
+this way is calibrated with the months before it only, while those of release v1.0 also used the ones after. A full build calibrates every
+month from both sides, and is only made by hand, as a new release that says so.
+
 The scale is fitted twice. Partial outages are only visible once there is an estimate, so the first fit finds them and the second leaves
 their hours out.
 

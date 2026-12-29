@@ -80,6 +80,15 @@ uv run curtailment all --from 2025-04 --to 2026-11
 
 La descarga se guarda en `data/raw/` y se retoma si se corta. Lo más lento es el pronóstico diario, unas 200 consultas por mes: `--no-forecast` lo omite.
 
+Para agregar solo el mes siguiente a un dataset que ya tienes en `data/`:
+
+```sh
+uv run curtailment fetch --from 2026-12 --to 2026-12
+uv run curtailment extend --to 2026-12
+```
+
+Así se hace la publicación mensual: se estima el mes nuevo y los meses ya publicados no cambian.
+
 `uv run pytest` corre las pruebas de validación sobre la muestra, sin red ni key.
 
 ## Limitaciones

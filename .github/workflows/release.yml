@@ -1,12 +1,11 @@
-# Monthly release: download the previous month, rebuild the whole dataset, run the gates, publish.
+# Monthly release: take the last release, add the previous month to it, run the gates, publish.
 #
-# Raw files (about 20 MB a month, 400 MB for two years) are not in git. They live in the Actions cache.
-#   - Unused caches are deleted after 7 days, so the keep-cache job reads it every 5 days.
-#   - Without a cache, everything is downloaded again. The day-ahead programme alone is about 200 requests a month
-#     against a rate-limited service, so two years may not fit in the 6 hours a job can last. The cache is saved even when
-#     the download fails or times out: run the workflow again and it continues from there.
-#   - Cached files are never refreshed, so later corrections by the source are not picked up. To download one month
-#     again, use the `refresh` input.
+# Only the new month is downloaded and estimated. The rows already published have every input that calibrates it, so the raw files of the
+# earlier months are not needed, and those months stay as they were published (curtailment_cl/extend.py). Marginal costs are the
+# exception: the siting profiles need twelve months of them.
+#   - The raw files of the month are cached, also when the download fails: run the workflow again and it continues from there.
+#   - One run adds one month, the one after the last release. To correct a month before the last one, or to bring in a plant
+#     that had no estimate before, build the whole period by hand: `curtailment all`, then `python -m curtailment_cl.release`.
 #   - GitHub stops schedules in public repositories after 60 days without activity. A manual run is always possible.
 # Failed gates do not stop a release: the notes and gates.json say so. Failed tests or an incomplete dataset do.
 #
@@ -21,18 +20,12 @@ name: Release
 on:
   schedule:
     - cron: "17 9 20 * *"    # day 20: marginal cost and registry of the previous month are normally published by then
-    - cron: "43 5 */5 * *"   # keep the cache alive
   workflow_dispatch:
     inputs:
-      start:
-        description: First month (YYYY-MM)
-        default: "2025-04"
-      end:
-        description: Last month (YYYY-MM). Empty = previous month
+      month:
+        description: Month to add (YYYY-MM). Empty = previous month
       version:
         description: Version (vX.Y). Empty = last one + 0.1
-      refresh:
-        description: Month to download again (YYYY-MM). Empty = none
       publish:
         description: Create the GitHub release (also needs the variable RELEASE_APPROVED)
         type: boolean
@@ -42,22 +35,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.event.schedule || 'manual' }}
+  group: release
 
 jobs:
-  keep-cache:
-    if: github.event.schedule == '43 5 */5 * *'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/cache/restore@v6
-        with:
-          path: data/raw
-          key: raw-none
-          restore-keys: raw-
-
   build:
-    if: github.event.schedule != '43 5 */5 * *'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     outputs:
@@ -74,36 +55,37 @@ jobs:
       - run: uv run --frozen pytest -q
 
       - id: plan
-        name: Period and version
+        name: Month, version and last release
         env:
           GH_TOKEN: ${{ github.token }}
-          START: ${{ inputs.start || '2025-04' }}
-          END: ${{ inputs.end }}
+          MONTH: ${{ inputs.month }}
           VERSION: ${{ inputs.version }}
-          REFRESH: ${{ inputs.refresh }}
         run: |
-          END="${END:-$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)}"
-          for m in "$START" "$END" ${REFRESH:+"$REFRESH"}; do
-            [[ "$m" =~ ^20[0-9]{2}-(0[1-9]|1[0-2])$ ]] || { echo "::error::not a month: $m"; exit 1; }
-          done
-          if [ -z "$VERSION" ]; then
-            tags="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '[.[].tagName] | join(" ")')"
-            VERSION="$(uv run --frozen python -m curtailment_cl.release --next "$tags")"
-          fi
+          MONTH="${MONTH:-$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)}"
+          [[ "$MONTH" =~ ^20[0-9]{2}-(0[1-9]|1[0-2])$ ]] || { echo "::error::not a month: $MONTH"; exit 1; }
+          tags="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '[.[].tagName | select(test("^v[0-9]+[.][0-9]+$"))] | join(" ")')"
+          LAST="$(tr ' ' '\n' <<< "$tags" | sort -V | tail -1)"
+          [ -n "$LAST" ] || { echo "::error::no release to start from"; exit 1; }
+          VERSION="${VERSION:-$(uv run --frozen python -m curtailment_cl.release --next "$tags")}"
           [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+$ ]] || { echo "::error::not a version: $VERSION"; exit 1; }
-          printf '%s\n' "start=$START" "end=$END" "version=$VERSION" "refresh=$REFRESH" | tee -a "$GITHUB_OUTPUT"
+          printf '%s\n' "month=$MONTH" "version=$VERSION" "last=$LAST" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Months already published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAST: ${{ steps.plan.outputs.last }}
+        run: |
+          gh release download "$LAST" --repo "$GITHUB_REPOSITORY" --dir last --pattern '*.parquet' --pattern SHA256SUMS
+          (cd last && sha256sum -c --ignore-missing SHA256SUMS)
+          uv run --frozen python -m curtailment_cl.extend --unpack "last/curtailment-cl-$LAST.parquet"
+          mv last/plants.parquet data/plants.parquet
+          rm -r last
 
       - uses: actions/cache/restore@v6
         with:
           path: data/raw
-          key: raw-none
-          restore-keys: raw-
-      - name: Forget the month to refresh
-        if: steps.plan.outputs.refresh
-        env:
-          MONTH: ${{ steps.plan.outputs.refresh }}
-        run: rm -rf data/raw/*_"$MONTH".* data/raw/{irradiance,weather,marginal_cost}/"$MONTH" data/raw/forecast/"$MONTH"-*
-
+          key: raw-${{ steps.plan.outputs.month }}-none
+          restore-keys: raw-${{ steps.plan.outputs.month }}-
       # The generation page has no file links: tools/download_generation.js drives it with a browser
       - name: Browser for the generation page
         run: |
@@ -112,24 +94,24 @@ jobs:
       - name: Download
         env:
           SIP_USER_KEY: ${{ secrets.SIP_USER_KEY }}
-          START: ${{ steps.plan.outputs.start }}
-          END: ${{ steps.plan.outputs.end }}
+          MONTH: ${{ steps.plan.outputs.month }}
         timeout-minutes: 300
-        run: uv run --frozen curtailment fetch --from "$START" --to "$END"
+        run: uv run --frozen curtailment fetch --from "$MONTH" --to "$MONTH"
       - if: always() && steps.plan.outcome == 'success'
         uses: actions/cache/save@v6
         with:
           path: data/raw
-          key: raw-${{ github.run_id }}-${{ github.run_attempt }}
+          key: raw-${{ steps.plan.outputs.month }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Everything is on disk by now, so this runs without the key
-      - name: Build, gates, findings and siting
+      - name: New month, gates, findings and siting
         env:
-          START: ${{ steps.plan.outputs.start }}
-          END: ${{ steps.plan.outputs.end }}
+          MONTH: ${{ steps.plan.outputs.month }}
         run: |
-          rm -rf data/hourly
-          uv run --frozen curtailment all --from "$START" --to "$END"
+          uv run --frozen curtailment extend --to "$MONTH"
+          uv run --frozen curtailment gates
+          uv run --frozen curtailment findings
+          uv run --frozen curtailment siting
       - name: Release files
         env:
           VERSION: ${{ steps.plan.outputs.version }}

@@ -74,6 +74,19 @@ from −1.34 (−2.02 to −0.47) to −1.10 (−1.66 to −0.43). December 2025
 
 The gates on the whole period (rule 6) keep every plant, so they stay comparable with those already published.
 
+## Amendment of 29 December 2026: only December is computed
+
+Written before this project had any data of December. The monthly release no longer builds the whole period again. It takes the rows of release v1.0,
+estimates December from them, and does not touch the other months (`curtailment_cl/extend.py`). The model, the limits and the hour classes are the same.
+
+- December is calibrated as rule 3 says, from the earlier months only. Nothing changes for rules 4 and 5.
+- In rule 6, April 2025 to November 2026 enter as published in v1.0, not calibrated again with December.
+
+Rehearsed on November 2026, estimated again from its own raw files and the 19 earlier months of v1.0. Every gate has the same outcome as in v1.0, on that
+month alone and on the whole period, and no figure of gate 1, 2 or 3 moves by more than 0.02 points for the fleet. Available energy differs by 0.003 %. Two small
+control plants (1662 and 2375) lose their estimate, 806 plant-hours: with the partial outages already published taken out, they have fewer than the 150
+unrestricted hours that a calibration needs. They come back when they have enough.
+
 ## After the test
 
 11. If a gate fails, version 4 stays published with that failure. December is then a seen month.
@@ -86,10 +99,10 @@ The gates on the whole period (rule 6) keep every plant, so they stay comparable
 
 ## How it is run
 
-`curtailment gates` runs it (`curtailment_cl/december.py`) when December 2026 is the last month of the dataset, and writes `december.json`. A later build
-calibrates December with January too, so it does not run it again. If a day of the month lacks generation, prices, registry or an estimate, the
+`curtailment gates` runs it (`curtailment_cl/december.py`) when December 2026 is the last month of the dataset, and writes `december.json`. A later release
+adds other months and does not run it again. If a day of the month lacks generation, prices, registry or an estimate, the
 gates are not computed and the notes of the release say so; the test is then run by hand with `--to 2026-12` once the data are complete.
 Blocks use the coordinates of `plants.parquet`, with three decimals. That gives the 345 and 378 plants of C, and the seven positions
 corrected on 28 December stay in their block.
 
-The monthly release runs on day 20 and builds the dataset with the new month. That first run is this test, whether or not anyone is watching.
+The monthly release runs on day 20 and adds the new month to the dataset. That first run is this test, whether or not anyone is watching.

@@ -40,18 +40,20 @@ def classify(d):
                      ["night", "outage", "no_irradiance", "registry", "reduced", "no_price", "unrestricted", "low_price"], "zero_price")
 
 
-def estimate(d, sun, units, skip=False):
+def estimate(d, sun, units, skip=False, only=None, past=None):
     """Leave-one-month-out estimates: (physical, envelope of the output, envelope of the physical estimate, capacity, design). The month being estimated never takes part in its own
     calibration. The registry only selects which hours are unrestricted; its values are not used.
-    `skip` marks hours that must not calibrate the plant (partial outages)."""
+    `skip` marks hours that must not calibrate the plant (partial outages).
+    `only` estimates one month, and `past` then has the published estimates of the others."""
     X, up = geometry(sun, d.index), sun.apparent_zenith < 90
     working = d.groupby("date").injected_mwh.transform("sum") > 0
     known = d[["ghi", "dni", "dhi", "T2M", "WS10M"]].notna().all(axis=1)
     free = known & ~pd.Series(skip, d.index) & (d.ghi > DAY_GHI) & working & (d.registry_mwh.fillna(0) <= 0) & (d.price_usd_mwh > PRICE_FREE)
     month = d.date.str[:7]
     train = {n: u[free] for n, u in units.items()}
-    a, b, fits, done = pd.Series(np.nan, d.index), pd.Series(0.0, d.index), [], {}
-    for m in sorted(month.unique()):
+    a, b, fits, done = pd.Series(np.nan, d.index) if past is None else past.copy(), pd.Series(0.0, d.index), [], {}
+    wanted = [only] if only else sorted(month.unique())
+    for m in wanted:
         test = month == m
         cap = d.injected_mwh[~test].quantile(0.999)
         if not cap > 0:
@@ -66,7 +68,7 @@ def estimate(d, sun, units, skip=False):
         if t.sum() > 500:
             b[test & up] = envelope(d.injected_mwh, X, t, test & up, cap)
     c = pd.Series(0.0, d.index)     # the same envelope fitted to the estimate, on the same hours: gate 2 compares the two
-    for m in sorted(month.unique()):
+    for m in wanted:
         test = month == m
         t = up & working & ~test & a.notna()
         if t.sum() > 500:
@@ -78,7 +80,8 @@ def estimate(d, sun, units, skip=False):
     return a.where(known), b, c, d.injected_mwh.quantile(0.999), design
 
 
-def one_plant(p, months, registry, forecast):
+def inputs(p, months, registry, forecast):
+    """Everything known about the hours of one plant before the estimate, or None if it has no generation."""
     gen = {d: v for m in months for d, v in p["generation"].get(m, {}).items()}
     if not gen:
         return None
@@ -97,12 +100,20 @@ def one_plant(p, months, registry, forecast):
     d["south_price_usd_mwh"] = parse.load_price(SOUTH_BUSBAR, months).reindex(k).values
     d["forecast_mwh"] = forecast.reindex(k).values if forecast is not None else np.nan
     cell = parse.irradiance_cell(p["lat"], p["lon"])
-    d = d.join(parse.load_irradiance(cell, months)).join(parse.load_weather(parse.weather_cell(*cell), months))
-    if d.injected_mwh.max() < 0.5:
-        return None
-    sun = sun_position(d.index, p["lat"], p["lon"])
+    return d.join(parse.load_irradiance(cell, months)).join(parse.load_weather(parse.weather_cell(*cell), months))
+
+
+def designs(d, lat, lon):
+    """(sun position, output of every design the plant may have)."""
     sky = d.fillna({"T2M": 15, "WS10M": 3}).fillna({"ghi": 0, "dni": 0, "dhi": 0})
-    units = candidates(under_cloud(sky, p["lat"], p["lon"]), p["lat"], p["lon"])
+    return sun_position(d.index, lat, lon), candidates(under_cloud(sky, lat, lon), lat, lon)
+
+
+def one_plant(p, months, registry, forecast):
+    d = inputs(p, months, registry, forecast)
+    if d is None or d.injected_mwh.max() < 0.5:
+        return None
+    sun, units = designs(d, p["lat"], p["lon"])
     d["available_mwh"], d["envelope_mwh"], d["model_envelope_mwh"], cap, design = estimate(d, sun, units)
     if d.available_mwh.isna().all():
         return None
@@ -112,20 +123,25 @@ def one_plant(p, months, registry, forecast):
         return None
     d["status"] = classify(d)
     d["zenith"] = sun.apparent_zenith
+    return finish(d, p["plant_id"], cap, design)
+
+
+def finish(d, plant_id, cap, design):
+    """(rows with their band, what is known about the plant), from the errors in unrestricted hours."""
     f = d[(d.status == "unrestricted") & d.available_mwh.notna()]
     e = (f.available_mwh - f.injected_mwh) / cap * 100
     q = np.quantile(-e / 100 * cap, [0.05, 0.95]) if len(e) > 50 else (np.nan, np.nan)
     d["available_low_mwh"] = (d.available_mwh + q[0]).clip(0, cap).where(d.available_mwh > 0, 0)
     d["available_high_mwh"] = (d.available_mwh + q[1]).clip(0, cap).where(d.available_mwh > 0, 0)
-    d.insert(0, "plant_id", p["plant_id"])
-    info = {"plant_id": p["plant_id"], "observed_capacity_mw": round(cap, 3), **design, "band_low_mwh": q[0], "band_high_mwh": q[1],
+    d.insert(0, "plant_id", plant_id)
+    info = {"plant_id": plant_id, "observed_capacity_mw": round(cap, 3), **design, "band_low_mwh": q[0], "band_high_mwh": q[1],
             "unrestricted_hours": len(e), "rmse": (e**2).mean() ** 0.5,
             "mae": e.abs().mean(), "bias": e.mean()}
     return d.rename_axis("time_utc").reset_index(), info
 
 
-def build(months, workers=4):
-    warnings.filterwarnings("ignore")
+def sources(months, workers):
+    """(plants with their names in each source, generation by month, registry, day-ahead programme)."""
     plants = parse.solar_plants()
     with ProcessPoolExecutor(workers) as pool:
         gens = list(pool.map(parse.read_generation, [RAW / f"generation_{m}.csv" for m in months]))
@@ -141,7 +157,12 @@ def build(months, workers=4):
     loose = {n: round(sum(map(sum, registry[n].values())) / 1e3, 1) for n in known - set(link.registry_key.dropna())}
     print("registry names without a plant here, GWh (other regions, or a new spelling):",
           {n: v for n, v in sorted(loose.items(), key=lambda t: -t[1]) if v >= 1})
-    fc = parse.load_forecast(months)
+    return plants, gens, registry, parse.load_forecast(months)
+
+
+def build(months, workers=4):
+    warnings.filterwarnings("ignore")
+    plants, gens, registry, fc = sources(months, workers)
     jobs, missing = [], []
     for p in plants.to_dict("records"):
         if not p["generation_name"] or p["busbar"] is None:
@@ -160,14 +181,18 @@ def build(months, workers=4):
     info = pd.DataFrame([x[1] for x in done])
     missing += [n for i, n in zip(plants.plant_id, plants.name) if i not in set(info.plant_id) and n not in missing]
     missing += [f"{n} (no coordinates)" for n in parse.solar_plants(located=False).get("name", [])]
-    plants = plants.merge(info, on="plant_id", how="inner")
+    plants = labels(plants.merge(info, on="plant_id", how="inner"))
+    return add_orders(hourly, plants, months, workers), plants, missing
+
+
+def labels(plants):
     plants["storage_coupled"] = plants.plant_id.isin(parse.OVERRIDES["storage_coupled"])
     plants["busbar_code"] = plants.busbar.map(parse.BUSBARS)
     plants["in_registry"] = plants.registry_key.notna()
     # A plant that is limited almost always never shows its real capacity, and the estimate is clipped at what it showed
     plants["capacity_understated"] = plants.in_registry & (plants.observed_capacity_mw < REDUCED_RATIO * plants.net_capacity_mw)
     plants["comparable"] = ~plants.storage_coupled & ~plants.capacity_understated
-    return add_orders(hourly, plants, months, workers), plants, missing
+    return plants
 
 
 def add_orders(hourly, plants, months, workers=4):
@@ -192,15 +217,16 @@ COLUMNS = ["plant_id", "time_utc", "date", "hour", "status", "injected_mwh", "av
            "T2M", "WS10M", "zenith", *instructions.COLUMNS]
 
 
-def write(hourly, plants, out=OUT):
-    """Parquet partitioned by month, sorted by plant so that one plant reads few row groups."""
+def write(hourly, plants, out=OUT, keep=False):
+    """Parquet partitioned by month, sorted by plant so that one plant reads few row groups. `keep` leaves the other months as they are."""
     h = hourly[COLUMNS].copy()
     num = h.select_dtypes("float").columns
     h[num] = h[num].astype("float32").round(3)
     h["plant_id"], h["hour"] = h.plant_id.astype("int32"), h.hour.astype("int8")
     h["status"], h["order_zone"] = h.status.astype("category"), h.order_zone.replace("", np.nan).astype("category")
-    shutil.rmtree(out / "hourly", ignore_errors=True)   # months of an earlier build must not stay next to the new ones
-    (out / "hourly").mkdir(parents=True)
+    if not keep:
+        shutil.rmtree(out / "hourly", ignore_errors=True)   # months of an earlier build must not stay next to the new ones
+    (out / "hourly").mkdir(parents=True, exist_ok=True)
     for m, x in h.groupby(h.date.str[:7]):
         x.sort_values(["plant_id", "time_utc"]).to_parquet(out / "hourly" / f"{m}.parquet", index=False, compression="zstd")
     plants.round(3).to_parquet(out / "plants.parquet", index=False)

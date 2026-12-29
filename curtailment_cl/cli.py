@@ -1,4 +1,6 @@
-"""curtailment fetch|build|gates|findings --from 2025-04 --to 2026-11"""
+"""curtailment fetch|build|gates|findings|siting|all --from 2025-04 --to 2026-11
+
+`extend --to 2026-12` adds that month to the dataset in data/ and leaves the others as they are: it needs the raw files of that month only."""
 import argparse
 import sys
 
@@ -13,7 +15,7 @@ def month_range(a, b):
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="curtailment", description=__doc__)
-    p.add_argument("command", choices=["fetch", "build", "gates", "findings", "siting", "all"])
+    p.add_argument("command", choices=["fetch", "build", "gates", "findings", "siting", "extend", "all"])
     p.add_argument("--from", dest="start", default=START)
     p.add_argument("--to", dest="end", default=str(pd.Timestamp.now().to_period("M") - 1), help="default: last month")
     p.add_argument("--no-forecast", action="store_true", help="skip the day-ahead programme (about 200 requests a month)")
@@ -24,7 +26,7 @@ def main(argv=None):
     if run("fetch"):
         from .ingest import fetch
         fetch.sky(months)
-        fetch.prices(months)
+        fetch.prices(month_range(min(a.start, str(pd.Period(a.end) - 11)), a.end))      # siting needs a whole year
         for m in months:
             print("fetch", m, flush=True)
             fetch.everything(m, not a.no_forecast)
@@ -33,6 +35,11 @@ def main(argv=None):
         h, plants, missing = dataset.build(months)
         dataset.write(h, plants)
         print(f"{len(h):,} plant-hours, {len(plants)} plants; not covered: {missing}")
+    if a.command == "extend":
+        from . import dataset, extend
+        h, plants, missing = extend.extend(a.end)
+        dataset.write(h, plants, keep=True)
+        print(f"{a.end}: {len(h):,} plant-hours, {h.plant_id.nunique()} plants; not covered: {missing}")
     if run("gates"):
         from . import dataset, december, gates
         h, plants = dataset.read()
