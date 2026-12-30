@@ -17,6 +17,7 @@ def data(tmp_path, expected):
     (d / "gates.json").write_text(json.dumps(expected["gates"] | {"gate2": {"pass": False}}))
     (d / "findings.json").write_text(json.dumps({"period": [f"{expected['months'][i]}-01" for i in (0, -1)]}))
     (d / "siting.json").write_text("{}")
+    (d / "prices.parquet").write_bytes(b"")
     return d
 
 
@@ -25,9 +26,9 @@ def test_release_files(data, tmp_path, expected):
     release.build("v1.4", data, out)
     assert {f.name for f in out.iterdir()} == {
         "curtailment-cl-v1.4.parquet", "curtailment-cl-v1.4.csv.gz", "plants.parquet", "plants.csv", "gates.json",
-        "findings.json", "siting.json", "SHA256SUMS"}
+        "findings.json", "siting.json", "prices.parquet", "SHA256SUMS"}
     sums = dict(reversed(x.split()) for x in (out / "SHA256SUMS").read_text().splitlines())
-    assert len(sums) == 7
+    assert len(sums) == 8
     for name, s in sums.items():
         assert hashlib.sha256((out / name).read_bytes()).hexdigest() == s
     for ext in ("parquet", "csv.gz"):

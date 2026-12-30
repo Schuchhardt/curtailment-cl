@@ -13,6 +13,7 @@ node_modules/
 # Built locally. The dataset, and what the public viewer shows, are files of the releases (web/data.json names one).
 data/hourly/
 data/plants.*
+data/prices.parquet
 data/gates.json
 data/findings.json
 dist/

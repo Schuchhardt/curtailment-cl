@@ -70,7 +70,7 @@ def build(version, data=OUT, out=ROOT / "dist", site=None):
     if not re.fullmatch(r"v\d+\.\d+", version):
         raise SystemExit(f"version must look like v1.0, not {version}")
     data, out = Path(data), Path(out)
-    small = ["plants.parquet", "plants.csv", "gates.json", "findings.json", "siting.json"]
+    small = ["prices.parquet", "plants.parquet", "plants.csv", "gates.json", "findings.json", "siting.json"]
     absent = [n for n in small if not (data / n).exists()]
     if absent:
         raise SystemExit(f"dataset incomplete, missing {absent}")

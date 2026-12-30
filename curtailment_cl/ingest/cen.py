@@ -17,7 +17,7 @@ class CenError(RuntimeError):
 
 
 class CenClient:
-    """GET with retries. The gateway answers 429 without Retry-After, so the wait is fixed."""
+    """GET with retries. The gateway answers 429 without Retry-After, so each wait is longer than the one before, up to five times."""
 
     def __init__(self, service="sip", key=None, wait=12.0, attempts=8, timeout=100, opener=urllib.request.urlopen):
         self.base, variable = HOSTS[service]
@@ -40,7 +40,7 @@ class CenClient:
             except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError) as e:
                 status = type(e).__name__
             if attempt + 1 < self.attempts:
-                time.sleep(self.wait)
+                time.sleep(self.wait * min(attempt + 1, 5))
         raise CenError(f"GET {path} failed: {status}")
 
     def pages(self, path, limit=5000, first=0, last=None, **params):

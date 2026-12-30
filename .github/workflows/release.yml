@@ -1,8 +1,7 @@
 # Monthly release: take the last release, add the previous month to it, run the gates, publish, and show it on vertimiento.cl.
 #
 # Only the new month is downloaded and estimated. The rows already published have every input that calibrates it, so the raw files of the
-# earlier months are not needed, and those months stay as they were published (curtailment_cl/extend.py). Marginal costs are the
-# exception: the siting profiles need twelve months of them.
+# earlier months are not needed, and those months stay as they were published (curtailment_cl/extend.py).
 #   - The raw files of the month are cached, also when the download fails: run the workflow again and it continues from there.
 #   - One run adds one month, the one after the last release. To correct a month before the last one, or to bring in a plant
 #     that had no estimate before, build the whole period by hand: `curtailment all`, then `python -m curtailment_cl.release`.
@@ -79,7 +78,7 @@ jobs:
           gh release download "$LAST" --repo "$GITHUB_REPOSITORY" --dir last --pattern '*.parquet' --pattern SHA256SUMS
           (cd last && sha256sum -c --ignore-missing SHA256SUMS)
           uv run --frozen python -m curtailment_cl.extend --unpack "last/curtailment-cl-$LAST.parquet"
-          mv last/plants.parquet data/plants.parquet
+          mv last/plants.parquet last/prices.parquet data/
           rm -r last
 
       - uses: actions/cache/restore@v6

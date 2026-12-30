@@ -54,6 +54,14 @@ BUSBARS = {
     "Torquemada110": "TORQUEMADA____110",
 }
 
+# Large busbars without a solar plant of this project: only the siting profiles use them
+SITING_ONLY = (
+    "ANCOA_________500", "ATACAMA_______220", "CAPRICORNIO___220", "CHARRUA_______500", "DOMEYKO_______220", "EL_SALTO______110",
+    "ENCUENTRO_____220", "ESCONDIDA_____220", "KIMAL_________500", "L.CHANGOS_____500", "LO_AGUIRRE____500", "MEJILLONES____220",
+    "N.CARDONES____500", "N.MAITENCILLO_500", "N.P.AZUCAR____500", "P.ALMONTE_____220", "P.AZUCAR______220", "P.MONTT_______220",
+    "TEMUCO________220",
+)
+
 
 def _get(url, tries=6):
     for k in range(tries):
@@ -206,7 +214,10 @@ def marginal_cost(months, busbars, client=None):
                 raise RuntimeError(f"{b}: {m} is not fully published yet")
             _save(RAW / "marginal_cost" / m / f"{b}.json.gz", gzip.compress(json.dumps(slim).encode()))
     with ThreadPoolExecutor(3) as pool:
-        list(pool.map(one, jobs))
+        waiting = [pool.submit(one, j) for j in jobs]
+    failed = [e for e in (w.exception() for w in waiting) if e]      # every busbar had its turn: what came is on disk
+    if failed:
+        raise RuntimeError(f"{len(failed)} of {len(jobs)} price requests failed, the first with: {failed[0]}")
 
 
 def forecast(month, client=None):
@@ -285,7 +296,7 @@ def sky(months):
 
 
 def prices(months):
-    marginal_cost(months, sorted({*BUSBARS.values(), SOUTH_BUSBAR}))
+    marginal_cost(months, sorted({*BUSBARS.values(), SOUTH_BUSBAR, *SITING_ONLY}))
 
 
 def everything(month, with_forecast=True):

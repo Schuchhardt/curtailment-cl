@@ -99,6 +99,7 @@ def test_release_carries_the_test(sample, last, tmp_path, monkeypatch, expected)
     (data / "gates.json").write_text(json.dumps(expected["gates"]))
     (data / "findings.json").write_text(json.dumps({"period": [f"{expected['months'][i]}-01" for i in (0, -1)]}))
     (data / "siting.json").write_text("{}")
+    (data / "prices.parquet").write_bytes(b"")
     assert last != TEST_MONTH
     monkeypatch.setattr(release, "TEST_MONTH", last)
     with pytest.raises(SystemExit, match="december.json"):

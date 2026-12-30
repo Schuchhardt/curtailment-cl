@@ -26,19 +26,21 @@ def main(argv=None):
     if run("fetch"):
         from .ingest import fetch
         fetch.sky(months)
-        fetch.prices(month_range(min(a.start, str(pd.Period(a.end) - 11)), a.end))      # siting needs a whole year
+        fetch.prices(months)
         for m in months:
             print("fetch", m, flush=True)
             fetch.everything(m, not a.no_forecast)
     if run("build"):
-        from . import dataset
+        from . import dataset, siting
         h, plants, missing = dataset.build(months)
         dataset.write(h, plants)
+        siting.write_prices(siting.raw_prices())
         print(f"{len(h):,} plant-hours, {len(plants)} plants; not covered: {missing}")
     if a.command == "extend":
-        from . import dataset, extend
+        from . import dataset, extend, siting
         h, plants, missing = extend.extend(a.end)
         dataset.write(h, plants, keep=True)
+        siting.add_prices(a.end)
         print(f"{a.end}: {len(h):,} plant-hours, {h.plant_id.nunique()} plants; not covered: {missing}")
     if run("gates"):
         from . import dataset, december, gates
