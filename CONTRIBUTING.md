@@ -6,9 +6,9 @@ No hace falta saber programar. Lo que más ayuda es que alguien que conoce una c
 
 | Quiero… | Dónde |
 |---|---|
-| Corregir los datos de una central | [Formulario de corrección](https://github.com/Schuchhardt/curtailment-cl/issues/new?template=plant-data.yml) |
-| Avisar de un error en una cifra, el sitio o el código | [Formulario de error](https://github.com/Schuchhardt/curtailment-cl/issues/new?template=bug.yml) |
-| Cuestionar el método o preguntar algo | [Issue en blanco](https://github.com/Schuchhardt/curtailment-cl/issues/new) |
+| Corregir los datos de una central | [Formulario de corrección](https://github.com/Schuchhardt/vertimiento-cl/issues/new?template=plant-data.yml) |
+| Avisar de un error en una cifra, el sitio o el código | [Formulario de error](https://github.com/Schuchhardt/vertimiento-cl/issues/new?template=bug.yml) |
+| Cuestionar el método o preguntar algo | [Issue en blanco](https://github.com/Schuchhardt/vertimiento-cl/issues/new) |
 | Cambiar código o documentos | Un pull request, con las reglas de abajo |
 
 Los issues son públicos. No pegues claves, contratos, datos personales ni información confidencial de una empresa. Puedes escribir en español o en inglés.
@@ -35,9 +35,9 @@ You do not need to code. What helps most is someone who knows a plant checking i
 
 | I want to… | Where |
 |---|---|
-| Correct the data of a plant | [Correction form](https://github.com/Schuchhardt/curtailment-cl/issues/new?template=plant-data.yml) |
-| Report an error in a figure, the site or the code | [Bug form](https://github.com/Schuchhardt/curtailment-cl/issues/new?template=bug.yml) |
-| Question the method or ask something | [Blank issue](https://github.com/Schuchhardt/curtailment-cl/issues/new) |
+| Correct the data of a plant | [Correction form](https://github.com/Schuchhardt/vertimiento-cl/issues/new?template=plant-data.yml) |
+| Report an error in a figure, the site or the code | [Bug form](https://github.com/Schuchhardt/vertimiento-cl/issues/new?template=bug.yml) |
+| Question the method or ask something | [Blank issue](https://github.com/Schuchhardt/vertimiento-cl/issues/new) |
 | Change code or documents | A pull request, following the rules below |
 
 Issues are public. Do not paste keys, contracts, personal data or a company's confidential information. Spanish and English are both fine.

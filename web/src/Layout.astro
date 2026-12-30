@@ -61,7 +61,7 @@ const json = (x: object) => JSON.stringify(x).replace(/</g, "\\u003c");
       <footer class="foot"><div>
         <nav aria-label={t("Todas las páginas", "All pages")}>{GROUPS.map(([es, en, keys]) => <div><p>{t(es, en)}</p>
           {keys.map((k) => <a href={url(k, undefined, lang)} aria-current={k === view && !missing ? "page" : undefined}>{k === "datos" ? t("Descargas y documentación", "Downloads and documentation") : label(k, lang)}</a>)}
-          {keys.includes("datos") && <a href="https://github.com/Schuchhardt/curtailment-cl">{t("Código fuente en GitHub", "Source code on GitHub")}</a>}</div>)}</nav>
+          {keys.includes("datos") && <a href="https://github.com/Schuchhardt/vertimiento-cl">{t("Código fuente en GitHub", "Source code on GitHub")}</a>}</div>)}</nav>
         <p>{t("Investigación independiente y de código abierto. No está afiliada al Coordinador Eléctrico Nacional.", "Independent, open-source research. Not affiliated with the Coordinador Eléctrico Nacional.")}</p>
         <p>{t("Fuentes originales: Coordinador, Open-Meteo, NSRDB, NASA POWER, Copernicus y OpenStreetMap. La energía disponible y las brechas son cálculos propios. Código MIT, datos CC BY 4.0.", "Original sources: Coordinador, Open-Meteo, NSRDB, NASA POWER, Copernicus and OpenStreetMap. Available energy and gaps are our own calculations. Code MIT, data CC BY 4.0.")}</p>
       </div></footer>

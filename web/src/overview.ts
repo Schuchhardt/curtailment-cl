@@ -7,7 +7,7 @@ import { plantDots } from "./sky";
 import { history } from "./history";
 import { historyData, overview, type Contrast, type Overview } from "./data";
 
-const REPO = "https://github.com/Schuchhardt/curtailment-cl";
+const REPO = "https://github.com/Schuchhardt/vertimiento-cl";
 export const badge = (ok: boolean) =>
   h("span", { class: `badge ${ok ? "ok" : "no"}` }, h("span", { "aria-hidden": "true" }, ok ? "✓" : "✕"), ok ? t("Pasa", "Pass") : t("No pasa", "Fail"));
 

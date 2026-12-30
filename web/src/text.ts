@@ -7,7 +7,7 @@ import { fromNode, mdTable } from "./markdown";
 import { methodView } from "./method";
 import { gateAnswers, gatesChanged, gatesIntro } from "./simple";
 
-export const REPO = "https://github.com/Schuchhardt/curtailment-cl", RELEASES = `${REPO}/releases`;
+export const REPO = "https://github.com/Schuchhardt/vertimiento-cl", RELEASES = `${REPO}/releases`;
 const OPERATOR = "Coordinador Eléctrico Nacional";
 const sum = <T>(rows: T[], f: (x: T) => number) => rows.reduce((a, x) => a + f(x), 0);
 const link = (text: string, key: Key, arg?: string | number) => `[${text}](${url(key, arg)})`;

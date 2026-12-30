@@ -56,7 +56,7 @@ export async function methodView(): Promise<Child[]> {
         h("li", {}, t("Irradiancia satelital: ", "Satellite irradiance: "), h("a", { href: "https://open-meteo.com/" }, "Open-Meteo"), t(". Antes de abril de 2025: ", ". Before April 2025: "), h("a", { href: "https://nsrdb.nrel.gov/" }, "NSRDB (NREL)"), "."),
         h("li", {}, t("Temperatura y viento: ", "Temperature and wind: "), h("a", { href: "https://power.larc.nasa.gov/" }, "NASA POWER"), "."),
         h("li", {}, t("Límites de error: Norma Técnica de Coordinación y Operación (CNE), art. 2-93.", "Error limits: Norma Técnica de Coordinación y Operación (CNE), art. 2-93."))),
-      h("p", {}, h("a", { href: "https://github.com/Schuchhardt/curtailment-cl" }, t("Código y metodología completa", "Code and full method")))),
+      h("p", {}, h("a", { href: "https://github.com/Schuchhardt/vertimiento-cl" }, t("Código y metodología completa", "Code and full method")))),
   ];
 }
 

@@ -21,7 +21,7 @@ from .config import OUT, ROOT, TEST_MONTH
 from .export import DEST, clean
 
 SITE = "site-data.tar.gz"       # what vertimiento.cl shows: web/data.json names the release that has it
-URL = "https://github.com/Schuchhardt/curtailment-cl/releases/download"
+URL = "https://github.com/Schuchhardt/vertimiento-cl/releases/download"
 GATES = ("gate1", "gate2", "gate3", "gate4")
 WHAT = {"gate1": "Estimate against generation in unrestricted hours", "gate2": "Physical against empirical estimator, clear hours",
         "gate3": "Physical estimate against the registry, hours with an entry", "gate4": "Placebo: gap in small plants outside the registry"}

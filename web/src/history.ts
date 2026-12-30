@@ -37,5 +37,5 @@ export function history(x: History | null): Child {
         late.includes("2025-02") && t("En febrero de 2025 pesa el apagón nacional del 25 y 26. ", "February 2025 includes the national blackout of the 25th and 26th. "),
         t("En esta tabla la brecha no descuenta el sesgo del modelo, igual que en las pruebas de más abajo. ", "In this table the gap is not net of model bias, as in the tests below. "),
         t("Faltan PFV Bolero y las centrales que cerraron. Los precios anteriores al 15 de julio de 2024 se asociaron por el nombre oficial de la barra. ", "PFV Bolero and plants that closed are missing. Prices before 15 July 2024 were matched by the official name of the busbar. "),
-        h("a", { href: "https://github.com/Schuchhardt/curtailment-cl/blob/main/docs/HISTORY_PROTOCOL.md" }, t("Reglas y resultados completos", "Full rules and results")))));
+        h("a", { href: "https://github.com/Schuchhardt/vertimiento-cl/blob/main/docs/HISTORY_PROTOCOL.md" }, t("Reglas y resultados completos", "Full rules and results")))));
 }

@@ -1,4 +1,4 @@
-# curtailment-cl
+# vertimiento-cl
 
 **¿Cuánta energía solar podían generar las centrales de Chile?** Una estimación independiente, hora a hora, de la energía solar disponible en cada central, comparada con lo que realmente inyectó a la red y con los registros oficiales de reducciones. [English below](#english)
 
@@ -102,7 +102,7 @@ Así se hace la publicación mensual: se estima el mes nuevo y los meses ya publ
 - **Una brecha con precio cero puede tener otras causas:** decisión de la central, límite local de red, pruebas o una falla corta. Las instrucciones de despacho que publica el Coordinador muestran cuándo había una orden de limitar, no siempre por qué.
 - **El registro oficial no es una anotación de órdenes.** Es el pronóstico del día anterior menos la generación, así que hereda el error de ese pronóstico.
 
-**Visor público: <https://vertimiento.cl>.** Muestra las cifras con sus bandas y las cuatro pruebas. El Coordinador está invitado a revisar y corregir. Los datos horarios se descargan en [Releases](https://github.com/Schuchhardt/curtailment-cl/releases): la [serie principal](https://github.com/Schuchhardt/curtailment-cl/releases/tag/v1.0) y, aparte, la [serie histórica](https://github.com/Schuchhardt/curtailment-cl/releases/tag/history-v1.0).
+**Visor público: <https://vertimiento.cl>.** Muestra las cifras con sus bandas y las cuatro pruebas. El Coordinador está invitado a revisar y corregir. Los datos horarios se descargan en [Releases](https://github.com/Schuchhardt/vertimiento-cl/releases): la [serie principal](https://github.com/Schuchhardt/vertimiento-cl/releases/tag/v1.0) y, aparte, la [serie histórica](https://github.com/Schuchhardt/vertimiento-cl/releases/tag/history-v1.0).
 
 ## Glosario
 
@@ -123,7 +123,7 @@ Así se hace la publicación mensual: se estima el mes nuevo y los meses ya publ
 
 ## Corregir o contribuir
 
-¿Conoces una central y ves un dato malo? [Corrígelo con este formulario](https://github.com/Schuchhardt/curtailment-cl/issues/new?template=plant-data.yml); no hace falta programar. Para lo demás, mira [CONTRIBUTING.md](CONTRIBUTING.md).
+¿Conoces una central y ves un dato malo? [Corrígelo con este formulario](https://github.com/Schuchhardt/vertimiento-cl/issues/new?template=plant-data.yml); no hace falta programar. Para lo demás, mira [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Citar
 
@@ -178,8 +178,8 @@ A single plant does worse: median MAE of 5.9 %. 503 of 723 meet the three limits
 
 **Limitations.** Accuracy per plant is well below fleet accuracy, so read each plant's own error first. The satellite sees more sun than arrives under cloud; one curve for the whole country takes out most of that error, not all, so the viewer shows the error of each zone. Plants with batteries are flagged and left out of tests 3 and 4. In summer there are almost no unrestricted midday hours to check against. A gap at zero price may have causes other than curtailment. The official registry is the day-ahead forecast minus generation, so it inherits that forecast's error.
 
-**Public viewer: <https://vertimiento.cl>.** It shows the figures with their bands and the four tests. This is an independent project, not affiliated with the grid operator, which is invited to review and correct it. The hourly data can be downloaded from [Releases](https://github.com/Schuchhardt/curtailment-cl/releases): the [main series](https://github.com/Schuchhardt/curtailment-cl/releases/tag/v1.0) and, separately, the [historical series](https://github.com/Schuchhardt/curtailment-cl/releases/tag/history-v1.0).
+**Public viewer: <https://vertimiento.cl>.** It shows the figures with their bands and the four tests. This is an independent project, not affiliated with the grid operator, which is invited to review and correct it. The hourly data can be downloaded from [Releases](https://github.com/Schuchhardt/vertimiento-cl/releases): the [main series](https://github.com/Schuchhardt/vertimiento-cl/releases/tag/v1.0) and, separately, the [historical series](https://github.com/Schuchhardt/vertimiento-cl/releases/tag/history-v1.0).
 
-**Correct or contribute.** If you know a plant and see wrong data, [use this form](https://github.com/Schuchhardt/curtailment-cl/issues/new?template=plant-data.yml); no coding needed. For anything else see [CONTRIBUTING.md](CONTRIBUTING.md#contributing).
+**Correct or contribute.** If you know a plant and see wrong data, [use this form](https://github.com/Schuchhardt/vertimiento-cl/issues/new?template=plant-data.yml); no coding needed. For anything else see [CONTRIBUTING.md](CONTRIBUTING.md#contributing).
 
 **Cite.** See [CITATION.cff](CITATION.cff). Code MIT, data CC BY 4.0. Original sources: Coordinador Eléctrico Nacional, Open-Meteo, NSRDB (NREL), NASA POWER.

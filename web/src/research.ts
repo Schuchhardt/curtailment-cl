@@ -4,7 +4,7 @@ import { deep } from "./depth";
 import { h, num, pct, range, s, t, type Child } from "./dom";
 import { research, type Candidate, type Gust, type Research } from "./data";
 
-const REPO = "https://github.com/Schuchhardt/curtailment-cl/blob/main/docs";
+const REPO = "https://github.com/Schuchhardt/vertimiento-cl/blob/main/docs";
 const signed = (v: number, k = 1) => (v > 0 ? "+" : "") + num(v, k);
 const yes = (ok: boolean) => h("span", { class: ok ? "ok" : "no" }, h("span", { "aria-hidden": "true" }, ok ? "✓ " : "✕ "), ok ? t("Sí", "Yes") : "No");
 const doi = (id: string, label: string) => h("a", { href: `https://doi.org/${id}` }, label);
