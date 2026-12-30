@@ -63,12 +63,12 @@ def test_next_version(tags, new):
 def test_site_figures_travel_in_the_release(data, tmp_path):
     site, out = tmp_path / "site", tmp_path / "dist"
     (site / "p").mkdir(parents=True)
-    first, last = duckdb.sql(f"select min(date), max(date) from '{data}/hourly/*.parquet'").fetchall()[0]
+    period, gates = json.loads((data / "findings.json").read_text())["period"], release.clean(json.loads((data / "gates.json").read_text()))
     (site / "p" / "7.json").write_text("{}")
-    (site / "overview.json").write_text(json.dumps({"period": [first, "2020-01-01"]}))
+    (site / "overview.json").write_text(json.dumps({"period": period, "gates": {}}))
     with pytest.raises(SystemExit, match="curtailment_cl.export"):
         release.build("v1.4", data, out, site)
-    (site / "overview.json").write_text(json.dumps({"period": [first, last]}))
+    (site / "overview.json").write_text(json.dumps({"period": period, "gates": gates}))
     release.build("v1.4", data, out, site)
     packed = (out / release.SITE).read_bytes()
     with tarfile.open(out / release.SITE) as t:

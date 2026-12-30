@@ -27,6 +27,11 @@ The registry is not a log of orders. While a pro-rata reduction is in force, the
 and zero otherwise. Two things follow. Where the registry is positive, comparing it with this estimate tests the day-ahead forecast.
 Where it is zero, a gap between `available_mwh` and `injected_mwh` has no official counterpart.
 
+The formula does not explain every zero. In part of the zero-price hours with a limiting order in force, the day-ahead availability was above
+generation, most of those orders state a pro-rata reduction, and the registry still reads zero. The reason is not known here. The share
+is in `findings.json` (`orders.zero_price_without_registry.share_where_day_ahead_was_not_above_output` is its complement). Release v1.0 had the
+day-ahead programme for 48 days only and showed a smaller part; since v1.1 every day of the period has it.
+
 ## Estimator A: physics
 
 1. **Irradiance.** Hourly satellite GHI, DNI and DHI (Open-Meteo, 0.05° cells), temperature and wind (NASA POWER). Satellite data for

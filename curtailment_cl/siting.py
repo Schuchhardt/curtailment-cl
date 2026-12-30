@@ -65,7 +65,7 @@ def metrics(d):
            "cost_running_cheapest_hours": {str(k): v for k, v in cost.items()}}
     # Can yesterday's shape be used to operate? Price today in the hours that were cheapest yesterday.
     p = d.pivot(index="date", columns="hour", values="price").dropna()
-    order = np.argsort(p.values[:-1], axis=1)[:, :8]
+    order = np.argsort(p.values[:-1].round(3), axis=1, kind="stable")[:, :8]      # most days have ties at zero: the earlier hour goes first
     out["cost_8h_using_yesterday"] = round(float(np.take_along_axis(p.values[1:], order, 1).mean()), 2)
     return out
 

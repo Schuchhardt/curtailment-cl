@@ -57,3 +57,13 @@ def test_a_month_is_added_to_the_published_prices(tmp_path, monkeypatch):
     for _ in range(2):      # adding it again does not repeat it
         siting.add_prices(months[-1], tmp_path)
     assert siting.build(tmp_path) == whole
+
+
+def test_ties_go_to_the_earlier_hour():
+    """Every hour free on even days, only 1 to 8 on odd ones: the choice made on an even day must not depend on the computer."""
+    d = series(lambda h: 0.0)
+    day = pd.to_datetime(d.date).dt.dayofyear
+    d.loc[(day % 2 == 1) & (d.hour > 8), "price"] = 90.0
+    assert siting.metrics(d)["cost_8h_using_yesterday"] == 0
+    noise = d.assign(price=d.price + 1e-9 * (24 - d.hour))
+    assert siting.metrics(noise)["cost_8h_using_yesterday"] == 0

@@ -18,7 +18,7 @@ import duckdb
 
 from . import december
 from .config import OUT, ROOT, TEST_MONTH
-from .export import DEST
+from .export import DEST, clean
 
 SITE = "site-data.tar.gz"       # what vertimiento.cl shows: web/data.json names the release that has it
 URL = "https://github.com/Schuchhardt/curtailment-cl/releases/download"
@@ -45,7 +45,7 @@ def notes(version, first, last, rows, plants, gates):
               "it is a measurement gap that still includes model error.",
               "", ("Always use `available_mwh` with its band (`available_low_mwh`, `available_high_mwh`). "
                    "`time_utc` is the end of the hour. Check the files with `sha256sum -c SHA256SUMS`."), "",
-              ("Sources: Coordinador Electrico Nacional (generation, registry, marginal cost, day-ahead programme), "
+              ("Sources: Coordinador Electrico Nacional (generation, registry, marginal cost, day-ahead programme, dispatch instructions, notices of works and limitations), "
                "Open-Meteo satellite radiation, NASA POWER."), ""]
     return "\n".join(lines)
 
@@ -93,9 +93,9 @@ def build(version, data=OUT, out=ROOT / "dist", site=None):
     if judged != {months[-1]}:
         raise SystemExit(f"gates.json or findings.json are from another build: they end in {judged}, the data in {months[-1]}")
     if site:
-        shown = json.loads((site / "overview.json").read_text())["period"] if (site / "overview.json").exists() else None
-        if shown != [first, last]:
-            raise SystemExit(f"{site} has {shown}, the data {[first, last]}: run `python -m curtailment_cl.export`")
+        shown = json.loads((site / "overview.json").read_text()) if (site / "overview.json").exists() else {}
+        if (shown.get("period"), shown.get("gates")) != (findings["period"], clean(gates)):
+            raise SystemExit(f"{site} was made from other data: run `python -m curtailment_cl.export`")
         pack(site, out / SITE)
     # Sorted by plant, so that a reader of one plant over HTTP touches few row groups
     query = "(select * from h order by plant_id, time_utc)"
