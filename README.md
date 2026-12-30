@@ -102,7 +102,7 @@ Así se hace la publicación mensual: se estima el mes nuevo y los meses ya publ
 - **Una brecha con precio cero puede tener otras causas:** decisión de la central, límite local de red, pruebas o una falla corta. Las instrucciones de despacho que publica el Coordinador muestran cuándo había una orden de limitar, no siempre por qué.
 - **El registro oficial no es una anotación de órdenes.** Es el pronóstico del día anterior menos la generación, así que hereda el error de ese pronóstico.
 
-**Visor público: <https://vertimiento.cl>.** Muestra las cifras con sus bandas y las cuatro pruebas. El Coordinador está invitado a revisar y corregir. Los datos horarios se descargan en [Releases](https://github.com/Schuchhardt/vertimiento-cl/releases): la [serie principal](https://github.com/Schuchhardt/vertimiento-cl/releases/tag/v1.0) y, aparte, la [serie histórica](https://github.com/Schuchhardt/vertimiento-cl/releases/tag/history-v1.0).
+**Visor público: <https://vertimiento.cl>.** Muestra las cifras con sus bandas y las cuatro pruebas. El Coordinador está invitado a revisar y corregir. Los datos horarios se descargan en [Releases](https://github.com/Schuchhardt/vertimiento-cl/releases): la [serie principal](https://github.com/Schuchhardt/vertimiento-cl/releases/latest) y, aparte, la [serie histórica](https://github.com/Schuchhardt/vertimiento-cl/releases/tag/history-v1.0).
 
 ## Glosario
 
