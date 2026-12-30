@@ -180,9 +180,20 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
 - **Two doubtful busbars.** PMGD Corso and PMGD Mitchi are priced, as the day-ahead programme states, at a busbar far from their
   coordinates. Both are control plants and move the control gap very little.
 - **Registry entries on days without output.** They are classed as `outage`, so they are left out of the registry comparison.
+- **Some zeros in the generation file are not real.** Found on 30 December 2026 by comparing it with the Coordinador's billing meters (`medidas-v2`): 300 small
+  plants in January, June and October 2026, paired with their meter by name before seeing any figure. Ten pairs are left out, nine because the meter does not follow
+  the plant and one without data to compare. In 129 of the other 290 the file gives zero in 7,862 daytime hours in which the meter shows output: 20.3 GWh, 2.9 % of their energy in those months. About 60 % of the hours
+  classed as `outage` in this sample were of that kind, so `outage` means "zero all day in the source", not always a failure. Those days never count as a gap; the false zeros that remain
+  give 1.4 of the 35.6 GWh of gap at zero price of these plants. In 12 large plants without a battery it is rare: 108 of 45,522 daytime hours. Everywhere else the two sources
+  agree so closely (within 1 % in 99 % of the hours in which the small plants produce well) that the file probably comes from the same meters: this checks the publication, not the
+  sensors. No meter data were found before December 2025. Nothing was corrected.
 - **Plants with storage.** 37 plants share a connection with a battery, known from the battery series of the generation file. Charging lowers what
   they inject, and the sources do not say how much of it was already discounted. They stay in the dataset, flagged `storage_coupled`, and out
   of gates 3 and 4 and of the findings.
+- **One plant with a battery is not flagged.** PFV Sol del Desierto (id 1740, 230 MW) is treated as if it had none. In November 2026 its meter equals its output plus what the
+  series "BESS del Desierto" injects, less what it withdraws (correlation 0.9999, 1 % apart in energy). By the rule above it should be out of gates 3 and 4 and of the
+  findings. It gives 19.9 of the 377 GWh, and 307 GWh of the registry comparison. It was found on 30 December 2026, before the December test, and is left as it was
+  for that test, so that the group being tested stays the published one. It will be corrected afterwards.
 - **Summer middays.** Prices are near zero almost every day, so there are few unrestricted midday hours in summer with which to check the
   estimate. The matched figure in `findings.json` states what share of the energy has a control.
 - **Other causes.** A gap at zero price can also come from a plant's own decision, a local network limit, testing, or a failure

@@ -89,9 +89,9 @@ curl "https://sipub.api.coordinador.cl/api/v2/recursos/demanda_sistema_real/?use
 | `indicador-desempeno-cpf/v4/findByDate` | empty | startDate, endDate | 0 (2026-06-01 to 2026-06-30) | - |
 | `indicador-desempeno-ctf/v3/findByDate` | unknown route | startDate, endDate | HTTP 404 (2026-06-01 to 2026-06-30) | - |
 | `indices-continuidad-fmik-ttik/v4/findByDate` | empty | startDate, endDate | 0 (2026-06-01 to 2026-06-30) | - |
-| `instrucciones-operacionales-cmg/v4/findByDate` | works | startDate, endDate | 5,292 (2026-12-10 to 2026-12-12) | Candidate: dispatch instruction, setpoint, state and decoupled zone per plant and time. |
+| `instrucciones-operacionales-cmg/v4/findByDate` | works | startDate, endDate | 5,292 (2026-12-10 to 2026-12-12) | In use every month: dispatch instructions with their reason (ordered_mw, stated_available_mw, limited_share, order_zone). |
 | `instrucciones-operacionales-sscc/v4/findByDate` | works | startDate, endDate | 1,112 (2026-12-10) | Candidate: plants held back for reserves. |
-| `limitaciones-transmision/v4/findByDate` | works | startDate, endDate | 367 (2026-06-01 to 2026-06-30) | Candidate: limitations declared for lines and also for power plants, to label outage hours. |
+| `limitaciones-transmision/v4/findByDate` | works | startDate, endDate | 367 (2026-06-01 to 2026-06-30) | In use every month: limitations declared by power plants (limit_notice, limit_notice_mw). |
 | `lineas-transmision/v4/findByDate` | works | - | 1,741 | - |
 | `oferta-proyectada/v3/findAll` | needs parameter | startYear, endYear | HTTP 400 (2026-03-15) | Marked "No vigente" by CEN. |
 | `potencia-activa-reactiva-unidad/v4/findByDate` | works | startDate, endDate | 5,863,522 (2026-06-01 to 2026-06-30) | Candidate: SCADA power per unit, to check hourly generation. Very large. |
@@ -103,7 +103,7 @@ curl "https://sipub.api.coordinador.cl/api/v2/recursos/demanda_sistema_real/?use
 | `pronosticos-demanda-mediano-plazo/v4/findByDate` | works | startDate, endDate | 48 (2026-12-10) | - |
 | `punto-control/v3/findByDate` | works | startDate, endDate | yes (2026-06-01 to 2026-06-30) | - |
 | `servicios-complementarios-programados-pcp/v4/findByDate` | works | startDate, endDate | 619,464 (2026-12-10) | - |
-| `solicitudes-trabajo/v4/findByDate` | works | startDate, endDate | 13,285 (2026-06-01 to 2026-06-30) | Candidate: planned works per installation, to label outage hours. |
+| `solicitudes-trabajo/v4/findByDate` | works | startDate, endDate | 13,285 (2026-06-01 to 2026-06-30) | In use every month: works declared by power plants (work_notice). |
 | `stock-combustibles/v4/findByDate` | works | startDate, endDate | 8,790 (2026-06-01 to 2026-06-30) | - |
 | `transferencia-economica-nacional/v4/findByDate` | empty | startDate, endDate | 0 (2026-06-01 to 2026-06-30) | - |
 | `transformadores-2d/v3/findAll` | works | startDate, endDate | yes (2026-12-10) | - |
@@ -209,8 +209,8 @@ Not probed: 290 more routes for busbars, lines, substations, transformers, prote
 |---|---|---|---|---|
 | `medidas-v2/channel` | works | - | 4 | - |
 | `medidas-v2/coordinators` | works | - | 1,087 | - |
-| `medidas-v2/measurement` | works | channelId, measurePointId, period, endPeriod | 1 (channelId=1,3, measurePointId=417_066_BT1_ESC, period=202611010000, endPeriod=202611020000) | Candidate: billing meters, an independent check of hourly generation. endPeriod is missing from the spec but required. Times are YYYYMMDDHHMM. Channel 1 is withdrawn and channel 3 injected active energy (kWh), 15-minute intervals, nested in the field measurement: use --json. The meter is named by measurement-point/all. The whole month comes back even when an hour is asked for. |
-| `medidas-v2/measurement-point/all` | works | - | 6,945 | Finds the meter of each plant. |
+| `medidas-v2/measurement` | works | channelId, measurePointId, period, endPeriod | 1 (channelId=1,3, measurePointId=417_066_BT1_ESC, period=202611010000, endPeriod=202611020000) | Candidate: billing meters, to find hours that the hourly generation file has as zero by mistake. Compared once, on a sample, in December 2026. endPeriod is missing from the spec but required. Times are YYYYMMDDHHMM. Channels 1 and 3 are active energy (kWh) in the two directions, 15-minute intervals labelled by their start, nested in the field measurement: use --json. The service calls 1 withdrawal and 3 injection, but at most large plants the output is in channel 1: compare the totals. A month without data answers 404; data were found from December 2025 on. Behind a shared connection the meter also has the battery. The meter is named by measurement-point/all. The whole month comes back even when an hour is asked for. |
+| `medidas-v2/measurement-point/all` | works | - | 6,945 | Finds the meter of each plant, by name: there is no plant id. Ten rows a page, whatever pageSize says. |
 
 Not probed: `medidas-v2/canales`, `medidas-v2/coordinados`, `medidas-v2/measurement-point`, `medidas-v2/medidas/{periodo}`, `medidas-v2/puntomedidas/{idCoordinado}`. These are the older version of the same service.
 
