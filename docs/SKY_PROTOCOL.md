@@ -38,3 +38,20 @@ This is a measurement. **It changes no estimate, limit, gate, hour class or publ
      to the estimate of the zero-price hours. Cells with under 50 hours use the whole country. With a band. The same for the control plants.
 
 Questions 1 to 7 were chosen at once. A pattern that shows up later is written down as not predicted. The result is published whatever it says. If it points to a correction, that is another protocol, after December 2026.
+
+## Result, 30 December 2026 (everything above was written before it)
+
+Full report, in Spanish: [INVESTIGACION_NUBES.md](INVESTIGACION_NUBES.md). Nothing published changes.
+
+1. **The excess is in the satellite.** Under thick cloud NSRDB gives 25 to 40 % less sun than Open-Meteo at the same cells (ratio 0.60 under 0.3 of clearness and 0.75 from 0.3 to 0.5), and 1 % more under a clear sky. The prediction holds
+   with the three ways of grouping. From 0.5 to 0.85 NSRDB does not support the cut the curve makes. Both products use GOES images, perhaps of the same satellite, so an error they share is not seen.
+2. **The curve takes out most of the error under cloud and has a cost.** Bias from 0.3 to 0.5 of clearness: 6.3 to 0.8 % of capacity. Under a clear sky it grows from 0.4 to 1.5, because every plant is calibrated again. The gap goes from 346 to 381 GWh (377 published;
+   the second calibration step was not repeated here), and that of the control plants from −145 to 83.
+3. **Error left.** Under cloud, less than one point above that of clear hours for the country. In Norte Grande the estimate reads low under 0.5 of clearness, in both parts (−1.4 to −3.9).
+4. **Type of cloud: the prediction was wrong.** The excess is larger under low cloud, not high: by 1.2 points (0.8 to 1.7) on test blocks and 1.4 (0.9 to 1.8) on development ones, with the same sign in the four zones.
+5. **Clouds that the satellite misses: not confirmed** for the country (0.34, −0.05 to 0.76; 0.20, −0.17 to 0.65).
+6. **Aerosol: confirmed** for the country (0.97, 0.73 to 1.23; 0.72, 0.49 to 0.95), Centro and Sur, not for the two northern zones. Water vapour shows the same (0.82 and 0.96). The two were not told apart.
+7. **The gap.** 369 of the 377 GWh fall under a clear sky. The error left by clearness would explain −6.1 GWh (−10.5 to −2.8): discounting it makes the gap larger. For the control plants, −18.3 (−26.7 to −10.5).
+
+**Added after seeing the results, not predicted.** Clear hours alone, against clear unrestricted hours alone: 364 GWh (330 to 400) without the curve and 373 (339 to 409) with it; control plants, 99 and 129. From April to December 2025, 173 of 178 GWh fall in
+hours that both products call clear.
