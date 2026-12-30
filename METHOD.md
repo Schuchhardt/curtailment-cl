@@ -27,6 +27,11 @@ The registry is not a log of orders. While a pro-rata reduction is in force, the
 and zero otherwise. Two things follow. Where the registry is positive, comparing it with this estimate tests the day-ahead forecast.
 Where it is zero, a gap between `available_mwh` and `injected_mwh` has no official counterpart.
 
+The formula does not explain every zero. In part of the zero-price hours with a limiting order in force, the day-ahead availability was above
+generation, most of those orders state a pro-rata reduction, and the registry still reads zero. The reason is not known here. The share
+is in `findings.json` (`orders.zero_price_without_registry.share_where_day_ahead_was_not_above_output` is its complement). Release v1.0 had the
+day-ahead programme for 48 days only and showed a smaller part; since v1.1 every day of the period has it.
+
 ## Estimator A: physics
 
 1. **Irradiance.** Hourly satellite GHI, DNI and DHI (Open-Meteo, 0.05° cells), temperature and wind (NASA POWER). Satellite data for
@@ -44,6 +49,10 @@ Where it is zero, a gap between `available_mwh` and `injected_mwh` has no offici
 5. **Band.** 5th to 95th percentile of the plant's own error in unrestricted hours, added to the estimate.
 
 The month being estimated never takes part in its own scale or its own observed capacity. The band does use every month.
+
+Each monthly release adds one month to the previous one and leaves the published months as they are (`curtailment extend`). So a month added
+this way is calibrated with the months before it only, while those of release v1.0 also used the ones after. A full build calibrates every
+month from both sides, and is only made by hand, as a new release that says so.
 
 The scale is fitted twice. Partial outages are only visible once there is an estimate, so the first fit finds them and the second leaves
 their hours out.
@@ -119,6 +128,11 @@ the power available at that moment. The estimate never uses them. They are joine
 This source was found after the gates were defined, so it is not a gate and does not change their result. Its limits: stated available power
 is reported by the plants and reads high when they run freely; an order can also be due to reserves or to the local network; battery orders
 (`SAE`) are left out.
+
+Two more official sources are joined the same way, as labels (`curtailment_cl/notices.py`): `work_notice`, the share of the hour covered by a work that the
+plant asked to do disconnected, and `limit_notice`, the share under a limitation it declared, with `limit_notice_mw`, the MW it wrote. Those MW are mostly
+what the plant could still deliver and at times what it had lost, so they are published as written. A notice says that something was declared for that hour,
+not that it happened or that it explains the difference. Drafts and cancelled notices are left out. The limitations are practically empty since July 2026.
 
 ### Reason of each order
 
@@ -197,7 +211,7 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
 
 ## Siting
 
-`siting.json` summarises the real marginal cost per busbar: hours a year at or below several prices, share of free hours by hour and
+`prices.parquet` has the hourly mean of the real marginal cost of 105 busbars. `siting.json` summarises it per busbar: hours a year at or below several prices, share of free hours by hour and
 month, and the average price paid by a load that runs only the cheapest N hours a day. That last figure assumes perfect foresight;
 `cost_8h_using_yesterday` runs the hours that were cheapest the day before. Prices are energy only: no transmission, capacity or
 ancillary-service charges, and a new large load would move them.

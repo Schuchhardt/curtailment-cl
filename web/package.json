@@ -6,8 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "tsc --noEmit && astro build",
-    "build:site": "rm -rf public/data && tar -xzf data.tar.gz -C public && npm run build",
-    "pack": "tar --sort=name --mtime=2025-01-01 --owner=0 --group=0 -C public -cf - data | gzip -9n > data.tar.gz",
+    "build:site": "node data.mjs && npm run build",
     "preview": "astro preview",
     "test": "node test/pages.mjs && node test/smoke.mjs"
   },

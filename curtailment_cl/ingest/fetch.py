@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
-from ..config import RAW, ROOT, SOUTH_BUSBAR
+from ..config import NOTICE_MONTHS, RAW, ROOT, SOUTH_BUSBAR
 from .cen import CenClient
 
 MONTH_ES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre",
@@ -53,6 +53,14 @@ BUSBARS = {
     "Teno154": "TENO__________154", "Tilcoco154": "TILCOCO1______154", "Tinguiririca154": "TINGUIRIRICA__154",
     "Torquemada110": "TORQUEMADA____110",
 }
+
+# Large busbars without a solar plant of this project: only the siting profiles use them
+SITING_ONLY = (
+    "ANCOA_________500", "ATACAMA_______220", "CAPRICORNIO___220", "CHARRUA_______500", "DOMEYKO_______220", "EL_SALTO______110",
+    "ENCUENTRO_____220", "ESCONDIDA_____220", "KIMAL_________500", "L.CHANGOS_____500", "LO_AGUIRRE____500", "MEJILLONES____220",
+    "N.CARDONES____500", "N.MAITENCILLO_500", "N.P.AZUCAR____500", "P.ALMONTE_____220", "P.AZUCAR______220", "P.MONTT_______220",
+    "TEMUCO________220",
+)
 
 
 def _get(url, tries=6):
@@ -206,7 +214,10 @@ def marginal_cost(months, busbars, client=None):
                 raise RuntimeError(f"{b}: {m} is not fully published yet")
             _save(RAW / "marginal_cost" / m / f"{b}.json.gz", gzip.compress(json.dumps(slim).encode()))
     with ThreadPoolExecutor(3) as pool:
-        list(pool.map(one, jobs))
+        waiting = [pool.submit(one, j) for j in jobs]
+    failed = [e for e in (w.exception() for w in waiting) if e]      # every busbar had its turn: what came is on disk
+    if failed:
+        raise RuntimeError(f"{len(failed)} of {len(jobs)} price requests failed, the first with: {failed[0]}")
 
 
 def forecast(month, client=None):
@@ -253,6 +264,27 @@ def orders(month, client=None):
         list(pool.map(one, todo))
 
 
+# Only these fields are kept: the answers also have free text and names of people
+NOTICES = {"works": ("solicitudes-trabajo", ("id", "type", "instalacion_nombre", "status", "tipo_solicitud", "fecha_inicio", "fecha_fin", "modified")),
+           "limits": ("limitaciones-transmision", ("id", "type", "instalacion_nombre", "id_central", "status", "potencia", "fecha_perturbacion",
+                                                    "fecha_retorno_estimada", "fecha_efectiva_retorno", "modified"))}
+
+
+def notices(month, client=None):
+    """Works and limitations declared by the plants, by the month they were created. The limitations are empty since August 2026."""
+    for kind, (resource, fields) in NOTICES.items():
+        for m in map(str, pd.period_range(end=month, periods=NOTICE_MONTHS, freq="M")):
+            f = RAW / "notices" / f"{kind}_{m}.json.gz"
+            if f.exists():
+                continue
+            client = client or CenClient()
+            rows = client.rows(f"{resource}/v4/findByDate", first=1, size=5000, startDate=f"{m}-01", endDate=str(pd.Period(m).end_time.date()))
+            rows = [{k: r.get(k) for k in fields} for r in rows if r["type"] == "central_generadora"]
+            if kind == "works" and not rows:
+                raise RuntimeError(f"no work requests for {m}: not published yet?")
+            _save(f, gzip.compress(json.dumps(rows, ensure_ascii=False).encode()))
+
+
 def sky(months):
     """Sun, temperature and wind at every plant."""
     from .parse import irradiance_cell, solar_plants, weather_cell
@@ -264,12 +296,13 @@ def sky(months):
 
 
 def prices(months):
-    marginal_cost(months, sorted({*BUSBARS.values(), SOUTH_BUSBAR}))
+    marginal_cost(months, sorted({*BUSBARS.values(), SOUTH_BUSBAR, *SITING_ONLY}))
 
 
 def everything(month, with_forecast=True):
     generation(month)
     registry(month)
     orders(month)
+    notices(month)
     if with_forecast:
         forecast(month)

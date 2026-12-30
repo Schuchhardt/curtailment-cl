@@ -2,7 +2,6 @@
 import glob
 import gzip
 import json
-import os
 from pathlib import Path
 
 import numpy as np
@@ -12,16 +11,28 @@ from .config import OUT, RAW
 
 THRESHOLDS = (0, 1, 5, 10, 20, 40)  # USD/MWh
 FREE = 1
+PRICES = ["busbar", "date", "hour", "price"]
 
 
-def load(busbar):
-    rows = []
-    for f in sorted(glob.glob(str(RAW / "marginal_cost" / "*" / f"{busbar}.json.gz"))):
-        rows += json.loads(gzip.decompress(Path(f).read_bytes()))
-    d = pd.DataFrame(rows, columns=["date", "hour", "minute", "price"]).drop_duplicates(["date", "hour", "minute"])
-    d = d.groupby(["date", "hour"], as_index=False).price.mean()
-    d["hour"] += 1
-    return d
+def raw_prices(months=None):
+    """Hourly prices of every busbar in data/raw: busbar, date, hour 1-24, price."""
+    parts = []
+    for f in sorted(glob.glob(str(RAW / "marginal_cost" / "*" / "*.json.gz"))):
+        if months is None or Path(f).parent.name in months:
+            d = pd.DataFrame(json.loads(gzip.decompress(Path(f).read_bytes())), columns=["date", "hour", "minute", "price"])
+            d = d.drop_duplicates(["date", "hour", "minute"]).groupby(["date", "hour"], as_index=False).price.mean()
+            parts.append(d.assign(hour=d.hour + 1, busbar=Path(f).name[:17])[PRICES])
+    return pd.concat(parts, ignore_index=True)
+
+
+def add_prices(month, out=OUT):
+    """Add the month to prices.parquet, which each release carries: the profiles need a year, and only one month is downloaded."""
+    d = pd.read_parquet(out / "prices.parquet")
+    write_prices(pd.concat([d[d.date.str[:7] != month], raw_prices([month])], ignore_index=True), out)
+
+
+def write_prices(d, out=OUT):
+    d.astype({"hour": "int8", "price": "float32"}).sort_values(["busbar", "date", "hour"]).to_parquet(out / "prices.parquet", index=False, compression="zstd")
 
 
 def runs(mask):
@@ -54,7 +65,7 @@ def metrics(d):
            "cost_running_cheapest_hours": {str(k): v for k, v in cost.items()}}
     # Can yesterday's shape be used to operate? Price today in the hours that were cheapest yesterday.
     p = d.pivot(index="date", columns="hour", values="price").dropna()
-    order = np.argsort(p.values[:-1], axis=1)[:, :8]
+    order = np.argsort(p.values[:-1].round(3), axis=1, kind="stable")[:, :8]      # most days have ties at zero: the earlier hour goes first
     out["cost_8h_using_yesterday"] = round(float(np.take_along_axis(p.values[1:], order, 1).mean()), 2)
     return out
 
@@ -67,8 +78,8 @@ def last_year(days):
 
 
 def build(out=OUT):
-    bars = sorted({os.path.basename(f)[:17] for f in glob.glob(str(RAW / "marginal_cost" / "*" / "*.json.gz"))})
-    data = {b: load(b) for b in bars}
+    data = {b: x.drop(columns="busbar").astype({"hour": int, "price": float}).reset_index(drop=True)
+            for b, x in pd.read_parquet(out / "prices.parquet").groupby("busbar")}
     window = last_year(set().union(*(set(d.date) for d in data.values())))
     result, left = {}, []
     for b, d in data.items():
@@ -78,7 +89,7 @@ def build(out=OUT):
         else:
             left.append(b)
     if not result:
-        raise SystemExit("siting needs 12 complete months in data/raw/marginal_cost; siting.json was not changed")
+        raise SystemExit("siting needs 12 complete months in prices.parquet; siting.json was not changed")
     (out / "siting.json").write_text(json.dumps(result) + "\n")
     print(f"siting: {len(result)} busbars over {window[0]}..{window[-1]}; incomplete and left out: {left}")
     return result
