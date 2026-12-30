@@ -203,7 +203,7 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
 
 ## Siting
 
-`prices.parquet` has the hourly mean of the real marginal cost of 106 busbars. `siting.json` summarises it per busbar: hours a year at or below several prices, share of free hours by hour and
+`prices.parquet` has the hourly mean of the real marginal cost of 105 busbars. `siting.json` summarises it per busbar: hours a year at or below several prices, share of free hours by hour and
 month, and the average price paid by a load that runs only the cheapest N hours a day. That last figure assumes perfect foresight;
 `cost_8h_using_yesterday` runs the hours that were cheapest the day before. Prices are energy only: no transmission, capacity or
 ancillary-service charges, and a new large load would move them.
