@@ -3,6 +3,9 @@
 29 de diciembre de 2026. Versión para leer en pantalla: <https://vertimiento.cl/investigacion>.
 Reglas escritas antes de los resultados: [SITE_PROTOCOL.md](SITE_PROTOCOL.md). Código: [tools/site](../tools/site/README.md).
 
+> **Corrección del 30 de diciembre de 2026.** Este informe se hizo con 41 centrales con registro. Una de ellas, PFV Sol del Desierto, comparte conexión con una batería y desde la versión
+> v1.2 queda fuera: la brecha publicada pasó de 377 a 361 GWh. Las cifras de abajo son las del estudio original y no se recalcularon.
+
 ## Resumen
 
 El proyecto estima cuánta energía solar tenía disponible cada central y la compara con su generación real y con el registro oficial de reducciones. En horas de precio cero sin reducción registrada queda una diferencia de **377 GWh** (banda: 323 a 439), que no demuestra por sí sola que haya habido un vertimiento.

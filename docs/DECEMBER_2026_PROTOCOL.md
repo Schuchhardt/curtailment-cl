@@ -87,6 +87,17 @@ month alone and on the whole period, and no figure of gate 1, 2 or 3 moves by mo
 control plants (1662 and 2375) lose their estimate, 806 plant-hours: with the partial outages already published taken out, they have fewer than the 150
 unrestricted hours that a calibration needs. They come back when they have enough.
 
+## Amendment of 30 December 2026: a plant with a battery
+
+Written before this project had any data of December, under rule 1, which lets an error in the data of a plant be corrected before the result is known. Rule 1 names position and busbar;
+here the error is a missing battery flag, so it is written down.
+
+- PFV Sol del Desierto (id 1740) shares its connection with a battery, which METHOD.md leaves out of gates 3 and 4. It was not in the list. Source: the series "BESS del Desierto" of the
+  generation file and the billing meter of the plant. Every other battery series was checked, and no other plant covered here was missing.
+- It is out of gates 3 and 4 in the December test, and in the gates on the whole period (rule 6), from release v1.2 on. The model, the limits and the hour classes are the same.
+- **It was found while comparing generation with meters. Its effect on the gap was known when the author decided to correct it before the test, not after.** On the whole period the four gates give the same result, and the ratio
+  of gate 3 gets slightly worse, from 1.085 to 1.093.
+- The table of months above was computed again without the plant and every count is the same. In gate 3, June 2026 now passes and July 2026 does not.
 ## After the test
 
 11. If a gate fails, version 4 stays published with that failure. December is then a seen month.

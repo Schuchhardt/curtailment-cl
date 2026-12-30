@@ -1,4 +1,6 @@
 /** Types and cached loading of the files written by curtailment_cl/export.py. Energy in MWh. */
+import { gwh, t } from "./dom";
+
 export interface Band { gap: number; low: number; high: number }
 export interface Score { hours: number; rmse: number; mae: number; bias: number }
 export interface Contrast { gap_pct_capacity: number; interval_90: [number, number]; plants: number }
@@ -158,6 +160,12 @@ export interface Research {
   where: { sun_over_20: number; hidden_hours: number; hidden_error: number; corr_hills: number; corr_near: number; plants: number };
 }
 export const research = () => load<Research>("research.json");
+/** The study has the gap of the day it was made. Says so when the published one is another. */
+export async function studyNote(x: Research) {
+  const now = (await overview()).zero_price.curtailable;
+  return Math.round(now.gap / 1e3) !== Math.round(x.gap.gwh) && t(`El estudio usó la brecha de ese momento, con ${x.hills.gap.plants} centrales. Después sacamos una que comparte conexión con una batería, y hoy la brecha publicada es de ${gwh(now.gap)} GWh en ${now.plants}.`,
+    `The study used the gap of that moment, with ${x.hills.gap.plants} plants. We later took out one that shares its connection with a battery, and the published gap is now ${gwh(now.gap)} GWh in ${now.plants}.`);
+}
 /** h: height of the hills in degrees, every 10 degrees from north to the east; hl, nl: share of a clear year hidden by hills, and by trees and buildings, %;
  *  t: share of the 200 m around with trees, %; o: 1 when the outline of the plant is mapped. */
 export interface Around { h: number[]; hl: number; nl: number; t: number; o: 0 | 1 }

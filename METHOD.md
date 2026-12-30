@@ -98,8 +98,8 @@ decided after seeing version 1 fail, and written down before running it. The ver
 `against_central_estimate`.
 
 Gate 3 is weak by construction. The registry inherits the day-ahead forecast, so agreement rules out errors of units or clock. It does not
-prove accuracy. It also tests only the total, where errors of plants cancel out: of the 37 comparable plants with more than 5 GWh in the
-registry, 13 are within 15 % on their own (April 2025 to November 2026).
+prove accuracy. It also tests only the total, where errors of plants cancel out: of the 36 comparable plants with more than 5 GWh in the
+registry, 12 are within 15 % on their own (April 2025 to November 2026).
 
 **Gate 4.** The design asked that the gap depend on system variables and not on model variables. Two tests implement it:
 
@@ -157,7 +157,7 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
 - **Gate 4 passes for the country and not in each zone.** The control plants show −0.14 % of capacity (−0.38 to 0.17), and the half that was
   kept out of the cloud curve −0.10 (−0.36 to 0.18). On their own, those of Norte Chico read 0.75 (0.30 to 1.19) and those of Sur −0.51 (−0.89 to −0.14).
 - **The control gap in energy is not zero.** It is 82 GWh (21 to 145), of which hours with a control in the same month and hour give 0.1 GWh. The total
-  subtracts one mean bias for all hours, and the bias of zero-price hours is not that mean. Read the 377 GWh of the plants in the registry with that in mind.
+  subtracts one mean bias for all hours, and the bias of zero-price hours is not that mean. Read the 361 GWh of the plants in the registry with that in mind.
 - **In November 2026 some control plants were really limited.** After a fault on 8 November the Coordinador capped 121 small plants (PMGD) at 15 % of
   installed capacity from the 10th, and at 16 % from the 25th ([Diario Financiero](https://www.df.cl/empresas/energia/nueva-falla-electrica-provoca-desconexion-de-pmgd-y-coordinador-limita-al),
   [Redimin](https://www.redimin.cl/el-coordinador-levanto-limites-de-inyeccion-a-un-grupo-de-pequenas-centrales-tras-la-falla-de-noviembre)). The registry does not
@@ -170,10 +170,10 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
   catalogue capacity is flagged `capacity_understated`: its estimate is a lower bound, and it is out of gates 3 and 4 and of the findings.
 - **Wind and surroundings are not modelled.** Hills, trees, buildings and trackers lying flat in strong wind lower output, and the estimate ignores them. Measured in December
   2026: at gusts above 36 km/h trackers of Norte Grande lose 1.7 % of capacity (0.1 to 3.0), and with a low sun fully behind a hill the estimate reads 3 to 6 points high. Together
-  they may explain about 7 of the 377 GWh. Four corrections were tried and none met the rule set beforehand, so the model did not change:
+  they may explain about 7 GWh of a gap that was 377 when it was measured, with one plant more. Four corrections were tried and none met the rule set beforehand, so the model did not change:
   [docs/SITE_PROTOCOL.md](docs/SITE_PROTOCOL.md) and, in Spanish, [docs/INVESTIGACION.md](docs/INVESTIGACION.md).
 - **Clouds are corrected, not solved.** A second satellite product confirms the excess under thick cloud. The curve leaves the estimate 1.5 % of capacity high under a clear sky (0.4 without it), reads low in the few very cloudy hours of Norte Grande, and does not tell low cloud from
-  high cloud. 369 of the 377 GWh fall under a clear sky, so the error left under cloud does not explain them. Measured in December 2026, with no change to the model: [docs/SKY_PROTOCOL.md](docs/SKY_PROTOCOL.md) and, in Spanish,
+  high cloud. 98 % of the 361 GWh fall under a clear sky, so the error left under cloud does not explain them. Measured in December 2026, with no change to the model: [docs/SKY_PROTOCOL.md](docs/SKY_PROTOCOL.md) and, in Spanish,
   [docs/INVESTIGACION_NUBES.md](docs/INVESTIGACION_NUBES.md).
 - **Hours without irradiance.** The satellite series has holes, among them 1 to 5 April 2025. Those hours stay in the dataset as `no_irradiance`,
   without an estimate. `findings.json` counts them.
@@ -187,13 +187,15 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
   give 1.4 of the 35.6 GWh of gap at zero price of these plants. In 12 large plants without a battery it is rare: 108 of 45,522 daytime hours. Everywhere else the two sources
   agree so closely (within 1 % in 99 % of the hours in which the small plants produce well) that the file probably comes from the same meters: this checks the publication, not the
   sensors. No meter data were found before December 2025. Nothing was corrected.
-- **Plants with storage.** 37 plants share a connection with a battery, known from the battery series of the generation file. Charging lowers what
+- **Plants with storage.** 38 plants share a connection with a battery, known from the battery series of the generation file. Charging lowers what
   they inject, and the sources do not say how much of it was already discounted. They stay in the dataset, flagged `storage_coupled`, and out
   of gates 3 and 4 and of the findings.
-- **One plant with a battery is not flagged.** PFV Sol del Desierto (id 1740, 230 MW) is treated as if it had none. In November 2026 its meter equals its output plus what the
-  series "BESS del Desierto" injects, less what it withdraws (correlation 0.9999, 1 % apart in energy). By the rule above it should be out of gates 3 and 4 and of the
-  findings. It gives 19.9 of the 377 GWh, and 307 GWh of the registry comparison. It was found on 30 December 2026, before the December test, and is left as it was
-  for that test, so that the group being tested stays the published one. It will be corrected afterwards.
+- **One plant with a battery was not flagged until release v1.2.** PFV Sol del Desierto (id 1740, 230 MW) was treated as if it had none. In November 2026 its meter equals its
+  output plus what the series "BESS del Desierto" injects, less what it withdraws (correlation 0.9999, 1 % apart in energy), and that battery has worked since April 2025, the first month
+  of the data. Found and corrected on 30 December 2026, before the December test. All battery series of the generation file were then checked against the list, and no other
+  plant covered here was missing. No estimate, band or hour class changed. The gap without a registry entry went from 377 GWh in 41 plants to 361 (306 to 421) in 40; the registry
+  comparison from 4,433 to 4,119 GWh, and its ratio in gate 3 from 1.085 to 1.093. The four gates give the same result. The studies of wind, surroundings and clouds, and releases v1.0
+  and v1.1, have the figures from before.
 - **Summer middays.** Prices are near zero almost every day, so there are few unrestricted midday hours in summer with which to check the
   estimate. The matched figure in `findings.json` states what share of the energy has a control.
 - **Other causes.** A gap at zero price can also come from a plant's own decision, a local network limit, testing, or a failure

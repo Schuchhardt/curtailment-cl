@@ -80,3 +80,6 @@ once on the test blocks from April to November 2026. If it fails there, the matt
 - Of the 377 GWh of the gap without a registry entry, wind may explain 6.7 GWh (3.2 to 9.9) and hills 0.2.
 
 All figures: `web/public/research.json`. Full report, in Spanish: [INVESTIGACION.md](INVESTIGACION.md).
+
+**Note of 30 December 2026.** One of the 41 plants, PFV Sol del Desierto, shares its connection with a battery and is left out since release v1.2: the published gap went from 377 to
+361 GWh. The figures here are those of the study as it was made.

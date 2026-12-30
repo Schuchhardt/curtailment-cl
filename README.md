@@ -33,9 +33,9 @@ Una central suelta se equivoca más: MAE mediano de 5,9 %. 503 de 723 cumplen lo
 
 **Antes de abril de 2025** hay una serie aparte, de enero de 2024 a marzo de 2025, con otro producto satelital (NSRDB). Pasa el error de flota y el contraste con el registro, pero falla la prueba de control, así que solo sirve para las horas con registro. 2022 y 2023 también se calcularon y no se publican: la estimación da 33 % y 36 % más que el registro, sobre el límite de 15 %. Reglas y resultados: [docs/HISTORY_PROTOCOL.md](docs/HISTORY_PROTOCOL.md).
 
-**¿Y si fue el viento, un cerro o un árbol?** Lo medimos en todas las centrales. El viento podría explicar unos 7 de los 377 GWh de diferencia en horas de precio cero sin reducción registrada, y los cerros 0,2. Ninguna corrección cumplió las reglas fijadas antes, así que la estimación no cambió. Informe completo, con los estudios que revisamos: [docs/INVESTIGACION.md](docs/INVESTIGACION.md).
+**¿Y si fue el viento, un cerro o un árbol?** Lo medimos en todas las centrales. En las horas de precio cero sin reducción registrada, el viento podría explicar unos 7 GWh y los cerros 0,2, de una diferencia que entonces era de 377 GWh; hoy es de 361, porque sacamos una central con batería. Ninguna corrección cumplió las reglas fijadas antes, así que la estimación no cambió. Informe completo, con los estudios que revisamos: [docs/INVESTIGACION.md](docs/INVESTIGACION.md).
 
-**¿Y si fueron las nubes?** El satélite ve sol de más bajo las nubes, y un segundo producto satelital lo confirma. El modelo ya lo corrige, con un costo: con cielo despejado la estimación queda 1,5 puntos de capacidad alta. De los 377 GWh, 369 ocurren con cielo despejado, así que el error bajo las nubes no los explica. Informe: [docs/INVESTIGACION_NUBES.md](docs/INVESTIGACION_NUBES.md).
+**¿Y si fueron las nubes?** El satélite ve sol de más bajo las nubes, y un segundo producto satelital lo confirma. El modelo ya lo corrige, con un costo: con cielo despejado la estimación queda 1,5 puntos de capacidad alta. El 98 % de esos 361 GWh ocurre con cielo despejado, así que el error bajo las nubes no los explica. Informe: [docs/INVESTIGACION_NUBES.md](docs/INVESTIGACION_NUBES.md).
 
 ## El método en cuatro pasos
 
@@ -170,9 +170,9 @@ A single plant does worse: median MAE of 5.9 %. 503 of 723 meet the three limits
 
 **Use it.** [Web viewer](web/README.md), [MCP server](mcp/README.md), [catalogue of the grid operator's APIs](docs/API_CATALOGUE.md), and `data/siting.json` for where and when energy costs close to nothing. To rebuild everything, follow the commands above; you need a free API key from the [Coordinador's portal](https://portal.api.coordinador.cl).
 
-**Wind, hills, trees and buildings** were measured at every plant. Wind may explain about 7 of the 377 GWh of difference in zero-price hours without a recorded reduction, and hills 0.2. No correction met the rules set beforehand, so the estimate did not change: [rules and results](docs/SITE_PROTOCOL.md), [web page](https://vertimiento.cl/en/research).
+**Wind, hills, trees and buildings** were measured at every plant. In zero-price hours without a recorded reduction, wind may explain about 7 GWh and hills 0.2, of a difference that was 377 GWh then; it is 361 now, because a plant with a battery was taken out. No correction met the rules set beforehand, so the estimate did not change: [rules and results](docs/SITE_PROTOCOL.md), [web page](https://vertimiento.cl/en/research).
 
-**Clouds.** The satellite sees too much sun under cloud, and a second satellite product confirms it. The model already corrects for it, at a cost: under a clear sky the estimate reads 1.5 % of capacity high. Of the 377 GWh, 369 fall under a clear sky, so the error under cloud does not explain them: [rules and results](docs/SKY_PROTOCOL.md).
+**Clouds.** The satellite sees too much sun under cloud, and a second satellite product confirms it. The model already corrects for it, at a cost: under a clear sky the estimate reads 1.5 % of capacity high. 98 % of those 361 GWh fall under a clear sky, so the error under cloud does not explain them: [rules and results](docs/SKY_PROTOCOL.md).
 
 **Before April 2025** there is a separate series, January 2024 to March 2025, from another satellite product (NSRDB). It passes the fleet error and the comparison with the registry but fails the control test, so it can only be used for hours with a registry entry. 2022 and 2023 were calculated too and are not published: the estimate gives 33 % and 36 % more than the registry, over the 15 % limit. Rules and results: [docs/HISTORY_PROTOCOL.md](docs/HISTORY_PROTOCOL.md).
 

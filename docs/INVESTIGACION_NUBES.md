@@ -3,6 +3,10 @@
 30 de diciembre de 2026. Reglas escritas antes de los resultados: [SKY_PROTOCOL.md](SKY_PROTOCOL.md). Código: [tools/sky](../tools/sky/README.md).
 Es una medición: **no cambia el modelo, los límites ni ninguna cifra publicada.**
 
+> **Corrección del 30 de diciembre de 2026.** Este informe se hizo con 41 centrales con registro. Una de ellas, PFV Sol del Desierto, comparte conexión con una batería y desde la versión
+> v1.2 queda fuera: la brecha publicada pasó de 377 a 361 GWh. Las cifras de abajo son las del estudio original y no se recalcularon, salvo la parte con cielo despejado, que
+> sigue siendo el 98 %.
+
 ## Resumen
 
 1. **Sí influyen, y el error viene del satélite.** Con nubes densas, un segundo producto satelital (NSRDB) ve entre 25 y 40 % menos sol que el que usamos, sin que intervenga ninguna central. Con cielo despejado difieren en 1 %.

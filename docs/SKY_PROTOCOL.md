@@ -55,3 +55,6 @@ Full report, in Spanish: [INVESTIGACION_NUBES.md](INVESTIGACION_NUBES.md). Nothi
 
 **Added after seeing the results, not predicted.** Clear hours alone, against clear unrestricted hours alone: 364 GWh (330 to 400) without the curve and 373 (339 to 409) with it; control plants, 99 and 129. From April to December 2025, 173 of 178 GWh fall in
 hours that both products call clear.
+
+**Note of 30 December 2026.** One of the 41 plants, PFV Sol del Desierto, shares its connection with a battery and is left out since release v1.2: the published gap went from 377 to
+361 GWh. The figures here are those of the study as it was made.

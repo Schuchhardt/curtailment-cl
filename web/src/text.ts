@@ -1,6 +1,6 @@
 /** What each page says in plain sentences, with its figures taken from the data. The server shows it at the end of the page, and
  * writes it as Markdown for assistants and search engines. Rule of the project: until the four gates pass, a difference is a gap, not curtailment. */
-import { historyData, overview, plantMonths, plants, positions, research, siting, STATUS, WHY, type Overview, type Plant } from "./data";
+import { historyData, overview, plantMonths, plants, positions, research, siting, studyNote, STATUS, WHY, type Overview, type Plant } from "./data";
 import { busbar, gwh, monthName, num, pct, range, t } from "./dom";
 import { slug, url, type Key } from "./links";
 import { fromNode, mdTable } from "./markdown";
@@ -261,6 +261,7 @@ async function study() {
   return join(t("## Respuestas rápidas", "## Quick answers"),
     t("### ¿El viento, los cerros o los árboles explican la brecha?", "### Do wind, hills or trees explain the gap?"),
     t(`Muy poco, según este estudio. De los ${num(x.gap.gwh)} GWh de brecha a precio cero sin reducción registrada, entre abril de 2025 y noviembre de 2026, el viento explicaría unos ${num(G.explained_gwh)} GWh (${range(num(G.band_gwh[0]), num(G.band_gwh[1]))}) y los cerros ${num(x.hills.gap.explained_gwh, 1)} GWh. Son estimaciones, no causas demostradas.`, `Very little, according to this study. Of the ${num(x.gap.gwh)} GWh gap at zero price with no recorded reduction, from April 2025 to November 2026, wind would explain about ${num(G.explained_gwh)} GWh (${range(num(G.band_gwh[0]), num(G.band_gwh[1]))}) and hills ${num(x.hills.gap.explained_gwh, 1)} GWh. These are estimates, not proven causes.`),
+    await studyNote(x),
     g.loss != null && g.band && join(t("### ¿Cuánto pierde una central solar con viento fuerte?", "### How much does a solar plant lose in strong wind?"),
       t(`En el Norte Grande, las centrales con seguidor pierden ${num(g.loss, 1)} % de su capacidad (${range(num(g.band[0], 1), num(g.band[1], 1))}) con ráfagas sobre ${g.from_kmh} km/h. No es seguro que la causa sea el seguidor. En el Centro y el Sur no se ve pérdida.`,
         `In the far north, plants with trackers lose ${num(g.loss, 1)} % of capacity (${range(num(g.band[0], 1), num(g.band[1], 1))}) at gusts above ${g.from_kmh} km/h. It is not certain that the tracker is the cause. In the centre and the south no loss is seen.`)),

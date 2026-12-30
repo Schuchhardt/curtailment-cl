@@ -2,7 +2,7 @@
 import { chart, column, scale, table, ticks, yAxis } from "./chart";
 import { deep } from "./depth";
 import { h, num, pct, range, s, t, type Child } from "./dom";
-import { research, type Candidate, type Gust, type Research } from "./data";
+import { research, studyNote, type Candidate, type Gust, type Research } from "./data";
 
 const REPO = "https://github.com/Schuchhardt/vertimiento-cl/blob/main/docs";
 const signed = (v: number, k = 1) => (v > 0 ? "+" : "") + num(v, k);
@@ -10,13 +10,14 @@ const yes = (ok: boolean) => h("span", { class: ok ? "ok" : "no" }, h("span", { 
 const doi = (id: string, label: string) => h("a", { href: `https://doi.org/${id}` }, label);
 
 export async function researchView(): Promise<Child[]> {
-  const x = await research(), S = x.surroundings, G = x.wind.gap, W = x.where, H = x.hills.rows, L = x.candidates.L, moved = L.hours_moved!;
+  const x = await research(), S = x.surroundings, G = x.wind.gap, W = x.where, H = x.hills.rows, L = x.candidates.L, moved = L.hours_moved!, note = await studyNote(x);
   const full = H.filter((r) => r.hidden === "100"), free = H.filter((r) => r.hidden === "0"), found = x.wind.confirmation.norte_grande.tracker.at(-1)!;
   return [
     h("div", { class: "hero" }, h("h1", {}, t("¿Y si fue el viento, un cerro o un árbol?", "What if it was wind, a hill or a tree?")),
       h("p", { class: "lead" }, t("Una diferencia entre la estimación y la generación real puede tener causas externas que el modelo no considera. Investigamos el viento, los cerros, los árboles y las construcciones. Con estos métodos, explicarían una parte muy pequeña de la brecha.", "A difference between the estimate and real generation can have outside causes that the model does not consider. We studied wind, hills, trees and buildings. With these methods, they would explain a very small part of the gap."))),
     h("section", {}, h("h2", {}, t("Lo que encontramos", "What we found")),
       h("p", { class: "lead" }, t(`De los ${num(x.gap.gwh)} GWh de brecha en horas de precio cero sin reducción registrada, el viento explicaría unos ${num(G.explained_gwh)} (${range(num(G.band_gwh[0]), num(G.band_gwh[1]))}) y los cerros ${num(x.hills.gap.explained_gwh, 1)}. El período va de abril de 2025 a noviembre de 2026.`, `Of the ${num(x.gap.gwh)} GWh gap in zero-price hours with no recorded reduction, wind would explain about ${num(G.explained_gwh)} (${range(num(G.band_gwh[0]), num(G.band_gwh[1]))}) and hills ${num(x.hills.gap.explained_gwh, 1)}. The period runs from April 2025 to November 2026.`)),
+      note && h("p", {}, note),
       h("p", {}, t("Son estimaciones, no causas demostradas. El dato de viento viene de celdas de unos 25 km, así que el efecto real puede ser mayor.", "These are estimates, not proven causes. The wind data come from cells of about 25 km, so the real effect may be larger.")),
       h("ul", { class: "points" },
         h("li", {}, h("strong", {}, t("Cerros. ", "Hills. ")), t(`Sí tapan el sol. Con el sol bajo y tapado por completo, la estimación queda ${num(full[0].bias, 1)} puntos de capacidad por sobre lo real en la mañana y ${num(full[1].bias, 1)} en la tarde; sin cerro son ${num(free[0].bias, 1)} y ${num(free[1].bias, 1)}.`,

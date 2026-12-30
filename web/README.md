@@ -52,7 +52,7 @@ Instant Rollback in the Vercel project, then fix `main`.
 
 ```sh
 # After a build by hand
-uv run python -m curtailment_cl.export && uv run python -m curtailment_cl.release --version v1.1
-gh release create v1.1 dist/* --notes-file dist-notes.md
-uv run python -m curtailment_cl.release --point-site v1.1     # then commit web/data.json
+uv run python -m curtailment_cl.export && uv run python -m curtailment_cl.release --version v1.2
+gh release create v1.2 dist/* --notes-file dist-notes.md
+uv run python -m curtailment_cl.release --point-site v1.2     # then commit web/data.json
 ```
