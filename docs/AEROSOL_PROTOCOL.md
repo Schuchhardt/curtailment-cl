@@ -42,3 +42,9 @@ were not told apart. Temperature gave −0.4 and −0.3. All the months and bloc
    CLOUD_PROTOCOL.md as too little for a second model. Aerosol alone and water vapour alone are reported next to both together, and do not decide.
 
 All of it was chosen at once. A pattern that shows up later is written down as not predicted. The result is published whatever it says.
+
+## Amendment of 31 December 2026: the halves of question 6
+
+The rule for the halves does not split anything: CRC-32 is linear, so the text `half:` in front flips the last bit of every block of the same length, and all the development blocks fall on one side. Seen when the first run left the estimate as it was
+(no slope on one side, nothing applied on the other), so no score of a correction had been seen. The slopes of all these plants together had: 1.2 % of the estimate per 0.1 of optical depth and 2.0 % per 10 mm. The half is now the second-to-last bit of the CRC-32 of the block: 22 and 14 blocks,
+121 and 59 plants. Nothing else changes.
