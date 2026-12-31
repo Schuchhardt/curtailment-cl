@@ -130,7 +130,7 @@ En orden de lo que puede mover el error:
 
 1. **Suciedad en la costa norte.** Una pérdida que crece con los días sin lluvia y vuelve a cero cuando llueve, con topes tomados de Cordero et al.
 2. **Fallas parciales.** Detectar días en que una central entrega una fracción constante de lo normal.
-3. **Aerosoles en la zona Centro**, que por sí sola no cumple la prueba 3.
+3. **Aerosoles en la zona Centro**, que por sí sola no cumple la prueba 3. Se midió el 31 de diciembre y no conviene corregirlos por separado: [INVESTIGACION_AEROSOLES.md](INVESTIGACION_AEROSOLES.md).
 4. **Curva de nubes por tipo de nubosidad**, para separar la costa del norte del resto. El efecto se midió el 30 de diciembre: [INVESTIGACION_NUBES.md](INVESTIGACION_NUBES.md).
 5. **Viento con mejor resolución**, si alguien puede compartir datos de posición de los seguidores.
 

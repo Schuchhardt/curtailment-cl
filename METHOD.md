@@ -175,6 +175,8 @@ the gap under a limiting order by it, with a 90 % interval from resampling weeks
 - **Clouds are corrected, not solved.** A second satellite product confirms the excess under thick cloud. The curve leaves the estimate 1.5 % of capacity high under a clear sky (0.4 without it), reads low in the few very cloudy hours of Norte Grande, and does not tell low cloud from
   high cloud. 98 % of the 361 GWh fall under a clear sky, so the error left under cloud does not explain them. Measured in December 2026, with no change to the model: [docs/SKY_PROTOCOL.md](docs/SKY_PROTOCOL.md) and, in Spanish,
   [docs/INVESTIGACION_NUBES.md](docs/INVESTIGACION_NUBES.md).
+- **Aerosols and water vapour are not corrected.** Under a clear sky each raises the estimate by 0.6 to 0.8 % of capacity between a light and a heavy day of the same month. Together they may explain about 8 of the 361 GWh (5.9 to 9.8). A correction was tried on development plants
+  and did not meet the rule set beforehand. Measured in December 2026, with no change to the model: [docs/AEROSOL_PROTOCOL.md](docs/AEROSOL_PROTOCOL.md) and, in Spanish, [docs/INVESTIGACION_AEROSOLES.md](docs/INVESTIGACION_AEROSOLES.md).
 - **Hours without irradiance.** The satellite series has holes, among them 1 to 5 April 2025. Those hours stay in the dataset as `no_irradiance`,
   without an estimate. `findings.json` counts them.
 - **Two doubtful busbars.** PMGD Corso and PMGD Mitchi are priced, as the day-ahead programme states, at a busbar far from their

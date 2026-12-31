@@ -48,3 +48,18 @@ All of it was chosen at once. A pattern that shows up later is written down as n
 The rule for the halves does not split anything: CRC-32 is linear, so the text `half:` in front flips the last bit of every block of the same length, and all the development blocks fall on one side. Seen when the first run left the estimate as it was
 (no slope on one side, nothing applied on the other), so no score of a correction had been seen. The slopes of all these plants together had: 1.2 % of the estimate per 0.1 of optical depth and 2.0 % per 10 mm. The half is now the second-to-last bit of the CRC-32 of the block: 22 and 14 blocks,
 121 and 59 plants. Nothing else changes.
+
+## Result, 31 December 2026 (the questions and rules above were written before it)
+
+Full report, in Spanish: [INVESTIGACION_AEROSOLES.md](INVESTIGACION_AEROSOLES.md). Nothing published changes. Two figures are test and development blocks; units are % of capacity.
+
+1. **Each has its own effect; the prediction holds.** Aerosol 0.73 (0.49 to 1.01) and 0.58 (0.31 to 0.82) per 0.1 of optical depth; water vapour 0.85 (0.52 to 1.19) and 1.05 (0.69 to 1.40) per 10 mm. Alone they gave 0.91 and 0.77, and 1.07 and 1.23.
+   By zone, aerosol holds in Norte Grande, Centro and Sur, and vapour in Norte Chico and Centro.
+2. **Water vapour is in part a mark of thin cloud.** With ERA5 cover under 20 % it falls by about a third and still holds: 0.51 (0.16 to 0.87) and 0.75 (0.34 to 1.19). Aerosol: 0.71 and 0.32, holds. In neither northern zone does either hold under that filter.
+3. **The prediction holds for direct light and fails for GHI.** Open-Meteo over NSRDB per 0.1 of optical depth: DNI +1.56 % (1.09 to 2.08), GHI −0.38 % (−0.56 to −0.24). Per 10 mm: DNI +2.51 % (1.87 to 3.15), GHI 0.07 % (−0.11 to 0.27).
+4. **There is an effect in the light, and something that lasts days.** With the previous week in, the slope of the hour holds (0.79 and 0.64) and that of the week does too (0.99 and 0.79). Rain shows nothing, so dust is not confirmed.
+   Aerosol weighs more on trackers (0.77 and 0.63) than on fixed arrays (0.44 and 0.26), with bands that overlap.
+5. **The gap.** Both would explain 7.9 GWh (5.9 to 9.8) of 361: aerosol 1.7 (1.1 to 2.3) and vapour 6.2 (4.1 to 8.1). For the control plants 9.5 (5.2 to 13.3) of 82.
+6. **A correction does not pay.** Mean absolute error of the average plant from 7.094 to 7.056, against the 0.10 that was asked, and the bias at midday gets worse: 3.462 to 3.493 for the fleet and 1.873 to 1.918 for the average plant. No protocol of its own.
+
+**Seen afterwards, not predicted.** Under a clear sky the direct light of Open-Meteo adds up to 16 % less than that of NSRDB (30 % with the sun under 20°, 12 % over 40°), with GHI within 1 %. Neither is a ground measurement.

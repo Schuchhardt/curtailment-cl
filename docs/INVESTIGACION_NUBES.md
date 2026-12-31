@@ -146,4 +146,5 @@ Nada antes de la prueba de diciembre de 2026: la versión 4 sigue congelada. Des
 
 1. **Curva de nubes con tipo de nube** (baja o alta) y otra forma para el Norte Grande. Puede mejorar horas nubladas; no moverá la brecha en forma apreciable.
 2. **Aerosoles y humedad con cielo despejado.** Tiene más posibilidades de importar, porque ahí está el 58 % del error y el 98 % de la brecha. Conviene mirar junto con esto el exceso de 1,5 puntos que deja el ajuste.
+   Se midió el 31 de diciembre: [INVESTIGACION_AEROSOLES.md](INVESTIGACION_AEROSOLES.md).
 3. **Contrastar con estaciones en tierra** antes de adoptar cualquiera de las dos.
