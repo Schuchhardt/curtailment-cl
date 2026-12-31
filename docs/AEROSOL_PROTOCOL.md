@@ -1,0 +1,44 @@
+# Protocol for aerosols and water vapour under a clear sky (written on 31 December 2026, before any result)
+
+The question: how much of the error of version 4 under a clear sky comes from aerosols, how much from water vapour, whether it is in the light or in dust on the panels, and how much of the unexplained gap it could account for.
+
+This is a measurement. **It changes no estimate, limit, gate, hour class or published figure.** Version 4 stays frozen.
+
+## The December 2026 test is not touched
+
+- That test has not been run. Its data should appear around 20 January 2027. This study uses release v1.2, which ends in November 2026, and drops weather after 1 December 2026 (03:00 UTC, the end of November in Chile).
+- [SKY_PROTOCOL.md](SKY_PROTOCOL.md) left any correction for after that test. Nothing here is adopted, and no candidate is frozen. Question 6 says only whether a correction deserves its own protocol.
+- Whatever it says, December is run with version 4 as [DECEMBER_2026_PROTOCOL.md](DECEMBER_2026_PROTOCOL.md) states. Its result is not explained with this study unless both figures are shown.
+- Rule 12 of that protocol holds: question 6 uses development blocks only, without control plants of odd id, and takes no price, date or registry entry as an input.
+
+## What was already known
+
+From SKY_PROTOCOL.md, question 6: under a clear sky, the highest third of aerosol against the lowest gives +0.97 and +0.72 points of capacity (test and development blocks), and that of water vapour +0.82 and +0.96. The two tend to rise together and
+were not told apart. Temperature gave −0.4 and −0.3. All the months and blocks have been seen, so the two parts are a repetition and not a clean test.
+
+## Definitions
+
+- **Hours**: clearness over 0.85, zenith under 80°, price class `unrestricted`. Blocks (test and development), clearness and error (estimate minus output, % of observed capacity) as in SKY_PROTOCOL.md.
+- **Aerosol**: optical depth at 550 nm of CAMS. **Water vapour**: total column of ERA5, mm. **Temperature** and **cloud cover**: ERA5. Mean of both ends of the hour. All from the open Open-Meteo archive.
+- **Within group**: every variable minus its mean over the same plant, month and hour of day. Groups with at least 6 hours.
+- **Slope**: least squares on the within-group values. Given per 0.1 of optical depth and per 10 mm of water. **Bands**: 90 %, days resampled together, 1,000 draws.
+- **Holds**: the band excludes zero in both parts, with the same sign.
+
+## Questions, and what would answer each
+
+1. **Does each have its own effect?** Error on aerosol, water vapour and temperature together, for the country and each zone. **Prediction:** both slopes are positive and both hold for the country. Next to it, each one alone.
+2. **Is water vapour a mark of thin cloud?** The same regression only in hours with ERA5 cover under 20 %. An effect that no longer holds there is reported as not told apart from cloud.
+3. **Is it in the satellite irradiance?** No plant takes part. GHI and DNI of Open-Meteo over those of NSRDB, in logarithm, at the same cells, April to December 2025, hours in which both have clearness over 0.85, on aerosol and water vapour within cell, month and hour.
+   **Prediction:** the ratio rises with aerosol, more in DNI than in GHI, because Open-Meteo splits the light with a formula that does not know the aerosol. The response of each product on its own is reported too. There is one part here, so it holds if the band excludes zero.
+4. **Light, or dust on the panels?** Mean optical depth of the previous seven days is added to question 1, with the rain of those seven days. Dust that settled outlasts the air that brought it. If the slope of the hour itself holds with them in, there is an effect in the
+   light. If that of the previous days holds, dust on the panels, or something else that lasts days, is part of it. No prediction.
+   Trackers and fixed arrays are shown apart. **Prediction:** more effect of aerosol on trackers, which live more on direct light.
+5. **What it means for the gap.** Zero-price hours under a clear sky without an entry, of the comparable plants in the registry (361 GWh in all hours). The slopes are learned as a share of the estimate, by regressing the error on the estimate times each variable, on unrestricted hours
+   of all plants. They are applied to the difference between aerosol and vapour in each zero-price hour and their mean in the clear unrestricted hours of the same plant, weighted by estimate, because the calibration already absorbs that mean. In GWh, with a band, for
+   each variable. The same for the control plants.
+6. **Would a correction pay?** Estimate times 1 minus slope times (variable minus the mean of the plant), slopes as in question 5, clear hours only. Learned on one half of the development blocks and applied to the other. Halves by the CRC-32 of the text `half:lat:lon`. Each plant is
+   scaled again so that its total in unrestricted hours is the same as before; designs are not fitted again. Scores over all unrestricted hours with the zenith under 80°, for the fleet of these plants and the average plant: mean absolute error, absolute bias, absolute bias at hours 11 to 16.
+   **It deserves a protocol of its own if** the mean absolute error of the average plant improves by at least 0.10 points, that of the fleet does not get worse, and neither bias gets worse by more than 0.01 for either. The limit of 0.10 was chosen now: 0.03 was rejected in
+   CLOUD_PROTOCOL.md as too little for a second model. Aerosol alone and water vapour alone are reported next to both together, and do not decide.
+
+All of it was chosen at once. A pattern that shows up later is written down as not predicted. The result is published whatever it says.
