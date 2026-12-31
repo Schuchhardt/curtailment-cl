@@ -5,6 +5,7 @@ type: dataset
 authors:
   - family-names: Schuchhardt
     given-names: Sebastián
+    orcid: "https://orcid.org/0009-0001-5606-683X"
 version: v1.2
 date-released: 2026-12-30
 license: CC-BY-4.0
