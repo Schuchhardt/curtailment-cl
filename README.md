@@ -37,6 +37,8 @@ Una central suelta se equivoca más: MAE mediano de 5,9 %. 503 de 723 cumplen lo
 
 **¿Y si fueron las nubes?** El satélite ve sol de más bajo las nubes, y un segundo producto satelital lo confirma. El modelo ya lo corrige, con un costo: con cielo despejado la estimación queda 1,5 puntos de capacidad alta. El 98 % de esos 361 GWh ocurre con cielo despejado, así que el error bajo las nubes no los explica. Informe: [docs/INVESTIGACION_NUBES.md](docs/INVESTIGACION_NUBES.md).
 
+**¿Y los aerosoles y la humedad?** Con cielo despejado, un día cargado de cualquiera de los dos deja la estimación entre 0,6 y 0,8 puntos de capacidad más alta. Juntos podrían explicar unos 8 de los 361 GWh. Corregirlos casi no reduce el error y empeora el del mediodía, así que la estimación no cambió. Informe: [docs/INVESTIGACION_AEROSOLES.md](docs/INVESTIGACION_AEROSOLES.md).
+
 ## El método en cuatro pasos
 
 1. **Estimamos la radiación solar** de cada hora en cada central, con información satelital corregida bajo las nubes.
@@ -173,6 +175,8 @@ A single plant does worse: median MAE of 5.9 %. 503 of 723 meet the three limits
 **Wind, hills, trees and buildings** were measured at every plant. In zero-price hours without a recorded reduction, wind may explain about 7 GWh and hills 0.2, of a difference that was 377 GWh then; it is 361 now, because a plant with a battery was taken out. No correction met the rules set beforehand, so the estimate did not change: [rules and results](docs/SITE_PROTOCOL.md), [web page](https://vertimiento.cl/en/research).
 
 **Clouds.** The satellite sees too much sun under cloud, and a second satellite product confirms it. The model already corrects for it, at a cost: under a clear sky the estimate reads 1.5 % of capacity high. 98 % of those 361 GWh fall under a clear sky, so the error under cloud does not explain them: [rules and results](docs/SKY_PROTOCOL.md).
+
+**Aerosols and water vapour.** Under a clear sky, a day heavy in either leaves the estimate 0.6 to 0.8 % of capacity higher. Together they may explain about 8 of the 361 GWh. Correcting for them hardly lowers the error and makes the bias at midday worse, so the estimate did not change: [rules and results](docs/AEROSOL_PROTOCOL.md).
 
 **Before April 2025** there is a separate series, January 2024 to March 2025, from another satellite product (NSRDB). It passes the fleet error and the comparison with the registry but fails the control test, so it can only be used for hours with a registry entry. 2022 and 2023 were calculated too and are not published: the estimate gives 33 % and 36 % more than the registry, over the 15 % limit. Rules and results: [docs/HISTORY_PROTOCOL.md](docs/HISTORY_PROTOCOL.md).
 
