@@ -1,4 +1,5 @@
-/** The study of wind, hills, trees and buildings, and what other research adds. Figures come from research.json; those of other studies are cited. */
+/** The study of wind, hills, trees and buildings, and what other research adds. Figures come from research.json; those of other studies are cited.
+ *  Aerosols and water vapour are a later study with no data file: its figures are copied from docs/INVESTIGACION_AEROSOLES.md. */
 import { chart, column, scale, table, ticks, yAxis } from "./chart";
 import { deep } from "./depth";
 import { h, num, pct, range, s, t, type Child } from "./dom";
@@ -14,7 +15,7 @@ export async function researchView(): Promise<Child[]> {
   const full = H.filter((r) => r.hidden === "100"), free = H.filter((r) => r.hidden === "0"), found = x.wind.confirmation.norte_grande.tracker.at(-1)!;
   return [
     h("div", { class: "hero" }, h("h1", {}, t("¿Y si fue el viento, un cerro o un árbol?", "What if it was wind, a hill or a tree?")),
-      h("p", { class: "lead" }, t("Una diferencia entre la estimación y la generación real puede tener causas externas que el modelo no considera. Investigamos el viento, los cerros, los árboles y las construcciones. Con estos métodos, explicarían una parte muy pequeña de la brecha.", "A difference between the estimate and real generation can have outside causes that the model does not consider. We studied wind, hills, trees and buildings. With these methods, they would explain a very small part of the gap."))),
+      h("p", { class: "lead" }, t("Una diferencia entre la estimación y la generación real puede tener causas externas que el modelo no considera. Investigamos el viento, los cerros, los árboles y las construcciones, y después los aerosoles y la humedad del aire. Con estos métodos, explicarían una parte muy pequeña de la brecha.", "A difference between the estimate and real generation can have outside causes that the model does not consider. We studied wind, hills, trees and buildings, and later aerosols and water vapour in the air. With these methods, they would explain a very small part of the gap."))),
     h("section", {}, h("h2", {}, t("Lo que encontramos", "What we found")),
       h("p", { class: "lead" }, t(`De los ${num(x.gap.gwh)} GWh de brecha en horas de precio cero sin reducción registrada, el viento explicaría unos ${num(G.explained_gwh)} (${range(num(G.band_gwh[0]), num(G.band_gwh[1]))}) y los cerros ${num(x.hills.gap.explained_gwh, 1)}. El período va de abril de 2025 a noviembre de 2026.`, `Of the ${num(x.gap.gwh)} GWh gap in zero-price hours with no recorded reduction, wind would explain about ${num(G.explained_gwh)} (${range(num(G.band_gwh[0]), num(G.band_gwh[1]))}) and hills ${num(x.hills.gap.explained_gwh, 1)}. The period runs from April 2025 to November 2026.`)),
       note && h("p", {}, note),
@@ -45,11 +46,14 @@ export async function researchView(): Promise<Child[]> {
         gusts(t("Centrales de confirmación, Norte Grande con seguidor", "Confirmation plants, far north with trackers"), x.wind.confirmation.norte_grande.tracker),
         gusts(t("Centrales de confirmación, Norte Grande fijas", "Confirmation plants, far north, fixed"), x.wind.confirmation.norte_grande.fixed),
         h("p", { class: "note" }, t("Las ráfagas son de ERA5, con celdas de unos 25 km: no ven el viento de cada valle, así que el efecto real puede ser mayor.", "Gusts are from ERA5, with cells of about 25 km: they miss the wind of each valley, so the real effect may be larger.")))),
+    air(),
     h("section", {}, h("h2", {}, t("Dónde está el error que queda", "Where the remaining error is")),
       h("p", { class: "lead" }, t(`No está en el entorno: las centrales con más cerros o más árboles no son las que peor estimamos. ${pct(W.sun_over_20)} del error ocurre con el sol a más de 20° de altura.`,
         `Not in the surroundings: the plants with more hills or trees are not the ones we estimate worst. ${pct(W.sun_over_20)} of the error happens with the sun more than 20° high.`)),
-      h("p", {}, t("Lo que sigue, en orden: suciedad de los paneles en la costa norte, fallas parciales que hoy no se detectan, aerosoles en la zona central y una curva de nubes que distinga la costa del interior. Cada idea tendrá reglas escritas antes y se probará con meses que aún no se publican.",
-        "Next, in order: soiling of the panels on the northern coast, partial faults that go undetected today, aerosols in the central zone, and a cloud curve that tells the coast from inland. Each idea will have rules written first and will be tested on months not yet published.")),
+      h("p", {}, t("Lo que sigue, en orden: suciedad de los paneles en la costa norte, fallas parciales que hoy no se detectan y una curva de nubes que distinga la costa del interior. Cada idea tendrá reglas escritas antes y se probará con meses que aún no se publican.",
+        "Next, in order: soiling of the panels on the northern coast, partial faults that go undetected today, and a cloud curve that tells the coast from inland. Each idea will have rules written first and will be tested on months not yet published.")),
+      h("p", {}, t("El estudio de aerosoles dejó otra pista: cómo se separa la luz directa de la difusa. Revisarla requiere mediciones en tierra y reglas propias, después de la prueba de diciembre de 2026.",
+        "The study of aerosols left another lead: how direct light is separated from diffuse light. Checking it needs ground measurements and rules of its own, after the December 2026 test.")),
       deep(t("correlaciones y horas tapadas", "correlations and hidden hours"),
         h("p", {}, t(`En ${W.plants} centrales de desarrollo, la correlación de rangos entre el error y la energía que tapan los cerros es ${num(W.corr_hills, 2)}, y con la que tapan árboles y construcciones, ${num(W.corr_near, 2)}. Las horas con algo de sol tras un cerro son ${pct(W.hidden_hours)} del total y suman ${pct(W.hidden_error)} del error.`,
           `Over ${W.plants} development plants, the rank correlation between error and the energy hidden by hills is ${num(W.corr_hills, 2)}, and with that hidden by trees and buildings, ${num(W.corr_near, 2)}. Hours with some sun behind a hill are ${pct(W.hidden_hours)} of the total and add ${pct(W.hidden_error)} of the error.`)))),
@@ -57,9 +61,33 @@ export async function researchView(): Promise<Child[]> {
       h("p", {}, t("Qué aporta cada uno y qué hicimos con eso. Se indica cuando solo pudimos leer el resumen o la ficha.", "What each one adds and what we did with it. We say so when only the abstract or the record could be read.")), studies()),
     h("section", { class: "prose" }, h("h2", {}, t("Informe y datos", "Report and data")),
       h("p", {}, h("a", { href: `${REPO}/INVESTIGACION.md` }, t("Informe completo", "Full report (in Spanish)")), ". ", h("a", { href: `${REPO}/SITE_PROTOCOL.md` }, t("Reglas escritas antes de los resultados", "Rules written before the results")), t(" (en inglés).", ".")),
+      h("p", {}, t("Aerosoles y humedad: ", "Aerosols and water vapour: "), h("a", { href: `${REPO}/INVESTIGACION_AEROSOLES.md` }, t("informe", "report (in Spanish)")), t(" y ", " and "), h("a", { href: `${REPO}/AEROSOL_PROTOCOL.md` }, t("reglas", "rules")), t(" (en inglés).", ".")),
       h("p", {}, t("Fuentes del entorno: relieve Copernicus GLO-30 (ESA); altura de árboles de Meta y WRI; construcciones de Overture Maps y contornos de centrales de OpenStreetMap (ODbL); ráfagas ERA5 (Copernicus) servidas por Open-Meteo.",
         "Sources for the surroundings: Copernicus GLO-30 relief (ESA); tree height from Meta and WRI; buildings from Overture Maps and plant outlines from OpenStreetMap (ODbL); ERA5 gusts (Copernicus) served by Open-Meteo."))),
   ];
+}
+
+/** Figures of docs/INVESTIGACION_AEROSOLES.md, 31 December 2026. */
+function air() {
+  const title = t("Error en centrales de desarrollo que no se usaron para aprender la corrección", "Error at development plants not used to learn the correction");
+  return h("section", {}, h("h2", {}, t("Los aerosoles y la humedad explican poco", "Aerosols and water vapour explain little")),
+    h("p", { class: "lead" }, t("Los aerosoles son partículas en el aire, como polvo o humo. Con cielo despejado, un día cargado de aerosoles o de humedad deja la estimación entre 0,6 y 0,8 puntos de capacidad más alta que uno con poca carga del mismo mes.",
+      "Aerosols are particles in the air, such as dust or smoke. Under a clear sky, a day heavy in aerosols or in water vapour leaves the estimate 0.6 to 0.8 points of capacity higher than a light day of the same month.")),
+    h("p", {}, t("Juntos explicarían unos 8 de los 361 GWh de brecha de la versión 1.2 de los datos (entre 5,9 y 9,8), la mayor parte por la humedad. El cálculo tiende a exagerar. Que expliquen poco no convierte el resto en vertimiento: sigue siendo una brecha no explicada.",
+      "Together they would explain about 8 of the 361 GWh gap in version 1.2 of the data (between 5.9 and 9.8), most of it from water vapour. The calculation tends to overstate it. That they explain little does not turn the rest into curtailment: it is still an unexplained gap.")),
+    h("p", {}, t("Probamos una corrección con una regla escrita antes y no la cumplió: el error de una central promedio baja de 7,09 a 7,06 puntos, cuando pedíamos al menos 0,10 menos, y el sesgo a mediodía empeora. La estimación publicada no cambió.",
+      "We tried a correction under a rule written beforehand and it did not meet it: the error of an average plant falls from 7.09 to 7.06 points, when we required at least 0.10 less, and the midday bias gets worse. The published estimate did not change.")),
+    deep(t("resultados de la corrección y dudas", "results of the correction and doubts"),
+      h("h3", {}, title), table(title, ["", t("Versión 4, publicada", "Version 4, published"), t("Con la corrección", "With the correction")],
+        [[t("Error, central promedio", "Error, average plant"), num(7.094, 3), num(7.056, 3)], [t("Error, flota", "Error, fleet"), num(3.602, 3), num(3.56, 3)],
+          [t("Sesgo a mediodía, central promedio", "Midday bias, average plant"), num(1.873, 3), num(1.918, 3)], [t("Sesgo a mediodía, flota", "Midday bias, fleet"), num(3.462, 3), num(3.493, 3)]]),
+      h("p", { class: "note" }, t("Puntos de capacidad, en horas sin restricción.", "Points of capacity, in unrestricted hours.")),
+      h("ul", { class: "points" },
+        h("li", {}, t("En el Norte Grande y el Norte Chico, donde está la mayor parte de la brecha, la evidencia es débil: al dejar solo las horas con pocas nubes según ERA5, ningún efecto se repite en los dos grupos de centrales.", "In the far north and the near north, where most of the gap is, the evidence is weak: when only hours with few clouds according to ERA5 are kept, no effect repeats in both groups of plants.")),
+        h("li", {}, t("El origen más probable es la luz directa del satélite, que reacciona menos a los aerosoles y a la humedad que la de un segundo producto, NSRDB. Esperábamos ver lo mismo en la radiación total y no ocurrió.", "The most likely origin is the direct light of the satellite product, which reacts less to aerosols and water vapour than that of a second product, NSRDB. We expected the same in total radiation, and it did not happen.")),
+        h("li", {}, t("Parte del efecto podría ser polvo sobre los paneles. La lluvia no lo confirma.", "Part of the effect could be dust on the panels. Rain does not confirm it.")),
+        h("li", {}, t("Los aerosoles y la humedad vienen de modelos, CAMS y ERA5, con celdas de 40 y 25 km. No hay mediciones en tierra.", "Aerosols and water vapour come from models, CAMS and ERA5, with cells of 40 and 25 km. There are no ground measurements."))),
+    ));
 }
 
 const SIDES = ["morning", "afternoon"] as const;
@@ -135,7 +163,7 @@ function studies() {
     [doi("10.1016/j.renene.2024.120317", "Micheli et al., 2024"), only + t("El tope del inversor esconde la suciedad: hasta 1 punto. Nuestro ajuste ya aplica el tope después de las pérdidas.", "The inverter limit hides soiling: up to 1 point. Our fit already applies the limit after the losses."), used],
     [doi("10.1016/j.solener.2021.07.007", "Ascencio-Vásquez et al., 2021"), only + t("Perfiles diarios típicos de la flota chilena, 2014 a 2019, que identifican el montaje de cada central. Sirve para revisar el que nosotros deducimos.", "Typical daily profiles of the Chilean fleet, 2014 to 2019, which identify the mount of each plant. Useful to check the one we infer."), next],
     [doi("10.5281/zenodo.21652187", "Reyes Cerda y Cea Morales, 2026"), t("El registro oficial ya limpio y con erratas, 2022 a 2026. Lo comparamos hora por hora con nuestra lectura en 73 centrales: coinciden.", "The official registry cleaned, with errata, 2022 to 2026. We compared it hour by hour with our reading at 73 plants: they agree."), used],
-    [doi("10.1016/j.renene.2019.10.005", "Del Hoyo, Rondanelli y Escobar, 2020"), record + t("Pérdidas por aerosoles en Santiago. Apunta a la zona Centro, que por sí sola no pasa la prueba 3.", "Losses from aerosols in Santiago. It points at the central zone, which on its own does not pass test 3."), next],
+    [doi("10.1016/j.renene.2019.10.005", "Del Hoyo, Rondanelli y Escobar, 2020"), record + t("Pérdidas por aerosoles en Santiago. Apunta a la zona Centro, que por sí sola no pasa la prueba 3. Medimos el efecto en todo el país y no conviene corregirlo por separado.", "Losses from aerosols in Santiago. It points at the central zone, which on its own does not pass test 3. We measured the effect across the country, and correcting it on its own is not worthwhile."), tested],
     [doi("10.1016/j.renene.2018.12.014", "Trigo-González et al., 2019"), record + t("Producción horaria con una regresión que se traslada entre sitios. Serviría como segundo método.", "Hourly output from a regression that transfers between sites. It could serve as a second method."), next],
     [doi("10.3390/en19020334", "Soto-Valle y Usuba, 2026"), t("Reducciones de energía eólica, 2022 a 2025: de 7 a 13 % de la producción posible. Muestra el mismo problema fuera de lo solar.", "Wind power curtailment, 2022 to 2025: from 7 to 13 % of possible output. It shows the same problem beyond solar."), context],
     [doi("10.3390/en14175352", "Castillejo-Cuberos, Cardemil y Escobar, 2021"), only + t("Irradiancia durante el eclipse de 2019 en ocho estaciones. Un método para separar atmósfera y geometría.", "Irradiance during the 2019 eclipse at eight stations. A method to separate atmosphere and geometry."), context],
